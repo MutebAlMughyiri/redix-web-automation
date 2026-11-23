@@ -16,6 +16,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Categories and items (redix-api #174, UC-012), on a new manager's project made through the API. */
 public class StructureTest {
@@ -39,8 +40,9 @@ public class StructureTest {
         assertThat(element("category.title")).hasText(name);
     }
 
-    /** Adds, from the category's panel in front, the item named name of type, through Add item; its panel shows it. */
+    /** Adds, from the category's panel in front, the item named name of type, through Add item in its ⋮ menu; its panel shows it. */
     private static void addItem(final @NotNull Page page, final @NotNull String name, final @NotNull String type) {
+        element("category.actions").click();
         page.locator("[id^='categories.addItem.']").click();
         element("item.name").fill(name);
         element("categories.itemType." + type + ".input").check();
@@ -60,7 +62,7 @@ public class StructureTest {
         addItem(page, "Paint", "contractorPayments");
         assertThat(element("item.type")).hasText(Words.of("ar", "categories.typeContractorPayments"));
         assertThat(itemRow(page, "Paint")).isVisible();
-        element("categories.renameItem").click();
+        panelAction("item", "categories.renameItem").click();
         element("item.name").fill("Painting");
         element("item.save").click();
         assertThat(element("item.title")).hasText("Painting");
@@ -89,6 +91,7 @@ public class StructureTest {
     /** Columns of the item Excavation, from its panel. */
     private static void onExcavationColumns(final @NotNull Page page) {
         itemRow(page, "Excavation").click();
+        element("item.actions").click();
         page.locator("[id^='categories.itemColumns.']").click();
         assertThat(element("columns.title")).containsText("Excavation");
     }
@@ -101,13 +104,13 @@ public class StructureTest {
         element("columns.columnName").fill("Notes");
         element("column.save").click();
         assertThat(element("column.title")).hasText("Notes");
-        element("columns.edit").click();
+        panelAction("column", "columns.edit").click();
         element("columns.columnName").fill("Remarks");
         element("column.save").click();
         assertThat(element("column.title")).hasText("Remarks");
         final @NotNull Locator row = page.locator("tr[id^='columns.row.']").filter(new Locator.FilterOptions().setHasText("Remarks"));
         assertThat(row).isVisible();
-        element("columns.delete").click();
+        panelAction("column", "columns.delete").click();
         assertThat(element("column.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("column.deleteConfirm").click();
         assertThat(row).isHidden();
@@ -132,13 +135,13 @@ public class StructureTest {
     public void newSubgroupRenameATableMovedWithAltUpAndDeleteAskedFirstOnAnItemsTables() {
         final @NotNull Page page = onCategories();
         itemRow(page, "Excavation").click();
-        element("categories.tables").click();
+        panelAction("item", "categories.tables").click();
         assertThat(element("tables.title")).containsText("Excavation");
         element("tables.add").click();
         element("table.name").fill("Ground floor");
         element("table.save").click();
         assertThat(element("table.title")).hasText("Ground floor");
-        element("tables.rename").click();
+        panelAction("table", "tables.rename").click();
         element("table.name").fill("Basement");
         element("table.save").click();
         assertThat(element("table.title")).hasText("Basement");
@@ -151,7 +154,7 @@ public class StructureTest {
         assertThat(element("table.title")).isHidden();
         assertThat(rows.first()).containsText("Basement");
         basement.click();
-        element("tables.delete").click();
+        panelAction("table", "tables.delete").click();
         assertThat(element("table.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("table.deleteConfirm").click();
         assertThat(basement).isHidden();

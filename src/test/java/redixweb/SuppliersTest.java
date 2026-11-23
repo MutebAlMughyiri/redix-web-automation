@@ -16,6 +16,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Suppliers and a supplier in the details panel (redix-api #170, UC-017), on a new manager's project made through the API. */
 public class SuppliersTest {
@@ -52,9 +53,9 @@ public class SuppliersTest {
         final @NotNull Page page = onSuppliers(Ledger.withContract(100));
         row(page, "Contractor").click();
         assertThat(element("supplier.title")).hasText("Contractor");
-        element("suppliers.disable").click();
+        panelAction("supplier", "suppliers.disable").click();
         assertThat(row(page, "Contractor")).containsText(Words.of("ar", "suppliers.disabled"));
-        element("suppliers.enable").click();
-        assertThat(element("suppliers.disable")).isVisible();
+        panelAction("supplier", "suppliers.enable").click();
+        assertThat(panelAction("supplier", "suppliers.disable")).isVisible();
     }
 }

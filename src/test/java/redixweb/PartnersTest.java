@@ -14,6 +14,7 @@ import redix.support.Words;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Partners and a partner in the details panel (redix-api #169, UC-016, UC-040), on a new manager's project made through the API. */
 public class PartnersTest {
@@ -49,7 +50,7 @@ public class PartnersTest {
         assertThat(element("partner.title")).hasText("Partner B");
         final @NotNull Locator added = page.locator("[id^='partners.row.']").filter(new Locator.FilterOptions().setHasText("Partner B"));
         assertThat(added).isVisible();
-        element("partners.delete").click();
+        panelAction("partner", "partners.delete").click();
         element("partner.deleteConfirm").click();
         assertThat(element("partner.title")).hasText(Words.of("ar", "partners.deleted"));
         assertThat(added).hasCount(0);

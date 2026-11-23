@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Accounts and an account in the details panel (redix-api #168, UC-015), on a new manager's project made through the API. */
 public class AccountsTest {
@@ -49,10 +50,10 @@ public class AccountsTest {
     public void anAccountInUseIsDisabledAndEnabledAgainAndCannotBeDeleted() {
         final @NotNull Page page = onAccounts(Ledger.withEntries(List.of(100), List.of()));
         bank(page).click();
-        assertThat(element("accounts.delete")).isDisabled();
-        element("accounts.disable").click();
+        assertThat(panelAction("account", "accounts.delete")).isDisabled();
+        panelAction("account", "accounts.disable").click();
         assertThat(bank(page)).hasClass(Pattern.compile("disabled"));
-        element("accounts.enable").click();
+        panelAction("account", "accounts.enable").click();
         assertThat(bank(page)).not().hasClass(Pattern.compile("disabled"));
     }
 

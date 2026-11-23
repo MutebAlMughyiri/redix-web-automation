@@ -17,6 +17,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Users, a person in the details panel and New user (redix-api #173, UC-007, UC-008), on a new manager's project made through the API. */
 public class UsersTest {
@@ -45,7 +46,7 @@ public class UsersTest {
         element("user.add").click();
         assertThat(element("user.title")).hasText(someone.displayName());
         assertThat(row(page, someone.username())).isVisible();
-        element("users.edit").click();
+        panelAction("user", "users.edit").click();
         element("users.editRoleName").fill("Site engineer");
         element("user.save").click();
         assertThat(element("user.roleName")).hasText("Site engineer");
@@ -58,11 +59,11 @@ public class UsersTest {
         element("users.addExisting").click();
         element("users.existingUsername").fill(someone.username());
         element("user.add").click();
-        element("users.disable").click();
+        panelAction("user", "users.disable").click();
         element("user.disableConfirm").click();
         assertThat(row(page, someone.username())).containsText(Words.of("ar", "users.disabled"));
-        element("users.enable").click();
-        assertThat(element("users.disable")).isVisible();
+        panelAction("user", "users.enable").click();
+        assertThat(panelAction("user", "users.disable")).isVisible();
     }
 
     @Test(description = "New user adds the person with the permissions ticked, and the details panel shows them", testName = "e72faae1-c43e-442d-a30f-9c5207a4d186", priority = 3)
@@ -110,14 +111,14 @@ public class UsersTest {
         element("users.addExisting").click();
         element("users.existingUsername").fill(someone.username());
         element("user.add").click();
-        element("users.permissions").click();
+        panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.name")).hasText(someone.displayName());
         assertThat(element("userPermissions.readProject.input")).isChecked();
         element("userPermissions.recordEntries.input").check();
         assertThat(element("user.permissionsLine")).containsText("2");
         element("userPermissions.recordEntries.input").uncheck();
         assertThat(element("user.permissionsLine")).containsText("1");
-        element("users.permissions").click();
+        panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.recordEntries.input")).not().isChecked();
     }
 
@@ -128,7 +129,7 @@ public class UsersTest {
         final @NotNull Page page = onUsers(kept);
         row(page, kept.manager().username()).click();
         assertThat(element("user.title")).hasText(kept.manager().displayName());
-        element("users.disable").click();
+        panelAction("user", "users.disable").click();
         element("user.disableConfirm").click();
         assertThat(element("user.refusal")).hasText(Words.of("ar", "users.lastManager"));
         assertThat(row(page, kept.manager().username())).not().containsText(Words.of("ar", "users.disabled"));

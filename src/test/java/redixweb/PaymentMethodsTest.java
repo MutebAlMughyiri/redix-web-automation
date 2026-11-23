@@ -16,6 +16,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Payment methods (redix-api #174, UC-014), on a new manager's project made through the API. */
 public class PaymentMethodsTest {
@@ -48,15 +49,15 @@ public class PaymentMethodsTest {
         final @NotNull Page page = onPaymentMethods(Ledger.withEntries(List.of(), List.of()));
         newMethod("Transfer");
         assertThat(element("paymentMethod.paysFrom")).containsText(Words.of("ar", "paymentMethods.paysFrom"));
-        element("paymentMethods.rename").click();
+        panelAction("paymentMethod", "paymentMethods.rename").click();
         element("paymentMethod.name").fill("Bank transfer");
         element("paymentMethod.save").click();
         assertThat(element("paymentMethod.title")).hasText("Bank transfer");
-        element("paymentMethods.disable").click();
+        panelAction("paymentMethod", "paymentMethods.disable").click();
         assertThat(element("paymentMethod.disabled")).hasText(Words.of("ar", "paymentMethods.disabled"));
         assertThat(row(page, "Bank transfer")).containsText(Words.of("ar", "paymentMethods.disabled"));
-        element("paymentMethods.enable").click();
-        assertThat(element("paymentMethods.disable")).isVisible();
+        panelAction("paymentMethod", "paymentMethods.enable").click();
+        assertThat(panelAction("paymentMethod", "paymentMethods.disable")).isVisible();
     }
 
     @Test(description = "A payment method's Delete is asked first, and one an expense used is refused", testName = "a1c7e4f9-3b6d-4c2a-8e5b-9f0d2a7c4e68", priority = 2)
@@ -66,12 +67,12 @@ public class PaymentMethodsTest {
         newMethod("Cheque");
         row(page, "Cheque").click();
         assertThat(element("paymentMethod.title")).hasText("Cheque");
-        element("paymentMethods.delete").click();
+        panelAction("paymentMethod", "paymentMethods.delete").click();
         assertThat(element("paymentMethod.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("paymentMethod.deleteConfirm").click();
         assertThat(row(page, "Cheque")).isHidden();
         used.click();
-        element("paymentMethods.delete").click();
+        panelAction("paymentMethod", "paymentMethods.delete").click();
         element("paymentMethod.deleteConfirm").click();
         assertThat(element("paymentMethod.refusal")).hasText(Words.of("ar", "paymentMethods.paymentMethodUsed"));
     }

@@ -8,6 +8,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitForSelectorState;
 import com.microsoft.playwright.Playwright;
 import org.jetbrains.annotations.NotNull;
 
@@ -78,6 +79,19 @@ public final class Web {
             element("web.more.toggle").click();
         }
         element("web.item." + name).click();
+    }
+
+    /**
+     * The action whose id is id in the ⋮ menu of the details panel whose ids start with panel, once the panel holding it is drawn, the menu opened
+     * first when it is closed: a record's actions stand in its panel head's menu, none under its details (the owner, 24 Nov 2026).
+     */
+    public static @NotNull Locator panelAction(final @NotNull String panel, final @NotNull String id) {
+        final @NotNull Locator action = element(id);
+        action.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        if (!action.isVisible()) {
+            element(panel + ".actions").click();
+        }
+        return action;
     }
 
     /** Opens the search of the page whose ids start with page, folded until asked for, and waits for its field (redix-api #180). */

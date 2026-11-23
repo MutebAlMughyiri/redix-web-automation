@@ -16,6 +16,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Approvals and Reject in the details panel (redix-api #167, UC-032), on a new manager's project of entries made through the API. */
 public class ApprovalsTest {
@@ -41,7 +42,10 @@ public class ApprovalsTest {
         assertThat(rows(page)).hasCount(2);
         assertThat(element("approvals.card." + kept.entryIds().get(0))).hasCount(0);
         Web.openSearch("approvals");
+        element("approvals.filter").click();
+        element("approvals.filterChoice.label").click();
         element("approvals.contractorPayments").click();
+        page.keyboard().press("Escape");
         assertThat(element("approvals.empty")).hasText(Words.of("ar", "approvals.empty"));
     }
 
@@ -61,7 +65,7 @@ public class ApprovalsTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200));
         final @NotNull Page page = onApprovals(kept);
         element("approvals.item." + kept.entryIds().get(0)).click();
-        element("entry.reject").click();
+        panelAction("entry", "entry.reject").click();
         element("reasonSheet.quickReason.3").click();
         element("reasonSheet.send").click();
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.rejected"));

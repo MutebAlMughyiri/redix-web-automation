@@ -18,9 +18,11 @@ import redix.support.Words;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Entries tab and its details panel (redix-api #166, UC-028), on a new manager's project of entries made through the API. */
 public class EntriesTest {
@@ -98,7 +100,7 @@ public class EntriesTest {
         onTheList(kept);
         element("entries.row." + kept.entryIds().get(1)).click();
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.pendingApproval"));
-        element("entry.approve").click();
+        panelAction("entry", "entry.approve").click();
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.approved"));
         assertThat(element("entries.row." + kept.entryIds().get(1))).containsText(Words.of("ar", "entries.approved"));
         assertThat(element("entry.approve")).hasCount(0);
@@ -141,7 +143,7 @@ public class EntriesTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
         onTheList(kept);
         element("entries.row." + kept.entryIds().get(0)).click();
-        element("entry.change").click();
+        panelAction("entry", "entry.change").click();
         assertThat(element("addEntry.title")).hasText(Words.of("ar", "entries.edit"));
         assertThat(element("addEntry.amount")).hasValue("300");
         element("addEntry.amount").fill("350");
@@ -254,5 +256,28 @@ public class EntriesTest {
         element("addEntry.quickAddUseExisting").click();
         assertThat(element("addEntry.supplier").locator("option[selected]")).hasText("Web supplier");
         assertThat(element("addEntry.quickAdd")).hasCount(0);
+    }
+
+    @Test(description = "Entries shows when each entry was recorded, and Columns hides a column, kept when the page opens again, and shows it back",
+            testName = "7df0d524-a2b2-40b0-b638-f2eca9808b3e", priority = 15)
+    public void entriesShowWhenEachEntryWasRecordedAndColumnsHidesAColumnKeptWhenThePageOpensAgain() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = onTheList(kept);
+        final @NotNull String entry = kept.entryIds().get(0);
+        assertThat(element("entries.time." + entry)).hasText(Pattern.compile("^\\d{2}:\\d{2}$"));
+        element("entries.row." + entry).click();
+        assertThat(element("entry.time")).hasText(Pattern.compile("^\\d{2}:\\d{2}$"));
+        element("entries.columns").click();
+        element("entries.column.time.input").uncheck();
+        page.keyboard().press("Escape");
+        assertThat(element("entries.head.time")).hasCount(0);
+        assertThat(element("entries.time." + entry)).hasCount(0);
+        page.reload();
+        assertThat(element("entries.head.date")).isVisible();
+        assertThat(element("entries.head.time")).hasCount(0);
+        element("entries.columns").click();
+        element("entries.column.time.input").check();
+        page.keyboard().press("Escape");
+        assertThat(element("entries.head.time")).isVisible();
     }
 }

@@ -52,7 +52,6 @@ public class ProjectsAndTheHomeTest {
         atHome(page);
         assertThat(element("home.title")).hasText(name);
         assertThat(element("web.project")).containsText(name);
-        assertThat(element("web.sideProject")).hasText(name);
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
     }
 

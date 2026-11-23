@@ -37,7 +37,7 @@ public class ProjectInfoTest {
         element("projectInfo.field").fill("Garden villas");
         element("projectInfo.formSave").click();
         assertThat(element("projectInfo.name")).hasText("Garden villas");
-        assertThat(element("web.sideProject")).hasText("Garden villas");
+        assertThat(element("web.project")).containsText("Garden villas");
         element("projectInfo.addUnit").click();
         element("projectInfo.field").fill("B7");
         element("projectInfo.formSave").click();

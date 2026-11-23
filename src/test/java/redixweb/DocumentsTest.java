@@ -23,6 +23,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Documents (redix-api #175 D3, UC-064), on a new manager's project made through the API. */
 public class DocumentsTest {
@@ -70,7 +71,7 @@ public class DocumentsTest {
         assertThat(element("document.picture")).isVisible();
         assertThat(page.locator("th[id^='documents.groupHeading.']")).hasText("Plans");
         assertThat(row(page, "Ground floor plan")).containsText("plan.png");
-        final @NotNull Download file = page.waitForDownload(() -> element("document.download").click());
+        final @NotNull Download file = page.waitForDownload(() -> panelAction("document", "document.download").click());
         Assert.assertEquals(file.suggestedFilename(), "plan.png");
     }
 
@@ -85,7 +86,7 @@ public class DocumentsTest {
         element("documentForm.file").setInputFiles(new FilePayload("permit.png", "image/png", PICTURE));
         element("documentForm.save").click();
         assertThat(element("document.notice")).hasText(Words.of("ar", "documents.saved"));
-        element("document.remove").click();
+        panelAction("document", "document.remove").click();
         assertThat(element("document.removeQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("document.removeConfirm").click();
         assertThat(row(page, "Permit")).isHidden();
@@ -104,7 +105,7 @@ public class DocumentsTest {
         assertThat(element("document.pdf")).isVisible();
         assertThat(element("document.pdf")).hasAttribute("title", "Contractor's contract");
         assertThat(element("document.picture")).hasCount(0);
-        final @NotNull Download file = page.waitForDownload(() -> element("document.download").click());
+        final @NotNull Download file = page.waitForDownload(() -> panelAction("document", "document.download").click());
         Assert.assertEquals(file.suggestedFilename(), "contract.pdf");
     }
 

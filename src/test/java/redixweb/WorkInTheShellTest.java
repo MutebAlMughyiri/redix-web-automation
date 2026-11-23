@@ -178,8 +178,9 @@ public class WorkInTheShellTest {
         element("web.account").click();
         assertThat(element("web.accountMenu")).isVisible();
         final @NotNull BoundingBox menu = element("web.accountMenu").boundingBox(), account = element("web.account").boundingBox();
-        assertTrue(menu.y + menu.height <= account.y + 1 && Math.abs(menu.x - account.x) < 200, "My account opens above the person's name: " + menu.y + " for " + account.y);
-        assertThat(element("web.accountMenu.name")).hasText(element("web.account.name").textContent());
+        assertTrue(menu.y + menu.height <= account.y + 1 && Math.abs(menu.x - account.x) < 200, "My account opens above its button: " + menu.y + " for " + account.y);
+        assertThat(element("web.account.name")).hasText(Words.of("ar", "web.myAccount"));
+        assertThat(element("web.accountMenu.name")).not().isEmpty();
         assertThat(element("web.myHistory")).hasText(Words.of("ar", "history.myTitle"));
         assertThat(element("web.sharedSettings")).containsText(Words.of("ar", "sharedSettings.title"));
         element("web.myHistory").click();

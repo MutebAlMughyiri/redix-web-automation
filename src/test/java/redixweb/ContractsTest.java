@@ -14,6 +14,7 @@ import redix.support.Words;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 /** The web's Contracts and a contract in the details panel (redix-api #170, UC-020), on a new manager's project made through the API. */
 public class ContractsTest {
@@ -49,9 +50,9 @@ public class ContractsTest {
     public void aContractDisabledFromItsPanelStaysInContractsSaidDisabledAndEnableBringsItBack() {
         final @NotNull Page page = onContracts(Ledger.withContract(100));
         contractor(page).click();
-        element("contracts.disable").click();
+        panelAction("contract", "contracts.disable").click();
         assertThat(contractor(page)).containsText(Words.of("ar", "contracts.disabled"));
-        element("contracts.enable").click();
-        assertThat(element("contracts.disable")).isVisible();
+        panelAction("contract", "contracts.enable").click();
+        assertThat(panelAction("contract", "contracts.disable")).isVisible();
     }
 }
