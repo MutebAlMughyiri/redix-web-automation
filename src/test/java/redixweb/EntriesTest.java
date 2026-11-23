@@ -54,7 +54,8 @@ public class EntriesTest {
     public void aStatusFilterNarrowsTheListAndClearBringsItAllBack() {
         final @NotNull Page page = onTheList(Ledger.withEntries(List.of(100, 200), List.of(300)));
         Web.openSearch("entries");
-        element("entries.statusChoice").click();
+        element("entries.filter").click();
+        element("entries.statusChoice.label").click();
         element("entries.status.approved").click();
         assertThat(rows(page)).hasCount(3);
         page.keyboard().press("Escape");

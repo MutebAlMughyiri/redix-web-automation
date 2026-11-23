@@ -35,8 +35,10 @@ public class HistoryTest {
         assertThat(element("projectHistory.title")).hasText(Words.of("ar", "history.projectTitle"));
         assertThat(page.locator("[id^='projectHistory.line.']").first()).isVisible();
         Web.openSearch("projectHistory");
-        element("projectHistory.kindChoice").click();
+        element("projectHistory.filter").click();
+        element("projectHistory.kindChoice.label").click();
         element("projectHistory.kind.accounts").click();
+        page.keyboard().press("Escape");
         assertThat(element("projectHistory.kindChoice.chosen")).hasText(Words.of("ar", "history.area.accounts"));
         assertThat(page.locator("[id^='projectHistory.line.']").filter(new Locator.FilterOptions().setHasText("Bank")).first()).isVisible();
     }
