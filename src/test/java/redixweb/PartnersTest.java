@@ -32,7 +32,7 @@ public class PartnersTest {
     @Test(description = "Partners lists the capital and a partner with no login, whose panel lists no movements", testName = "4d8151a3-e15b-4e97-864e-3c05ebfa7633", priority = 1)
     public void partnersListsTheCapitalAndAPartnerWithNoLoginWhosePanelListsNoMovements() {
         final @NotNull Page page = onPartners(Ledger.withPartner("Partner A"));
-        assertThat(element("partners.total")).hasText("0.00");
+        assertThat(element("partners.total")).hasText("0.00 \u20C1");
         final @NotNull Locator partner = page.locator("[id^='partners.row.']").filter(new Locator.FilterOptions().setHasText("Partner A"));
         assertThat(partner).containsText(Words.of("ar", "partners.noLogin"));
         partner.click();

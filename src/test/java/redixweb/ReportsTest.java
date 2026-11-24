@@ -49,7 +49,7 @@ public class ReportsTest {
     public void expensesFoldsOpenOntoItemsAnItemListsItsTablesAndATableOpensAloneWithItsPayments() {
         final @NotNull Page page = onReports(Ledger.withEntries(List.of(100), List.of()));
         Web.openItem("expenses");
-        assertThat(element("itemReports.total")).hasText("100.00");
+        assertThat(element("itemReports.total")).hasText("100.00 \u20C1");
         final @NotNull Locator excavation = page.locator("[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first();
         assertThat(excavation).isHidden();
         page.locator("[id^='itemReports.category.'][id$='.body']").filter(new Locator.FilterOptions().setHasText("Works")).click();
@@ -94,7 +94,7 @@ public class ReportsTest {
         page.locator("[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first().click();
         assertThat(element("itemReport.title")).hasText("Excavation");
         element("web.tab.expenses.title").click();
-        assertThat(element("itemReports.total")).hasText("100.00");
+        assertThat(element("itemReports.total")).hasText("100.00 \u20C1");
         page.waitForTimeout(1000);
         assertThat(element("web.tab.expenses")).hasAttribute("aria-selected", "true");
         assertThat(element("itemReport.title")).not().isAttached();
