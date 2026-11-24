@@ -62,6 +62,7 @@ public class EntriesTest {
         assertThat(rows(page)).hasCount(3);
         page.keyboard().press("Escape");
         assertThat(rows(page)).hasCount(2);
+        assertThat(element("entries.count")).hasText("عدد القيود: 2 من 3");
         assertThat(element("entries.statusChoice.chosen")).hasText(Words.of("ar", "entries.approved"));
         assertThat(element("entries.status.approved").locator("input")).isChecked();
         element("entries.clear").click();
@@ -258,26 +259,26 @@ public class EntriesTest {
         assertThat(element("addEntry.quickAdd")).hasCount(0);
     }
 
-    @Test(description = "Entries shows when each entry was recorded, and Columns hides a column, kept when the page opens again, and shows it back",
+    @Test(description = "Entries shows when each entry was entered, and Columns hides a column, kept when the page opens again, and shows it back",
             testName = "7df0d524-a2b2-40b0-b638-f2eca9808b3e", priority = 15)
-    public void entriesShowWhenEachEntryWasRecordedAndColumnsHidesAColumnKeptWhenThePageOpensAgain() {
+    public void entriesShowWhenEachEntryWasEnteredAndColumnsHidesAColumnKeptWhenThePageOpensAgain() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = onTheList(kept);
         final @NotNull String entry = kept.entryIds().get(0);
-        assertThat(element("entries.time." + entry)).hasText(Pattern.compile("^\\d{2}:\\d{2}$"));
+        assertThat(element("entries.enteredAt." + entry)).hasText(Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}$"));
         element("entries.row." + entry).click();
-        assertThat(element("entry.time")).hasText(Pattern.compile("^\\d{2}:\\d{2}$"));
+        assertThat(element("entry.enteredAt")).hasText(Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}$"));
         element("entries.columns").click();
-        element("entries.column.time.input").uncheck();
+        element("entries.column.enteredAt.input").uncheck();
         page.keyboard().press("Escape");
-        assertThat(element("entries.head.time")).hasCount(0);
-        assertThat(element("entries.time." + entry)).hasCount(0);
+        assertThat(element("entries.head.enteredAt")).hasCount(0);
+        assertThat(element("entries.enteredAt." + entry)).hasCount(0);
         page.reload();
         assertThat(element("entries.head.date")).isVisible();
-        assertThat(element("entries.head.time")).hasCount(0);
+        assertThat(element("entries.head.enteredAt")).hasCount(0);
         element("entries.columns").click();
-        element("entries.column.time.input").check();
+        element("entries.column.enteredAt.input").check();
         page.keyboard().press("Escape");
-        assertThat(element("entries.head.time")).isVisible();
+        assertThat(element("entries.head.enteredAt")).isVisible();
     }
 }
