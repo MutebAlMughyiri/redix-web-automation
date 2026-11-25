@@ -88,20 +88,17 @@ public class UsersTest {
         assertThat(row(page, "person" + tag)).isVisible();
     }
 
-    @Test(description = "Ticking one capital tick takes the other away, and Specific partners' capital opens the partners", testName = "e0e92c8e-3033-4032-b74c-9a3d21bfb17b",
+    @Test(description = "New user ticks each partner among the tables, seen until unticked, and has no capital tick", testName = "e0e92c8e-3033-4032-b74c-9a3d21bfb17b",
             priority = 4)
-    public void tickingOneCapitalTickTakesTheOtherAwayAndSpecificPartnersCapitalOpensThePartners() {
+    public void newUserTicksEachPartnerAmongTheTablesSeenUntilUntickedAndHasNoCapitalTick() {
         final @NotNull Page page = onUsers(Ledger.withPartner("Partner A"));
         element("users.new").click();
-        final @NotNull Locator partners = page.locator("label[id^='permissions.partner.']").filter(new Locator.FilterOptions().setHasText("Partner A"));
-        assertThat(partners).isHidden();
-        element("newUser.seeAllCapital.input").check();
-        element("newUser.seeChosenCapital.input").check();
-        assertThat(element("newUser.seeAllCapital.input")).not().isChecked();
-        assertThat(partners).isVisible();
-        element("newUser.seeAllCapital.input").check();
-        assertThat(element("newUser.seeChosenCapital.input")).not().isChecked();
-        assertThat(partners).isHidden();
+        final @NotNull Locator partner = page.locator("label[id^='tables.table.']").filter(new Locator.FilterOptions().setHasText("Partner A")).locator("input");
+        assertThat(partner).isChecked();
+        partner.uncheck();
+        assertThat(partner).not().isChecked();
+        assertThat(element("newUser.seeAllCapital")).hasCount(0);
+        assertThat(element("newUser.seeChosenCapital")).hasCount(0);
     }
 
     @Test(description = "Each tick on a person's Permissions is kept at once, and their panel counts it", testName = "5b0c3f0e-8f8e-4c4c-9a55-2f4b8f1d6a21", priority = 5)
