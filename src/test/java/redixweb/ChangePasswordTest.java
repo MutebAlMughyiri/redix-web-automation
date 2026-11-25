@@ -12,6 +12,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertFalse;
 import static redix.support.Web.element;
 
 public class ChangePasswordTest {
@@ -20,7 +21,11 @@ public class ChangePasswordTest {
      * form it swapped in its autofocus a moment later, and typing before then lands in the wrong field.
      */
     private static @NotNull Page newcomerSignedIn() {
-        final @NotNull Person person = People.newcomer();
+        return signedIn(People.newcomer());
+    }
+
+    /** Signs person in with their temporary password, as newcomerSignedIn does. */
+    private static @NotNull Page signedIn(final @NotNull Person person) {
         final @NotNull Page page = Web.page();
         element("signIn.username").fill(person.username());
         element("signIn.password").fill(People.TEMPORARY);
@@ -53,10 +58,14 @@ public class ChangePasswordTest {
         assertThat(element("web.sideMenu")).hasCount(0);
     }
 
-    @Test(description = "A weak new password is refused with the app's words", testName = "90675e40-a8d0-46a5-afc7-3effcf22a596", priority = 3)
+    @Test(description = "A weak new password is refused: the browser stops one under the policy, the app's words one that is the username", testName = "90675e40-a8d0-46a5-afc7-3effcf22a596", priority = 3)
     public void aWeakNewPasswordIsRefusedWithTheAppsWords() {
-        newcomerSignedIn();
+        final @NotNull Person person = People.newcomer();
+        signedIn(person);
         change("short", "short");
+        assertThat(element("changePassword.message")).isHidden();
+        assertFalse((Boolean) element("changePassword.new").evaluate("field => field.validity.valid"), "the browser holds the new password to the policy");
+        change(person.username(), person.username());
         assertThat(element("changePassword.message")).hasText(Words.of("ar", "changePassword.weakPassword"));
         assertThat(element("web.sideMenu")).hasCount(0);
     }
