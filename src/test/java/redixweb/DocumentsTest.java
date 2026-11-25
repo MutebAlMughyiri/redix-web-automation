@@ -22,6 +22,7 @@ import java.util.Base64;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertFalse;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -75,13 +76,15 @@ public class DocumentsTest {
         Assert.assertEquals(file.suggestedFilename(), "plan.png");
     }
 
-    @Test(description = "Remove is asked first, and Add document without a file says to choose one", testName = "c4e7b2a9-5d1f-4e8b-9a3c-7b6d0f2e5c18", priority = 2)
+    @Test(description = "Remove is asked first, and Add document without a file is stopped by the browser, the name kept", testName = "c4e7b2a9-5d1f-4e8b-9a3c-7b6d0f2e5c18",
+            priority = 2)
     public void removeIsAskedFirstAndAddDocumentWithoutAFileSaysToChooseOne() {
         final @NotNull Page page = onDocuments(Ledger.withEntries(List.of(), List.of()));
         element("documents.add").click();
         element("documentForm.name").fill("Permit");
         element("documentForm.save").click();
-        assertThat(element("documentForm.refusal")).hasText(Words.of("ar", "documents.fileRequired"));
+        assertFalse((Boolean) element("documentForm.file").evaluate("field => field.validity.valid"), "the browser asks the file first");
+        assertThat(element("documentForm.refusal")).hasCount(0);
         assertThat(element("documentForm.name")).hasValue("Permit");
         element("documentForm.file").setInputFiles(new FilePayload("permit.png", "image/png", PICTURE));
         element("documentForm.save").click();
