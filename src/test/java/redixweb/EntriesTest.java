@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertFalse;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -128,11 +129,16 @@ public class EntriesTest {
         assertThat(element("addEntry.description")).hasValue("");
     }
 
-    @Test(description = "Add entry says why an amount that is no number cannot be saved, and keeps what was typed", testName = "584cf050-39d9-464a-932a-373858b7bc75", priority = 7)
-    public void addEntrySaysWhyAnAmountThatIsNoNumberCannotBeSavedAndKeepsWhatWasTyped() {
+    @Test(description = "Add entry stops an amount that is no number in the browser, says why an amount of zero cannot be saved, and keeps what was typed",
+            testName = "584cf050-39d9-464a-932a-373858b7bc75", priority = 7)
+    public void addEntryStopsAnAmountThatIsNoNumberAndSaysWhyZeroCannotBeSaved() {
         addingToExcavation(Ledger.withEntries(List.of(), List.of()));
         element("addEntry.description").fill("Web payment");
         element("addEntry.amount").fill("abc");
+        element("addEntry.send").click();
+        assertFalse((Boolean) element("addEntry.amount").evaluate("field => field.validity.valid"), "the browser holds the amount to a number");
+        assertThat(element("addEntry.message")).hasCount(0);
+        element("addEntry.amount").fill("0");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.invalidAmount"));
         assertThat(element("addEntry.description")).hasValue("Web payment");
