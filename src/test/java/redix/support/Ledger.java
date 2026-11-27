@@ -55,7 +55,8 @@ public final class Ledger {
         return new Started(manager, projectId, token, path, item, table, account, method);
     }
 
-    /** A new manager's approved project with approved entries of the amounts approved, then entries of the amounts waiting, sent for approval. */
+    /** A new manager's approved project with approved entries of the amounts approved, then entries of the amounts waiting, sent for approval, each a day
+     *  after the one before and none before the project's start, thirty days ago. */
     public static @NotNull Kept withEntries(final @NotNull List<Integer> approved, final @NotNull List<Integer> waiting) {
         final @NotNull Started project = started(List.of());
         final @NotNull List<String> ids = new ArrayList<>();
@@ -63,7 +64,7 @@ public final class Ledger {
         amounts.addAll(waiting);
         for (int k = 0; k < amounts.size(); k++) {
             final @NotNull String id = java.util.UUID.randomUUID().toString();
-            given(Api.as(project.token())).body(Map.of("id", id, "itemId", project.item(), "tableId", project.table(), "date", LocalDate.now().minusDays(amounts.size() - k).toString(),
+            given(Api.as(project.token())).body(Map.of("id", id, "itemId", project.item(), "tableId", project.table(), "date", LocalDate.now().minusDays(Math.min(30, amounts.size() - k)).toString(),
                     "amount", amounts.get(k), "accountId", project.account(), "paymentMethodId", project.method(), "description", "Payment " + (k + 1), "columnValues", Map.of(),
                     "submit", true)).post(project.path() + "/entries").then().statusCode(201);
             ids.add(id);

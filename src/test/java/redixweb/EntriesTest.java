@@ -284,4 +284,17 @@ public class EntriesTest {
         page.keyboard().press("Escape");
         assertThat(element("entries.head.enteredAt")).isVisible();
     }
+
+    @Test(description = "Show more adds the page after the last row under the rows, and goes once no older entry is left", testName = "0cd1a799-b173-4cf7-ac98-0653117eb155", priority = 16)
+    public void showMoreAddsThePageAfterTheLastRowAndGoesOnceNoOlderEntryIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), java.util.stream.IntStream.rangeClosed(1, 31).boxed().toList());
+        final @NotNull Page page = onTheList(kept);
+        assertThat(rows(page)).hasCount(30);
+        assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(30));
+        element("entries.more").click();
+        assertThat(rows(page)).hasCount(31);
+        assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(30));
+        assertThat(rows(page).last()).hasId("entries.row." + kept.entryIds().get(0));
+        assertThat(element("entries.more")).hasCount(0);
+    }
 }
