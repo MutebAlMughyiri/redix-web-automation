@@ -27,6 +27,10 @@ jobs:
         with:
           go-version-file: redix-api/go-backend/go.mod
           cache-dependency-path: redix-api/go-backend/go.sum
+      - name: Typst, which writes the report PDFs the reports' cases take, as redix-api's CI installs it
+        run: |
+          curl -sSfL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          echo "REDIX_Typst__Path=$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" >> "$GITHUB_ENV"
       - name: Start the API and its web, which bring the database up to date as they start
         working-directory: redix-api/go-backend
         env:
