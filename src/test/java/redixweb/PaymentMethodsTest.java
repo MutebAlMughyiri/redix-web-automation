@@ -3,6 +3,9 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -75,5 +78,37 @@ public class PaymentMethodsTest {
         panelAction("paymentMethod", "paymentMethods.delete").click();
         element("paymentMethod.deleteConfirm").click();
         assertThat(element("paymentMethod.refusal")).hasText(Words.of("ar", "paymentMethods.paymentMethodUsed"));
+    }
+
+    @Test(description = "A payment method's name is required and holds the API's longest name", testName = "dec36daf-4140-4a16-8bf0-1476d856a44f", priority = 3)
+    public void aPaymentMethodsNameIsRequiredAndHoldsTheApisLongestName() {
+        onPaymentMethods(Ledger.withEntries(List.of(), List.of()));
+        element("paymentMethods.add").click();
+        assertThat(element("paymentMethod.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("paymentMethod.name"), "an empty name");
+        element("paymentMethod.name").fill("Transfer");
+        assertFalse(Web.refuses("paymentMethod.name"), "a name");
+    }
+
+    @Test(description = "A payment method left paying from no account is refused with its words", testName = "5d5e765f-87b4-4abf-872b-6ad9c2567be8", priority = 4)
+    public void aPaymentMethodLeftPayingFromNoAccountIsRefusedWithItsWords() {
+        final @NotNull Page page = onPaymentMethods(Ledger.withEntries(List.of(), List.of()));
+        newMethod("Transfer");
+        panelAction("paymentMethod", "paymentMethods.rename").click();
+        final @NotNull Locator ticks = page.locator("[id^='paymentMethods.accountTick.'][id$='.input']");
+        assertThat(ticks).hasCount(1);
+        for (final @NotNull Locator tick : ticks.all()) {
+            tick.uncheck();
+        }
+        element("paymentMethod.save").click();
+        assertThat(element("paymentMethod.refusal")).hasText(Words.of("ar", "paymentMethods.paysFromNothing"));
+    }
+
+    @Test(description = "A payment method's accounts are the project's own and no other", testName = "b3b4218e-e29a-4bd3-87e5-08a0d4518de0", priority = 5)
+    public void aPaymentMethodsAccountsAreTheProjectsOwnAndNoOther() {
+        final @NotNull Page page = onPaymentMethods(Ledger.withEntries(List.of(), List.of()));
+        newMethod("Transfer");
+        panelAction("paymentMethod", "paymentMethods.rename").click();
+        assertThat(page.locator("[id^='paymentMethods.accountTick.'][id$='.input']")).hasCount(1);
     }
 }
