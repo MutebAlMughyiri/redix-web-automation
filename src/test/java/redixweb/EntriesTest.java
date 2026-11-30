@@ -3,6 +3,12 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static io.restassured.RestAssured.given;
+import java.time.LocalDate;
+import java.util.Map;
+import redix.support.Api;
+import redix.support.Limits;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -115,6 +121,42 @@ public class EntriesTest {
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
         assertThat(element("addEntry.table").locator("option[selected]")).hasText("Excavation");
+    }
+
+    /** The id of the one named name in the list kept's manager reads at list, a path under the project: its accounts or its payment methods. */
+    private static @NotNull String idOf(final @NotNull Ledger.Kept kept, final @NotNull String list, final @NotNull String name) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + list).then().statusCode(200).extract()
+                .path("find { it.name == '" + name + "' }.id");
+    }
+
+    /** Adds to kept's Excavation a column named name of dataType, required or not, and answers its key, which names its field on Add entry. */
+    private static @NotNull String withColumn(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull String dataType, final boolean required) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String item = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract()
+                .path("collectMany { it.items }.find { it.name == 'Excavation' }.id");
+        given(Api.as(token)).body(Map.of("name", name, "dataType", dataType, "isRequired", required, "showInReports", false, "choices", List.of()))
+                .post(path + "/items/" + item + "/columns").then().statusCode(200);
+        return given(Api.as(token)).get(path + "/items/" + item + "/columns").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.key");
+    }
+
+    /** Adds to kept's project a payment method named name paying from the accounts, and answers its id. */
+    private static @NotNull String withMethod(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull List<String> accounts) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "accountIds", accounts)).post("/projects/" + kept.projectId() + "/payment-methods")
+                .then().statusCode(200);
+        return idOf(kept, "/payment-methods", name);
+    }
+
+    /** Adds to kept's project a bank account named name, and answers its id. */
+    private static @NotNull String withAccount(final @NotNull Ledger.Kept kept, final @NotNull String name) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", "bank")).post("/projects/" + kept.projectId() + "/accounts").then().statusCode(200);
+        return idOf(kept, "/accounts", name);
+    }
+
+    /** Picks the payment method on Add entry, and waits for the form to come back with it chosen. */
+    private static void paidBy(final @NotNull String method) {
+        element("payment.method." + method).click();
+        assertThat(element("payment.method." + method).locator("input[checked]")).hasCount(1);
     }
 
     @Test(description = "Add entry sends a purchase for approval, and the new entry shows in the panel", testName = "883bacdf-d1ee-4e83-a84b-99e3475d97ae", priority = 6)
@@ -296,5 +338,177 @@ public class EntriesTest {
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(30));
         assertThat(rows(page).last()).hasId("entries.row." + kept.entryIds().get(0));
         assertThat(element("entries.more")).hasCount(0);
+    }
+
+    @Test(description = "Add entry's tables are the ones offered to the person", testName = "7134a403-007c-40a7-b795-7779fdab8bfb", priority = 17)
+    public void addEntrysTablesAreTheOnesOfferedToThePerson() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200)
+                .extract().jsonPath().getList("collectMany { it.items }.collectMany { it.tables }.id");
+        onTheList(kept);
+        element("entries.new").click();
+        assertThat(element("addEntry.table").locator("option")).hasCount(tables.size());
+    }
+
+    @Test(description = "Add entry offers the active payment methods only", testName = "8d95cd74-bb90-47a9-a895-38e11f7fe416", priority = 18)
+    public void addEntryOffersTheActivePaymentMethodsOnly() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String cheque = withMethod(kept, "Cheque", List.of(idOf(kept, "/accounts", "Bank")));
+        final @NotNull String token = People.token(kept.manager());
+        given(Api.as(token)).post("/projects/" + kept.projectId() + "/payment-methods/" + cheque + "/disable").then().statusCode(200);
+        final @NotNull List<String> offered = given(Api.as(token)).get("/projects/" + kept.projectId() + "/payment-methods/offered").then().statusCode(200).extract()
+                .jsonPath().getList("id");
+        addingToExcavation(kept);
+        assertThat(element("payment.methodChoice").locator("input[name='method']")).hasCount(offered.size());
+        for (final @NotNull String method : offered) {
+            assertThat(element("payment.method." + method)).hasCount(1);
+        }
+        assertThat(element("payment.method." + cheque)).hasCount(0);
+    }
+
+    @Test(description = "Add entry never offers a disabled account", testName = "4eb4eb74-d9ae-4474-8ea1-56fc4096576d", priority = 19)
+    public void addEntryNeverOffersADisabledAccount() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String bank = idOf(kept, "/accounts", "Bank");
+        final @NotNull String oldSafe = withAccount(kept, "Old safe");
+        final @NotNull String cheque = withMethod(kept, "Cheque", List.of(bank, oldSafe));
+        given(Api.as(People.token(kept.manager()))).post("/projects/" + kept.projectId() + "/accounts/" + oldSafe + "/disable").then().statusCode(200);
+        addingToExcavation(kept);
+        paidBy(cheque);
+        assertThat(element("payment.account." + bank)).hasCount(1);
+        assertThat(element("payment.account." + oldSafe)).hasCount(0);
+    }
+
+    @Test(description = "Add entry's accounts follow the payment method chosen", testName = "4687ed58-6562-4071-97d9-1ad41be89ae5", priority = 20)
+    public void addEntrysAccountsFollowThePaymentMethodChosen() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String bank = idOf(kept, "/accounts", "Bank");
+        final @NotNull String siteSafe = withAccount(kept, "Site safe");
+        final @NotNull String cheque = withMethod(kept, "Cheque", List.of(siteSafe));
+        addingToExcavation(kept);
+        paidBy(cheque);
+        assertThat(element("payment.account." + siteSafe)).hasCount(1);
+        assertThat(element("payment.account." + bank)).hasCount(0);
+    }
+
+    @Test(description = "An entry's description holds the API's longest description", testName = "f2ec7486-bd90-4270-b614-0bca699e81a1", priority = 21)
+    public void anEntrysDescriptionHoldsTheApisLongestDescription() {
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        assertThat(element("addEntry.description")).hasAttribute("maxlength", Limits.of("entryDescriptionMaxLength"));
+    }
+
+    @Test(description = "A deduction with no description is refused with its words", testName = "b0217b2a-a140-4a47-a757-f899da4d17f1", priority = 22)
+    public void aDeductionWithNoDescriptionIsRefusedWithItsWords() {
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        element("addEntry.amount").fill("-100");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.deductionNeedsDescription"));
+        assertThat(element("addEntry.amount")).hasValue("-100");
+    }
+
+    @Test(description = "An entry's date lies between the project's start and today", testName = "3933b479-7d4a-4dbf-a6d6-23004eee9f4a", priority = 23)
+    public void anEntrysDateLiesBetweenTheProjectsStartAndToday() {
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        element("addEntry.date").fill(LocalDate.now().plusDays(1).toString());
+        assertTrue(Web.refuses("addEntry.date"), "tomorrow");
+        element("addEntry.date").fill(LocalDate.now().minusDays(31).toString());
+        assertTrue(Web.refuses("addEntry.date"), "before the project's start");
+        element("addEntry.date").fill(LocalDate.now().toString());
+        assertFalse(Web.refuses("addEntry.date"), "today");
+    }
+
+    @Test(description = "Add entry offers the active suppliers only", testName = "a3f87d6b-455e-43a0-b398-fe5f65a7d324", priority = 24)
+    public void addEntryOffersTheActiveSuppliersOnly() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String suppliers = "/projects/" + kept.projectId() + "/suppliers";
+        final @NotNull String disabled = given(Api.as(token)).body(Map.of("name", "Disabled Co")).post(suppliers).then().statusCode(201).extract().path("id");
+        given(Api.as(token)).post(suppliers + "/" + disabled + "/disable").then().statusCode(200);
+        final @NotNull String active = given(Api.as(token)).body(Map.of("name", "Active Co")).post(suppliers).then().statusCode(201).extract().path("id");
+        addingToExcavation(kept);
+        assertThat(element("addEntry.supplier.option." + active)).hasCount(1);
+        assertThat(element("addEntry.supplier.option." + disabled)).hasCount(0);
+    }
+
+    @Test(description = "A column's value is held to its type", testName = "db9135af-15ce-4705-bc22-bb258b52dd08", priority = 25)
+    public void aColumnsValueIsHeldToItsType() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String load = withColumn(kept, "Truck load", "number", false);
+        final @NotNull String plate = withColumn(kept, "Truck number", "text", false);
+        addingToExcavation(kept);
+        element("addEntry.column." + load).fill("abc");
+        assertTrue(Web.refuses("addEntry.column." + load), "no number");
+        element("addEntry.column." + load).fill("12.5");
+        assertFalse(Web.refuses("addEntry.column." + load), "a number");
+        assertThat(element("addEntry.column." + plate)).hasAttribute("maxlength", Limits.of("columnValueMaxLength"));
+    }
+
+    @Test(description = "A required column is asked before sending but not before a draft", testName = "34232061-445b-493b-8ed1-f3d1daa768e1", priority = 26)
+    public void aRequiredColumnIsAskedBeforeSendingButNotBeforeADraft() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String driver = withColumn(kept, "Driver", "text", true);
+        addingToExcavation(kept);
+        assertTrue(Web.refuses("addEntry.column." + driver), "an empty required column");
+        element("addEntry.column." + driver).fill("Driver A");
+        assertFalse(Web.refuses("addEntry.column." + driver), "a value");
+        assertThat(element("addEntry.draft")).hasAttribute("formnovalidate", "");
+    }
+
+    @Test(description = "A draft missing a required column is refused when sent, with its words", testName = "a824b6dc-0988-4f8c-b16c-5ff6ff2e379a", priority = 27)
+    public void aDraftMissingARequiredColumnIsRefusedWhenSentWithItsWords() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        withColumn(kept, "Driver", "text", true);
+        addingToExcavation(kept);
+        element("addEntry.description").fill("Web draft");
+        element("addEntry.amount").fill("100");
+        element("addEntry.draft").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.saved"));
+        panelAction("entry", "entry.send").click();
+        assertThat(element("entry.refusal")).hasText(Words.of("ar", "entries.entryIncomplete"));
+    }
+
+    @Test(description = "Rejecting an entry with no reason is refused with its words", testName = "2aeb0135-0f86-4942-b11a-592960d872b3", priority = 28)
+    public void rejectingAnEntryWithNoReasonIsRefusedWithItsWords() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
+        onTheList(kept);
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.reject").click();
+        assertThat(element("reasonSheet.reason")).isVisible();
+        element("reasonSheet.send").click();
+        assertThat(element("entry.refusal")).hasText(Words.of("ar", "approvals.reasonRequired"));
+        assertThat(element("reasonSheet.reason")).isVisible();
+    }
+
+    @Test(description = "A rejection's reason holds the API's longest reason", testName = "df5b46dc-f9f3-48ce-a2dc-e385529f9544", priority = 29)
+    public void anEntryRejectionsReasonHoldsTheApisLongestReason() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
+        onTheList(kept);
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.reject").click();
+        assertThat(element("reasonSheet.reason")).isVisible();
+        assertThat(element("reasonSheet.reason")).hasAttribute("maxlength", Limits.of("approvalReasonMaxLength"));
+    }
+
+    @Test(description = "A file neither a picture nor a PDF is refused with its words", testName = "35dee33e-9742-41f7-bc7b-f9828be7b142", priority = 30)
+    public void aFileNeitherAPictureNorAPdfIsRefusedWithItsWords() {
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        assertThat(element("addEntry.file")).hasAttribute("accept", "image/jpeg,image/png,application/pdf");
+        element("addEntry.file").setInputFiles(new FilePayload("notes.txt", "text/plain", "site notes".getBytes(StandardCharsets.UTF_8)));
+        element("addEntry.description").fill("Web invoice");
+        element("addEntry.amount").fill("900");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "attachments.invalidFileType"));
+    }
+
+    @Test(description = "A picture of the API's picture limit or more is refused with its words", testName = "d08c3fab-37fb-4871-afb4-bdefd746447e", priority = 31)
+    public void aPictureOfTheApisPictureLimitOrMoreIsRefusedWithItsWords() {
+        final byte @NotNull [] picture = new byte[Integer.parseInt(Limits.of("pictureLimitBytes"))];
+        System.arraycopy(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47}, 0, picture, 0, 4);
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        element("addEntry.file").setInputFiles(new FilePayload("site.png", "image/png", picture));
+        element("addEntry.description").fill("Web invoice");
+        element("addEntry.amount").fill("900");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "attachments.imageTooLarge"));
     }
 }
