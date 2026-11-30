@@ -45,9 +45,14 @@ public final class People {
         final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
         final @NotNull Person person = new Person("person" + tag, "Person " + tag);
         given(Api.asAdmin()).body(Map.of("displayName", person.displayName(), "username", person.username(), "mobile", "05" + tag,
-                        "email", "person" + tag + "@redix.test", "temporaryPassword", TEMPORARY, "permissions", List.of(), "roleName", "", "partnerIds", List.of()))
+                        "email", emailOf(person), "temporaryPassword", TEMPORARY, "permissions", List.of(), "roleName", "", "partnerIds", List.of()))
                 .post("/projects/" + project() + "/users").then().statusCode(201);
         return person;
+    }
+
+    /** The email newcomer gives person, which signs them in as their username does (redix-api #91). */
+    public static @NotNull String emailOf(final @NotNull Person person) {
+        return person.username() + "@redix.test";
     }
 
     /** A project the admin made and approved, with one unit (UC-006). */

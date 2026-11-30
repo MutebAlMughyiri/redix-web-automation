@@ -3,8 +3,10 @@
 
 package redixweb;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.Cookie;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SameSiteAttribute;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -142,5 +144,38 @@ public class SignInWithUsernameAndPasswordTest {
         Web.signIn(person.username(), People.PASSWORD);
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
         assertThat(element("web.tab.myHistory")).hasAttribute("aria-selected", "false");
+    }
+
+    @Test(description = "A person signs in with their email", testName = "dab5a962-4f81-4ce5-bcb2-1e00e41f21ba", priority = 10)
+    public void aPersonSignsInWithTheirEmail() {
+        final @NotNull Person person = People.signedUp();
+        Web.page();
+        Web.signIn(People.emailOf(person).toUpperCase(), People.PASSWORD);
+        assertThat(element("web.accountMenu.name")).hasText(person.displayName());
+    }
+
+    @Test(description = "The sign-in offers Google under «أو» where the instance is set up for it", testName = "70b38815-b80b-4d68-af74-dc8726786702", priority = 11)
+    public void theSignInOffersGoogleUnderOrWhereTheInstanceIsSetUpForIt() {
+        Web.page();
+        assertThat(element("signIn.or")).hasText(Words.of("ar", "signIn.or"));
+        assertThat(element("signIn.google.label")).hasText(Words.of("ar", "signIn.google"));
+        assertThat(element("signIn.google")).hasAttribute("href", "/google/start");
+        assertTrue(element("signIn.google").boundingBox().y > element("signIn.submit").boundingBox().y, "Google's button sits under «دخول»");
+        final @NotNull APIResponse started = Web.current().request().get("/google/start", RequestOptions.create().setMaxRedirects(0));
+        assertEquals(started.status(), 303);
+        assertTrue(started.headers().get("location").startsWith("https://accounts.google.com/o/oauth2/v2/auth?"), started.headers().get("location"));
+    }
+
+    @Test(description = "A return from Google the browser did not begin says it did not finish", testName = "e6f31627-d74d-4c02-8473-b30ddaf0764e", priority = 12)
+    public void aReturnFromGoogleTheBrowserDidNotBeginSaysItDidNotFinish() {
+        Web.page();
+        Web.current().navigate("/google/callback?code=some-code&state=some-state");
+        assertThat(element("signIn.message")).hasText(Words.of("ar", "signIn.googleFailed"));
+        assertThat(element("web.sideMenu")).hasCount(0);
+    }
+
+    @Test(description = "A Google account opens the shell for the account holding its email", testName = "757ac93d-7f83-4926-85a9-1ea8243f3bfc", priority = 13, enabled = false)
+    public void aGoogleAccountOpensTheShellForTheAccountHoldingItsEmail() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's web tests prove it against a fake Google (TestWeb_R188_AGoogleAccountSignsInOnTheWeb)");
     }
 }
