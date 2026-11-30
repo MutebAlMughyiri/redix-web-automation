@@ -120,4 +120,15 @@ public class PermissionRequestsTest {
         element("permissionRequest.send").click();
         assertThat(element("permissionRequest.reason")).hasAttribute("maxlength", Limits.of("permissionReasonMaxLength"));
     }
+
+    @Test(description = "A request that changes nothing cannot be sent", testName = "ee6dbef5-2e5d-4718-bc5f-6d2e6e06df84", priority = 8)
+    public void aRequestThatChangesNothingCannotBeSent() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        element("myPermissions.ask").click();
+        assertThat(element("permissionRequest.send")).isDisabled();
+        element("permissionRequest.generateReports.input").uncheck();
+        assertThat(element("permissionRequest.send")).isEnabled();
+        element("permissionRequest.generateReports.input").check();
+        assertThat(element("permissionRequest.send")).isDisabled();
+    }
 }
