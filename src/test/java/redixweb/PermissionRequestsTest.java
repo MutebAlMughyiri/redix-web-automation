@@ -3,6 +3,9 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -71,5 +74,50 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequests.empty")).isVisible();
         Web.openItem("myPermissions");
         assertThat(element("myPermissions.generateReports.input")).not().isChecked();
+    }
+
+    @Test(description = "A request never asks for approving projects nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3)
+    public void aRequestNeverAsksForApprovingProjectsNorForReadingTheProject() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        element("myPermissions.ask").click();
+        assertThat(element("permissionRequest.generateReports.input")).isVisible();
+        assertThat(element("permissionRequest.approveProjects.input")).hasCount(0);
+        assertThat(element("permissionRequest.readProject.input")).isDisabled();
+    }
+
+    @Test(description = "A request starts from what the person holds so it asks only for what they lack", testName = "43576d5a-8f56-4f3b-836a-b558e0e68440", priority = 4)
+    public void aRequestStartsFromWhatThePersonHoldsSoItAsksOnlyForWhatTheyLack() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        assertThat(element("myPermissions.generateReports.input")).isChecked();
+        element("myPermissions.ask").click();
+        assertThat(element("permissionRequest.generateReports.input")).isChecked();
+    }
+
+    @Test(description = "A request gives up only a permission the person holds", testName = "638e8ee2-c7fb-4dd1-b0fc-e571e14f091e", priority = 5)
+    public void aRequestGivesUpOnlyAPermissionThePersonHolds() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        assertThat(element("myPermissions.removeApprovedEntries.input")).not().isChecked();
+        element("myPermissions.ask").click();
+        assertThat(element("permissionRequest.removeApprovedEntries.input")).not().isChecked();
+    }
+
+    @Test(description = "A request asks for a reason", testName = "3a1aa4b6-dfd9-432e-9675-17d6db7a39db", priority = 6)
+    public void aRequestAsksForAReason() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        element("myPermissions.ask").click();
+        element("permissionRequest.generateReports.input").uncheck();
+        element("permissionRequest.send").click();
+        assertTrue(Web.refuses("permissionRequest.reason"), "no reason");
+        element("permissionRequest.reason").fill("Reports are someone else's");
+        assertFalse(Web.refuses("permissionRequest.reason"), "a reason");
+    }
+
+    @Test(description = "A request's reason holds the API's longest reason", testName = "8903fe52-956f-4de6-9938-47c6759e0382", priority = 7)
+    public void aRequestsReasonHoldsTheApisLongestReason() {
+        onMyPermissions(Ledger.withEntries(List.of(), List.of()));
+        element("myPermissions.ask").click();
+        element("permissionRequest.generateReports.input").uncheck();
+        element("permissionRequest.send").click();
+        assertThat(element("permissionRequest.reason")).hasAttribute("maxlength", Limits.of("permissionReasonMaxLength"));
     }
 }

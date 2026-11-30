@@ -3,6 +3,12 @@
 
 package redixweb;
 
+import static io.restassured.RestAssured.given;
+import java.util.Map;
+import redix.support.Api;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -130,5 +136,100 @@ public class UsersTest {
         element("user.disableConfirm").click();
         assertThat(element("user.refusal")).hasText(Words.of("ar", "users.lastManager"));
         assertThat(row(page, kept.manager().username())).not().containsText(Words.of("ar", "users.disabled"));
+    }
+
+    @Test(description = "A person's name is required and holds the API's longest name", testName = "133348b5-514f-4574-8116-c3bbc779e672", priority = 7)
+    public void aPersonsNameIsRequiredAndHoldsTheApisLongestName() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        assertThat(element("newUser.name")).hasAttribute("maxlength", Limits.of("personNameMaxLength"));
+        assertTrue(Web.refuses("newUser.name"), "an empty name");
+        element("newUser.name").fill("Site engineer");
+        assertFalse(Web.refuses("newUser.name"), "a name");
+    }
+
+    @Test(description = "A person's mobile takes digits after one plus at most up to the API's length", testName = "b7a35a1c-1cef-4383-9cec-82c17d24d965", priority = 8)
+    public void aPersonsMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        assertThat(element("newUser.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
+        element("newUser.mobile").fill("05-123");
+        assertTrue(Web.refuses("newUser.mobile"), "a dash");
+        element("newUser.mobile").fill("+966500000000");
+        assertFalse(Web.refuses("newUser.mobile"), "a plus and digits");
+    }
+
+    @Test(description = "A person's email is an address the API's length at most", testName = "854c601f-e5f6-417a-9371-a4c32d18e2fc", priority = 9)
+    public void aPersonsEmailIsAnAddressTheApisLengthAtMost() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        assertThat(element("newUser.email")).hasAttribute("maxlength", Limits.of("emailMaxLength"));
+        assertTrue(Web.refuses("newUser.email"), "no email");
+        element("newUser.email").fill("not an address");
+        assertTrue(Web.refuses("newUser.email"), "no address");
+        element("newUser.email").fill("engineer@redix.test");
+        assertFalse(Web.refuses("newUser.email"), "an address");
+    }
+
+    @Test(description = "An email another account holds is refused with its words", testName = "85ae4c36-81bc-49d8-a519-c7f874825721", priority = 10)
+    public void anEmailAnotherAccountHoldsIsRefusedWithItsWords() {
+        final @NotNull People.Person someone = People.newcomer();
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        element("newUser.name").fill("Site engineer");
+        element("newUser.username").fill("engineer" + System.nanoTime() % 100_000_000);
+        element("newUser.email").fill(People.emailOf(someone));
+        element("newUser.password").fill(People.PASSWORD);
+        element("newUser.submit").click();
+        assertThat(element("newUser.message")).hasText(Words.of("ar", "users.emailTaken"));
+    }
+
+    @Test(description = "A username is required and holds the API's longest username", testName = "d5fe9e5f-57c9-4fc6-9c84-d088a88a446b", priority = 11)
+    public void aUsernameIsRequiredAndHoldsTheApisLongestUsername() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        assertThat(element("newUser.username")).hasAttribute("maxlength", Limits.of("usernameMaxLength"));
+        assertTrue(Web.refuses("newUser.username"), "an empty username");
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.addExisting").click();
+        assertThat(element("users.existingUsername")).hasAttribute("maxlength", Limits.of("usernameMaxLength"));
+        assertTrue(Web.refuses("users.existingUsername"), "an empty username");
+    }
+
+    @Test(description = "A role name holds the API's longest role name", testName = "12a625ce-c10a-4840-99f6-5e548834fe4a", priority = 12)
+    public void aRoleNameHoldsTheApisLongestRoleName() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.new").click();
+        assertThat(element("newUser.name")).isVisible();
+        assertThat(element("newUser.roleName")).hasAttribute("maxlength", Limits.of("roleNameMaxLength"));
+        assertFalse(Web.refuses("newUser.roleName"), "no role name");
+    }
+
+    @Test(description = "A person's tables are ticked among the project's own", testName = "44039b64-0d30-4ac6-bae3-3bf48040b4ff", priority = 13)
+    public void aPersonsTablesAreTickedAmongTheProjectsOwn() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/tables").then().statusCode(200)
+                .extract().jsonPath().getList("collectMany { it.items }.collectMany { it.tables }.id");
+        final @NotNull Page page = onUsers(kept);
+        element("users.new").click();
+        final @NotNull Locator ticks = page.locator("#newUser\\.tables input[name='seen']");
+        assertThat(ticks.first()).isAttached();
+        for (final @NotNull String offered : ticks.all().stream().map(tick -> tick.getAttribute("value")).toList()) {
+            assertTrue(tables.contains(offered), offered + " is a table of the project");
+        }
+    }
+
+    @Test(description = "Adding someone by a username no account holds is refused with its words", testName = "f8ea023f-0fab-4f6f-9e03-072854b3f7c1", priority = 14)
+    public void addingSomeoneByAUsernameNoAccountHoldsIsRefusedWithItsWords() {
+        onUsers(Ledger.withEntries(List.of(), List.of()));
+        element("users.addExisting").click();
+        element("users.existingUsername").fill("nobody" + System.nanoTime() % 100_000_000);
+        element("user.add").click();
+        assertThat(element("user.refusal")).hasText(Words.of("ar", "users.unknownUser"));
     }
 }
