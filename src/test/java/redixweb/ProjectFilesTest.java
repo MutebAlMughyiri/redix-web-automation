@@ -71,4 +71,23 @@ public class ProjectFilesTest {
         element("retrieve.confirm").click();
         assertThat(element("retrieve.done")).containsText(": 1");
     }
+
+    @Test(description = "Load file takes a JSON file and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3)
+    public void loadFileTakesAJsonFileAndRefusesOneThatIsNoProjectFileWithItsWords() {
+        onHome(Ledger.withEntries(List.of(), List.of()));
+        Web.openItem("loadFile");
+        assertThat(element("loadFile.file")).hasAttribute("accept", ".json");
+        element("loadFile.file").setInputFiles(new FilePayload("other.json", "application/json", "{\"format\":\"other\"}".getBytes(StandardCharsets.UTF_8)));
+        element("loadFile.load").click();
+        assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.notAProjectFile"));
+    }
+
+    @Test(description = "Retrieve takes a JSON file and refuses one that is no archive with its words", testName = "1d71187a-bec6-4be5-b004-958e37077a2f", priority = 4)
+    public void retrieveTakesAJsonFileAndRefusesOneThatIsNoArchiveWithItsWords() {
+        onHome(Ledger.withEntries(List.of(), List.of()));
+        Web.openItem("retrieve");
+        assertThat(element("retrieve.file")).hasAttribute("accept", ".json");
+        element("retrieve.file").setInputFiles(projectFile(""));
+        assertThat(element("retrieve.refusal")).hasText(Words.of("ar", "projects.retrieve.notAnArchive"));
+    }
 }
