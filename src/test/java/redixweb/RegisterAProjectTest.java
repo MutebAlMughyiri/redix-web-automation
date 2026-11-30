@@ -3,6 +3,13 @@
 
 package redixweb;
 
+import java.time.LocalDate;
+import static io.restassured.RestAssured.given;
+import java.util.Map;
+import redix.support.Api;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -124,5 +131,81 @@ public class RegisterAProjectTest {
         element("newProject.submit").click();
         assertThat(element("newProject.notice")).containsText(name);
         assertThat(element("web.projects")).containsText(name);
+    }
+
+    @Test(description = "A new project's name is required and it, its units and its partners hold the API's longest name", testName = "5bb4c74f-7d30-493d-b638-77b3a07320f3", priority = 6)
+    public void aNewProjectsNameIsRequiredAndItItsUnitsAndItsPartnersHoldTheApisLongestName() {
+        onTheForm();
+        for (final @NotNull String field : List.of("newProject.name", "newProject.unitName", "newProject.partnerName")) {
+            assertThat(element(field)).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        }
+        assertTrue(Web.refuses("newProject.name"), "an empty name");
+        element("newProject.name").fill("Garden villas");
+        assertFalse(Web.refuses("newProject.name"), "a name");
+    }
+
+    @Test(description = "A new project's description holds the API's longest description", testName = "19a70c8f-e34b-4256-b074-a01f7c458d31", priority = 7)
+    public void aNewProjectsDescriptionHoldsTheApisLongestDescription() {
+        onTheForm();
+        assertThat(element("newProject.description")).hasAttribute("maxlength", Limits.of("projectDescriptionMaxLength"));
+    }
+
+    @Test(description = "Two units of one name are refused with the API's words and what was typed stays", testName = "b26a44b6-2a12-4b1b-9105-0fa738d6f1f9", priority = 8)
+    public void twoUnitsOfOneNameAreRefusedWithTheApisWordsAndWhatWasTypedStays() {
+        onTheForm();
+        final @NotNull String username = newUsername();
+        filled(username);
+        added("newProject.unitName", "A1");
+        element("newProject.submit").click();
+        assertThat(element("newProject.message")).hasText(Words.of("ar", "register.unitNameTaken"));
+        assertThat(element("newProject.username")).hasValue(username);
+    }
+
+    @Test(description = "A new project's structure is copied only from a project the person may read", testName = "1c1038b2-16e0-4af1-9b82-62f7ff47c4d4", priority = 9)
+    public void aNewProjectsStructureIsCopiedOnlyFromAProjectThePersonMayRead() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager().username(), People.PASSWORD);
+        element("projects.card." + kept.projectId()).click();
+        assertThat(element("home.title")).isVisible();
+        element("web.project").click();
+        element("projects.new").click();
+        assertThat(element("newProject.structureSource.option.none")).hasCount(1);
+        assertThat(element("newProject.structureSource.option." + kept.projectId())).hasCount(1);
+        assertThat(page.locator("[id^='newProject.structureSource.option.']")).hasCount(2);
+    }
+
+    @Test(description = "Rejecting a registered project asks for a reason", testName = "93dd62c2-addd-45c8-a170-51db12b87c46", priority = 10)
+    public void rejectingARegisteredProjectAsksForAReason() {
+        final @NotNull String username = newUsername();
+        final @NotNull String pending = given(Api.anonymous()).body(Map.of("name", "Project " + username, "startDate", LocalDate.now().toString(), "units", List.of("A1"),
+                "partners", List.of(), "description", "", "displayName", "Manager " + username, "username", username, "mobile", "0500000000", "password",
+                People.PASSWORD)).post("/projects/register").then().statusCode(201).extract().path("id");
+        Web.page();
+        element("signIn.username").fill(System.getenv("REDIX_ADMIN_USERNAME"));
+        element("signIn.password").fill(System.getenv("REDIX_ADMIN_NEW_PASSWORD"));
+        element("signIn.submit").click();
+        Web.openSettings();
+        element("sharedSettings.registered").click();
+        element("registered.reject." + pending).click();
+        assertTrue(Web.refuses("registered.reason"), "no reason");
+        element("registered.reason").fill("No land deed attached");
+        assertFalse(Web.refuses("registered.reason"), "a reason");
+    }
+
+    @Test(description = "A rejection's reason holds the API's longest reason", testName = "a06e1cd1-09ff-433f-8a60-fbc7937c6a90", priority = 11)
+    public void aRejectionsReasonHoldsTheApisLongestReason() {
+        final @NotNull String username = newUsername();
+        final @NotNull String pending = given(Api.anonymous()).body(Map.of("name", "Project " + username, "startDate", LocalDate.now().toString(), "units", List.of("A1"),
+                "partners", List.of(), "description", "", "displayName", "Manager " + username, "username", username, "mobile", "0500000000", "password",
+                People.PASSWORD)).post("/projects/register").then().statusCode(201).extract().path("id");
+        Web.page();
+        element("signIn.username").fill(System.getenv("REDIX_ADMIN_USERNAME"));
+        element("signIn.password").fill(System.getenv("REDIX_ADMIN_NEW_PASSWORD"));
+        element("signIn.submit").click();
+        Web.openSettings();
+        element("sharedSettings.registered").click();
+        element("registered.reject." + pending).click();
+        assertThat(element("registered.reason")).hasAttribute("maxlength", Limits.of("projectReasonMaxLength"));
     }
 }
