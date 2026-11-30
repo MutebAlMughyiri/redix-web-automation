@@ -50,6 +50,12 @@ public final class People {
         return person;
     }
 
+    /** An access token of person, signed in through the API with PASSWORD, for what a case sets up as them before the page shows it. */
+    public static @NotNull String token(final @NotNull Person person) {
+        return given(Api.anonymous()).body(Map.of("username", person.username(), "password", PASSWORD)).post("/auth/sign-in").then().statusCode(200).extract()
+                .path("accessToken");
+    }
+
     /** The email newcomer gives person, which signs them in as their username does (redix-api #91). */
     public static @NotNull String emailOf(final @NotNull Person person) {
         return person.username() + "@redix.test";

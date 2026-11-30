@@ -3,6 +3,14 @@
 
 package redixweb;
 
+import java.util.UUID;
+import com.microsoft.playwright.options.SelectOption;
+import static io.restassured.RestAssured.given;
+import java.util.Map;
+import redix.support.Api;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -66,5 +74,60 @@ public class PartnersTest {
         element("partners.history").click();
         assertThat(element("partnerHistory.title")).isVisible();
         assertThat(page.locator("[id^='partnerHistory.line.']").filter(new Locator.FilterOptions().setHasText("Partner B")).first()).isVisible();
+    }
+
+    @Test(description = "A partner's name is required and holds the API's longest name", testName = "19ba4d4d-e789-4e6e-ada8-3c677154c879", priority = 4)
+    public void aPartnersNameIsRequiredAndHoldsTheApisLongestName() {
+        onPartners(Ledger.withPartner("Partner A"));
+        element("partners.add").click();
+        assertThat(element("partners.partnerName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("partners.partnerName"), "an empty name");
+        element("partners.partnerName").fill("Partner B");
+        assertFalse(Web.refuses("partners.partnerName"), "a name");
+    }
+
+    @Test(description = "A login already another partner's is refused with its words", testName = "9329c702-a03b-4fc1-b38c-0746b84a16ae", priority = 5)
+    public void aLoginAlreadyAnotherPartnersIsRefusedWithItsWords() {
+        final @NotNull Ledger.Kept kept = Ledger.withPartner("Partner A");
+        onPartners(kept);
+        element("partners.add").click();
+        element("partners.partnerName").fill("Partner B");
+        element("partners.login").selectOption(new SelectOption().setLabel(kept.manager().displayName()));
+        element("partner.save").click();
+        assertThat(element("partner.title")).hasText("Partner B");
+        element("partners.add").click();
+        element("partners.partnerName").fill("Partner C");
+        element("partners.login").selectOption(new SelectOption().setLabel(kept.manager().displayName()));
+        element("partner.save").click();
+        assertThat(element("partner.refusal")).hasText(Words.of("ar", "partners.userTaken"));
+    }
+
+    @Test(description = "A partner's login is chosen among the project's people only", testName = "5f7fba9f-2fee-46d3-b924-697480bb8755", priority = 6)
+    public void aPartnersLoginIsChosenAmongTheProjectsPeopleOnly() {
+        final @NotNull Page page = onPartners(Ledger.withPartner("Partner A"));
+        element("partners.add").click();
+        assertThat(element("partners.login.option.none")).hasCount(1);
+        assertThat(page.locator("[id^='partners.login.option.']")).hasCount(2);
+    }
+
+    @Test(description = "A partner cannot be added while the capital item is disabled", testName = "16298112-06a7-44bf-be66-6dac9e4ce3c6", priority = 7)
+    public void aPartnerCannotBeAddedWhileTheCapitalItemIsDisabled() {
+        final @NotNull Ledger.Kept kept = Ledger.withPartner("Partner A");
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String capital = given(Api.as(token)).get("/projects/" + kept.projectId() + "/categories").then().statusCode(200).extract().jsonPath()
+                .getString("collectMany { it.items }.find { it.name == 'رأس المال' }.id");
+        given(Api.as(token)).post("/projects/" + kept.projectId() + "/items/" + capital + "/disable").then().statusCode(200);
+        onPartners(kept);
+        element("partners.add").click();
+        element("partners.partnerName").fill("Partner B");
+        element("partner.save").click();
+        assertThat(element("partner.refusal")).hasText(Words.of("ar", "partners.itemNotOffered"));
+    }
+
+    @Test(description = "The partner history of a partner the caller does not see lists nothing", testName = "a4755d1a-12ac-4a5c-ab80-2611be0a646c", priority = 8)
+    public void thePartnerHistoryOfAPartnerTheCallerDoesNotSeeListsNothing() {
+        final @NotNull Page page = onPartners(Ledger.withPartner("Partner A"));
+        final @NotNull String answer = page.request().get("/tab/partnerHistory?partner=" + UUID.randomUUID()).text();
+        assertTrue(answer.contains("id=\"partnerHistory.empty\""), "no line for an unknown partner");
     }
 }
