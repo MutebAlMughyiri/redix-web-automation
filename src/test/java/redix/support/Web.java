@@ -61,6 +61,14 @@ public final class Web {
         return page.getByTestId(id);
     }
 
+    /**
+     * Whether the browser itself refuses the value of the field whose id is id: it breaks the field's own rule, its maxlength, required, pattern,
+     * min or max, so the form holding it is not sent (redix-api #107 D8). Each such rule is the API's, so the person learns it before the API answers.
+     */
+    public static boolean refuses(final @NotNull String id) {
+        return !(Boolean) element(id).evaluate("field => field.checkValidity()");
+    }
+
     /** Signs username in with password through the sign-in form, and waits for the shell's side menu to open to its width. */
     public static void signIn(final @NotNull String username, final @NotNull String password) {
         element("signIn.username").fill(username);

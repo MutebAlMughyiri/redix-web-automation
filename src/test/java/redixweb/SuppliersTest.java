@@ -3,6 +3,9 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -57,5 +60,42 @@ public class SuppliersTest {
         assertThat(row(page, "Contractor")).containsText(Words.of("ar", "suppliers.disabled"));
         panelAction("supplier", "suppliers.enable").click();
         assertThat(panelAction("supplier", "suppliers.disable")).isVisible();
+    }
+
+    @Test(description = "A supplier's name is required and holds the API's longest name", testName = "b72d23c5-1e20-48ab-8d82-16c51aec3857", priority = 3)
+    public void aSuppliersNameIsRequiredAndHoldsTheApisLongestName() {
+        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        element("suppliers.add").click();
+        assertThat(element("suppliers.supplierName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("suppliers.supplierName"), "an empty name");
+        element("supplier.save").click();
+        assertThat(element("suppliers.supplierName")).isVisible();
+        element("suppliers.supplierName").fill("Supplier B");
+        assertFalse(Web.refuses("suppliers.supplierName"), "a name");
+    }
+
+    @Test(description = "A VAT number takes only digits up to the API's length", testName = "933cbd81-ee9b-40a5-98ef-272703db3214", priority = 4)
+    public void aVatNumberTakesOnlyDigitsUpToTheApisLength() {
+        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        element("suppliers.add").click();
+        assertThat(element("suppliers.vatNumber")).hasAttribute("maxlength", Limits.of("vatNumberMaxLength"));
+        element("suppliers.supplierName").fill("Supplier B");
+        element("suppliers.vatNumber").fill("30012A");
+        assertTrue(Web.refuses("suppliers.vatNumber"), "a letter in the number");
+        element("supplier.save").click();
+        assertThat(element("suppliers.vatNumber")).isVisible();
+        element("suppliers.vatNumber").fill("٣٠٠١٢٣");
+        assertFalse(Web.refuses("suppliers.vatNumber"), "Arabic digits");
+    }
+
+    @Test(description = "A supplier's mobile takes digits after one plus at most up to the API's length", testName = "c48d2f1e-0377-415a-bb91-65a82b9be4da", priority = 5)
+    public void aSuppliersMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
+        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        element("suppliers.add").click();
+        assertThat(element("suppliers.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
+        element("suppliers.mobile").fill("05-123");
+        assertTrue(Web.refuses("suppliers.mobile"), "a dash in the mobile");
+        element("suppliers.mobile").fill("+966500000000");
+        assertFalse(Web.refuses("suppliers.mobile"), "a plus and digits");
     }
 }
