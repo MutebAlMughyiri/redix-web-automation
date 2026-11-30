@@ -3,6 +3,9 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -52,5 +55,20 @@ public class SettingsTest {
         element("myEmail.code").fill("000000");
         element("myEmail.save").click();
         assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "auth.codeWrong"));
+    }
+
+    @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 3)
+    public void myEmailTakesAnAddressAndHoldsTheApisLongestEmail() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        Web.page();
+        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.openSettings();
+        element("sharedSettings.changeEmail").click();
+        assertThat(element("myEmail.email")).hasAttribute("maxlength", Limits.of("emailMaxLength"));
+        assertTrue(Web.refuses("myEmail.email"), "no email");
+        element("myEmail.email").fill("not an address");
+        assertTrue(Web.refuses("myEmail.email"), "no address");
+        element("myEmail.email").fill("owner@redix.test");
+        assertFalse(Web.refuses("myEmail.email"), "an address");
     }
 }
