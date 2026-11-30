@@ -3,6 +3,9 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -158,5 +161,44 @@ public class StructureTest {
         assertThat(element("table.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("table.deleteConfirm").click();
         assertThat(basement).isHidden();
+    }
+
+    @Test(description = "Every name in the structure is required and holds the API's longest name", testName = "fe06e797-a4d6-414f-b92a-04c76e950107", priority = 6)
+    public void everyNameInTheStructureIsRequiredAndHoldsTheApisLongestName() {
+        final @NotNull Page page = onCategories();
+        element("categories.add").click();
+        assertThat(element("category.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("category.name"), "an empty category");
+        element("category.name").fill("Finishing");
+        element("category.save").click();
+        element("category.actions").click();
+        page.locator("[id^='categories.addItem.']").click();
+        assertThat(element("item.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("item.name"), "an empty item");
+        onExcavationColumns(page);
+        element("columns.add").click();
+        assertThat(element("columns.columnName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("columns.columnName"), "an empty column");
+    }
+
+    @Test(description = "A column's type is never a file", testName = "e1e7d0f2-b648-47f5-8bb7-12974c311452", priority = 7)
+    public void aColumnsTypeIsNeverAFile() {
+        final @NotNull Page page = onCategories();
+        onExcavationColumns(page);
+        element("columns.add").click();
+        assertThat(element("columns.dataTypeOption.text")).hasCount(1);
+        assertThat(element("columns.dataTypeOption.file")).hasCount(0);
+    }
+
+    @Test(description = "A list column with no choice is refused with its words", testName = "e659c07d-abe8-49f9-8eb3-0d9623dbee0c", priority = 8)
+    public void aListColumnWithNoChoiceIsRefusedWithItsWords() {
+        final @NotNull Page page = onCategories();
+        onExcavationColumns(page);
+        element("columns.add").click();
+        element("columns.columnName").fill("Size");
+        element("columns.dataType").selectOption("list");
+        element("columns.choices").fill(" ");
+        element("column.save").click();
+        assertThat(page.locator("p.refusal")).containsText(Words.of("ar", "columns.invalidOptions"));
     }
 }
