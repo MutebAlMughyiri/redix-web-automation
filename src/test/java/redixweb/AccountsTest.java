@@ -3,6 +3,10 @@
 
 package redixweb;
 
+import java.time.LocalDate;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.assertFalse;
+import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
@@ -111,5 +115,96 @@ public class AccountsTest {
         final @NotNull Locator approved = page.locator("[id^='accountHistory.line.']").filter(new Locator.FilterOptions().setHasText("100.00"));
         assertThat(approved).containsText("Bank");
         assertThat(approved).containsText(kept.manager().displayName());
+    }
+
+    @Test(description = "A transfer's date lies between the project's start and today", testName = "b0d83eb8-9dd2-4d4f-9e73-7b8937ff6cdc", priority = 7)
+    public void aTransfersDateLiesBetweenTheProjectsStartAndToday() {
+        onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        element("transfer.date").fill(LocalDate.now().plusDays(1).toString());
+        assertTrue(Web.refuses("transfer.date"), "tomorrow");
+        element("transfer.date").fill(LocalDate.now().minusDays(31).toString());
+        assertTrue(Web.refuses("transfer.date"), "before the project's start");
+        element("transfer.date").fill(LocalDate.now().toString());
+        assertFalse(Web.refuses("transfer.date"), "today");
+    }
+
+    @Test(description = "An account's name is required and holds the API's longest name", testName = "0c53b831-d654-4605-8efb-744d0342f5e0", priority = 8)
+    public void anAccountsNameIsRequiredAndHoldsTheApisLongestName() {
+        onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        assertThat(element("accounts.accountName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("accounts.accountName"), "an empty name");
+        element("accounts.accountName").fill("Reserve");
+        assertFalse(Web.refuses("accounts.accountName"), "a name");
+    }
+
+    @Test(description = "A custody's holder is chosen among the project's people only", testName = "36268eff-f1cb-4de2-a331-e4f8208106d9", priority = 9)
+    public void aCustodysHolderIsChosenAmongTheProjectsPeopleOnly() {
+        final @NotNull Page page = onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        assertThat(element("accounts.custodian.option.none")).hasCount(1);
+        assertThat(page.locator("[id^='accounts.custodian.option.']")).hasCount(2);
+    }
+
+    @Test(description = "A transfer moves money between the project's active accounts only", testName = "495b04a6-9d30-477b-8dfe-40ac91148043", priority = 10)
+    public void aTransferMovesMoneyBetweenTheProjectsActiveAccountsOnly() {
+        final @NotNull Page page = onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        assertThat(page.locator("[id^='transfer.from.option.']")).hasCount(2);
+        assertThat(page.locator("[id^='transfer.to.option.']")).hasCount(1);
+    }
+
+    @Test(description = "A transfer's To never offers its From", testName = "b9ebfc08-40c3-40ff-b946-abbdf0a745a7", priority = 11)
+    public void aTransfersToNeverOffersItsFrom() {
+        onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        final @NotNull String from = element("transfer.from").inputValue();
+        assertThat(element("transfer.to.option." + from)).hasCount(0);
+    }
+
+    @Test(description = "A disabled account is offered to no transfer", testName = "bdcbdd74-eac8-43dc-9e2a-637b7df49c39", priority = 12)
+    public void aDisabledAccountIsOfferedToNoTransfer() {
+        final @NotNull Page page = onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Old safe");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Old safe");
+        panelAction("account", "accounts.disable").click();
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        assertThat(page.locator("[id^='transfer.from.option.']").filter(new Locator.FilterOptions().setHasText("Old safe"))).hasCount(0);
+        assertThat(page.locator("[id^='transfer.to.option.']").filter(new Locator.FilterOptions().setHasText("Old safe"))).hasCount(0);
+    }
+
+    @Test(description = "A transfer's notes hold the API's longest notes", testName = "5b5c1488-088d-4722-8b24-a1c209f25be1", priority = 13)
+    public void aTransfersNotesHoldTheApisLongestNotes() {
+        onAccounts(Ledger.withEntries(List.of(), List.of()));
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        assertThat(element("transfer.notes")).hasAttribute("maxlength", Limits.of("transferNotesMaxLength"));
     }
 }
