@@ -3,6 +3,8 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertTrue;
+import redix.support.Limits;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
@@ -151,5 +153,33 @@ public class DocumentsTest {
         assertThat(element("document.title")).hasText("Ground floor plan");
         Assert.assertTrue(Math.abs(detailsWidth() - width) <= 1, "the width is kept: " + detailsWidth() + " for " + width);
     }
-}
 
+    @Test(description = "A document's name is required and holds the API's longest name", testName = "a6a59358-5494-4b72-8976-591fcd272562", priority = 5)
+    public void aDocumentsNameIsRequiredAndHoldsTheApisLongestName() {
+        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        element("documents.add").click();
+        assertThat(element("documentForm.name")).hasAttribute("maxlength", Limits.of("documentNameMaxLength"));
+        assertTrue(Web.refuses("documentForm.name"), "an empty name");
+        element("documentForm.name").fill("Ground floor plan");
+        assertFalse(Web.refuses("documentForm.name"), "a name");
+    }
+
+    @Test(description = "A document's group holds the API's longest group", testName = "7d46f827-6c03-45fe-a284-6f0aa4e84e74", priority = 6)
+    public void aDocumentsGroupHoldsTheApisLongestGroup() {
+        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        element("documents.add").click();
+        assertThat(element("documentForm.group")).hasAttribute("maxlength", Limits.of("documentGroupMaxLength"));
+        assertFalse(Web.refuses("documentForm.group"), "no group");
+    }
+
+    @Test(description = "A file over the API's largest is refused with its words and nothing is kept", testName = "baed9686-4b82-4b35-84c2-ab14bdedeabc", priority = 7)
+    public void aFileOverTheApisLargestIsRefusedWithItsWordsAndNothingIsKept() {
+        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        element("documents.add").click();
+        element("documentForm.name").fill("Too large");
+        element("documentForm.file").setInputFiles(new FilePayload("large.pdf", "application/pdf", new byte[Integer.parseInt(Limits.of("fileLimitBytes")) + 1]));
+        element("documentForm.save").click();
+        assertThat(element("documentForm.refusal")).hasText(Words.of("ar", "documents.fileTooLarge"));
+        assertThat(element("documents.empty")).hasText(Words.of("ar", "documents.none"));
+    }
+}
