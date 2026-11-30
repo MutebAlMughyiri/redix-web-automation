@@ -3,6 +3,8 @@
 
 package redixweb;
 
+import static io.restassured.RestAssured.given;
+import redix.support.Api;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -56,5 +58,20 @@ public class ProjectInfoTest {
         assertThat(element("projectInfo.details")).containsText(Words.of("ar", "projects.readOnly"));
         assertThat(element("projectInfo.rename")).isHidden();
         assertThat(element("projectInfo.close")).isHidden();
+    }
+
+    @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3)
+    public void aProjectsTimeZoneIsChosenAmongTheApisOwn() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager().username(), People.PASSWORD);
+        element("projects.card." + kept.projectId()).click();
+        Web.openItem("projectInfo");
+        element("projectInfo.changeTimeZone").click();
+        assertThat(page.locator("[id^='projectInfo.timeZoneOption.'][id$='.input']")).hasCount(zones.size());
+        for (final @NotNull String zone : zones) {
+            assertThat(element("projectInfo.timeZoneOption." + zone + ".input")).hasCount(1);
+        }
     }
 }
