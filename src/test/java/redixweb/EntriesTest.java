@@ -5,7 +5,6 @@ package redixweb;
 
 import static org.testng.Assert.assertTrue;
 import static io.restassured.RestAssured.given;
-import java.time.LocalDate;
 import java.util.Map;
 import redix.support.Api;
 import redix.support.Limits;
@@ -408,12 +407,14 @@ public class EntriesTest {
 
     @Test(description = "An entry's date lies between the project's start and today", testName = "3933b479-7d4a-4dbf-a6d6-23004eee9f4a", priority = 23)
     public void anEntrysDateLiesBetweenTheProjectsStartAndToday() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
-        element("addEntry.date").fill(LocalDate.now().plusDays(1).toString());
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Days days = Ledger.daysOf(kept);
+        addingToExcavation(kept);
+        element("addEntry.date").fill(days.today().plusDays(1).toString());
         assertTrue(Web.refuses("addEntry.date"), "tomorrow");
-        element("addEntry.date").fill(LocalDate.now().minusDays(31).toString());
+        element("addEntry.date").fill(days.start().minusDays(1).toString());
         assertTrue(Web.refuses("addEntry.date"), "before the project's start");
-        element("addEntry.date").fill(LocalDate.now().toString());
+        element("addEntry.date").fill(days.today().toString());
         assertFalse(Web.refuses("addEntry.date"), "today");
     }
 

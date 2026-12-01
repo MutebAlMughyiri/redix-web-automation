@@ -39,6 +39,9 @@ jobs:
           # The admin's password is the environment's own, REDIX_Dev_Admin__Password (redix-api #118); Dev serves its web on 5020.
           export REDIX_Environment=Dev REDIX_Admin__Username="$REDIX_ADMIN_USERNAME" REDIX_Dev_Admin__Password="$REDIX_ADMIN_PASSWORD"
           export REDIX_Jwt__SigningKey="$(openssl rand -base64 64 | tr -d '\n')" REDIX_Database__Path="$RUNNER_TEMP/RedixDev.db"
+          # A made-up Google client, so this instance offers Google sign-in as qa and prod do and the cases of redix-api #188 R1 and R7 run; no case
+          # goes on to Google's own page, which would refuse it.
+          export REDIX_Google__ClientId=ci-made-up.apps.googleusercontent.com REDIX_Google__ClientSecret=ci-made-up-secret
           go build -o "$RUNNER_TEMP/redix-server" ./cmd/server
           nohup "$RUNNER_TEMP/redix-server" > "$RUNNER_TEMP/api.log" 2>&1 &
       - uses: actions/setup-java@v5

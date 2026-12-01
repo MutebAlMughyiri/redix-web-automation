@@ -3,7 +3,6 @@
 
 package redixweb;
 
-import java.time.LocalDate;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
@@ -119,18 +118,20 @@ public class AccountsTest {
 
     @Test(description = "A transfer's date lies between the project's start and today", testName = "b0d83eb8-9dd2-4d4f-9e73-7b8937ff6cdc", priority = 7)
     public void aTransfersDateLiesBetweenTheProjectsStartAndToday() {
-        onAccounts(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Days days = Ledger.daysOf(kept);
+        onAccounts(kept);
         element("accounts.add").click();
         element("accounts.accountName").fill("Reserve");
         element("account.save").click();
         assertThat(element("account.title")).hasText("Reserve");
         element("accounts.transfer").click();
         assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
-        element("transfer.date").fill(LocalDate.now().plusDays(1).toString());
+        element("transfer.date").fill(days.today().plusDays(1).toString());
         assertTrue(Web.refuses("transfer.date"), "tomorrow");
-        element("transfer.date").fill(LocalDate.now().minusDays(31).toString());
+        element("transfer.date").fill(days.start().minusDays(1).toString());
         assertTrue(Web.refuses("transfer.date"), "before the project's start");
-        element("transfer.date").fill(LocalDate.now().toString());
+        element("transfer.date").fill(days.today().toString());
         assertFalse(Web.refuses("transfer.date"), "today");
     }
 

@@ -4,9 +4,11 @@
 package redix.support;
 
 import io.restassured.common.mapper.TypeRef;
+import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,18 @@ public final class Ledger {
 
     /** The manager of the project, its id, and its entries' ids, newest last. */
     public record Kept(@NotNull People.Person manager, @NotNull String projectId, @NotNull List<String> entryIds) {
+    }
+
+    /** The days kept's project takes an entry or a transfer on (BR-12): from its start to its today, counted in its own time zone and never by
+     *  the clock of the machine running the case. */
+    public record Days(@NotNull LocalDate start, @NotNull LocalDate today) {
+    }
+
+    /** kept's project's days, as its manager's GET /projects answers its start and its time zone. */
+    public static @NotNull Days daysOf(final @NotNull Kept kept) {
+        final @NotNull String project = "find { it.id == '" + kept.projectId() + "' }.";
+        final @NotNull JsonPath projects = given(Api.as(People.token(kept.manager()))).get("/projects").then().statusCode(200).extract().jsonPath();
+        return new Days(LocalDate.parse(projects.getString(project + "startDate")), LocalDate.now(ZoneId.of(projects.getString(project + "timeZone"))));
     }
 
     /** A new manager's approved project, as started holds it: its manager and token, its path, its Excavation item, that item's table, its bank account and first payment method. */
