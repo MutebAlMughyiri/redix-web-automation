@@ -94,6 +94,7 @@ public final class Web {
      * first when it is closed: a record's actions stand in its panel head's menu, none under its details (the owner, 24 Nov 2026).
      */
     public static @NotNull Locator panelAction(final @NotNull String panel, final @NotNull String id) {
+        idle();
         final @NotNull Locator action = element(id);
         action.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
         if (!action.isVisible()) {
@@ -103,6 +104,12 @@ public final class Web {
     }
 
     /** Opens the search of the page whose ids start with page, folded until asked for, and waits for its field (redix-api #180). */
+    /** Waits until htmx has no request, swap or settle under way on the page in front, so the next step acts on what an answer drew and not on the
+     *  rows it is about to replace: an answer that has arrived may not be on the page yet. */
+    public static void idle() {
+        current().waitForFunction("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')");
+    }
+
     public static void openSearch(final @NotNull String page) {
         element(page + ".searchToggle").click();
         assertThat(element(page + ".search")).isFocused();

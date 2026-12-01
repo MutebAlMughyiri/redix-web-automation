@@ -85,6 +85,7 @@ public class StructureTest {
                 .containsText("Paint");
         page.waitForResponse(listed -> listed.url().contains("/tab/categories"), () -> Web.openItem("categories"));
         assertThat(itemRow(page, "Tiles").locator("xpath=following-sibling::tr[1]")).containsText("Paint");
+        Web.idle();
         itemRow(page, "Paint").dragTo(itemRow(page, "Tiles"), new Locator.DragToOptions().setTargetPosition(10, 2));
         assertThat(itemRow(page, "Paint").locator("xpath=following-sibling::tr[1]")).containsText("Tiles");
         page.waitForResponse(listed -> listed.url().contains("/tab/categories"), () -> Web.openItem("categories"));
