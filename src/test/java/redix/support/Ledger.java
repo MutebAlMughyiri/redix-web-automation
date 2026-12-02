@@ -45,7 +45,8 @@ public final class Ledger {
                            @NotNull String table, @NotNull String account, @NotNull String method) {
     }
 
-    /** A new manager's project, registered with partners and approved, with a bank account and a purchases item, Excavation, as the app records them. */
+    /** A new manager's project, registered with partners and approved, with a bank account, a payment method, Bank transfer, which no project starts
+     *  with (redix-api #111 R10), and a purchases item, Excavation, as the app records them. */
     private static @NotNull Started started(final @NotNull List<String> partners) {
         final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
         final @NotNull People.Person manager = new People.Person("manager" + tag, "Manager " + tag);
@@ -65,6 +66,7 @@ public final class Ledger {
                 .path("find { it.items.find { it.id == '" + item + "' } }.items.find { it.id == '" + item + "' }.tables[0].id");
         final @NotNull List<Map<String, Object>> accounts = given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().as(new TypeRef<>() {});
         final @NotNull String account = accounts.stream().filter(it -> "bank".equals(it.get("type"))).findFirst().orElseThrow().get("id").toString();
+        given(Api.as(token)).body(Map.of("name", "Bank transfer")).post(path + "/payment-methods").then().statusCode(200);
         final @NotNull String method = given(Api.as(token)).get(path + "/payment-methods").then().statusCode(200).extract().path("[0].id");
         return new Started(manager, projectId, token, path, item, table, account, method);
     }
