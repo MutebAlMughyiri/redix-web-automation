@@ -161,9 +161,11 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.username")).hasValue(username);
     }
 
-    @Test(description = "A new project's structure is copied only from a project the person may read", testName = "1c1038b2-16e0-4af1-9b82-62f7ff47c4d4", priority = 9)
-    public void aNewProjectsStructureIsCopiedOnlyFromAProjectThePersonMayRead() {
+    @Test(description = "A new project's structure is copied only from the default or the person's own templates", testName = "1c1038b2-16e0-4af1-9b82-62f7ff47c4d4", priority = 9)
+    public void aNewProjectsStructureIsCopiedOnlyFromTheDefaultOrThePersonsOwnTemplates() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull String template = given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Template " + kept.projectId().substring(0, 8)))
+                .post("/templates").then().statusCode(201).extract().path("id");
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager().username(), People.PASSWORD);
         element("projects.card." + kept.projectId()).click();
@@ -171,7 +173,8 @@ public class RegisterAProjectTest {
         element("web.project").click();
         element("projects.new").click();
         assertThat(element("newProject.structureSource.option.none")).hasCount(1);
-        assertThat(element("newProject.structureSource.option." + kept.projectId())).hasCount(1);
+        assertThat(element("newProject.structureSource.option." + template)).hasCount(1);
+        assertThat(element("newProject.structureSource.option." + kept.projectId())).hasCount(0);
         assertThat(page.locator("[id^='newProject.structureSource.option.']")).hasCount(2);
     }
 

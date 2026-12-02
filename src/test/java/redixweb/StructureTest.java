@@ -115,7 +115,7 @@ public class StructureTest {
         final @NotNull Locator row = page.locator("tr[id^='columns.row.']").filter(new Locator.FilterOptions().setHasText("Remarks"));
         assertThat(row).isVisible();
         panelAction("column", "columns.delete").click();
-        assertThat(element("column.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
+        assertThat(element("column.deleteQuestion")).hasText(Words.of("ar", "columns.removeQuestion").replace("{0}", "Remarks").replace("{1}", "0"));
         element("column.deleteConfirm").click();
         assertThat(row).isHidden();
     }
