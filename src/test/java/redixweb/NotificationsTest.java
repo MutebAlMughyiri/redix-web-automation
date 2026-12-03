@@ -8,7 +8,6 @@ import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
-import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
@@ -24,7 +23,7 @@ public class NotificationsTest {
     public void aProjectsApprovalShowsInNotificationsCountedInTheTopBarAndOpeningItBringsTheProjectsHomeInFront() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         assertThat(element("web.notifications.count")).hasText("1");
         element("web.notifications").click();
         assertThat(element("notifications.title")).isVisible();

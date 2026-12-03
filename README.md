@@ -16,18 +16,19 @@ project in IntelliJ with Testin lands on that test project.
 | A test case | A `@Test` method in that class, which Testin writes with its `description`, `testName` and `priority` |
 | The steps | The method's body, which the tester writes |
 
-A body finds every element by its id, `Web.element("signIn.username")`: Playwright's `getByTestId`, set to read `id`. Where the app has the
+A body finds every element by its id, `Web.element("signIn.login")`: Playwright's `getByTestId`, set to read `id`. Where the app has the
 same element, the id is the app's key name, as Patrol finds the app's widgets; elsewhere it is the web's own, under `web.`. redix-api's
 [the web's design](https://github.com/MutebAlMughyiri/redix-api/blob/main/docs/web/DESIGN.md) lists every id.
 
-What a case finds already in place is made through the API, so only the case goes through the screens: `People.signedUp()` is a new person
-in a project of their own, their password `People.PASSWORD`; `People.newcomer()` one still holding the temporary `People.TEMPORARY`. A case
-checks a page by the app's own words, `Words.of("ar", "signIn.invalidCredentials")`.
+What a case finds already in place is made through the API, so only the case goes through the screens: `People.inAProject()` is a new person
+in a project of their own; `People.newcomer()` one with an account and no project yet. A person signs in with the code the server's email
+brought, which the tests read from the Dev server's email folder (`Emails`). `Ledger` makes a project with tables, an account and entries. A case
+checks a page by the app's own words, `Words.of("ar", "signIn.codeWrong")`.
 
 ```java
-final Person person = People.signedUp();
+final Person person = People.inAProject();
 Web.page();
-Web.signIn(person.username(), People.PASSWORD);
+Web.signIn(person);
 assertThat(element("web.person")).hasText(person.displayName());
 ```
 
@@ -37,8 +38,8 @@ assertThat(element("web.person")).hasText(person.displayName());
 | --- | --- | --- |
 | `REDIX_WEB_URL` | The web the tests open | `http://127.0.0.1:5020`, the Dev server's web on this machine |
 | `REDIX_API_URL` | The API that makes what a case finds in place | `http://127.0.0.1:5010`, the same Dev server |
-| `REDIX_ADMIN_USERNAME`, `REDIX_ADMIN_PASSWORD` | The admin that server was started with | required |
-| `REDIX_ADMIN_NEW_PASSWORD` | The password the first sign-in changes the admin's temporary one to; on a server whose admin already changed it, the one that signs in | required |
+| `REDIX_ADMIN_EMAIL` | The admin's email, that server's `REDIX_Admin__Email` | required |
+| `REDIX_EMAIL_FOLDER` | The Dev server's email folder (its `REDIX_Email__Folder`), where the tests read the codes it would have sent | `emails` |
 | `REDIX_HEADLESS` | `false` shows Chrome while the tests run | `true` |
 
 Start the Dev server from redix-api (`go-backend`, `REDIX_Environment=Dev`, which serves its web on 5020), then run `mvn test`, or a test

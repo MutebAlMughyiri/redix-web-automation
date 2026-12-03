@@ -10,7 +10,6 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
-import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
@@ -24,7 +23,7 @@ public class ReportsTest {
     /** Reports of kept's project, signed in as its manager. */
     private static @NotNull Page onReports(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         element("web.item.reports").click();

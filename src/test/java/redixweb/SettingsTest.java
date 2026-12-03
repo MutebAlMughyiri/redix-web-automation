@@ -9,6 +9,7 @@ import redix.support.Limits;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Emails;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.Web;
@@ -26,7 +27,7 @@ public class SettingsTest {
     public void settingsKeepsTheAppearanceChosenAndHasNoCountOfTheHomesEntries() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         Web.openSettings();
         assertThat(element("sharedSettings.theme.system")).hasAttribute("aria-current", "true");
         element("sharedSettings.theme.dark").click();
@@ -43,25 +44,26 @@ public class SettingsTest {
     public void myEmailAsksForTheCodeSentToTheNewEmailAndAWrongCodeIsRefusedWithTheAppsWords() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         Web.openSettings();
         element("sharedSettings.changeEmail").click();
         assertThat(element("myEmail.email")).isFocused();
-        final @NotNull String address = "new-" + kept.manager().username() + "@redix.test";
+        final @NotNull String address = "new-" + kept.manager().email();
+        final @NotNull String last = Emails.last();
         element("myEmail.email").fill(address);
         element("myEmail.send").click();
         assertThat(element("myEmail.sentTo")).containsText(address);
         assertThat(element("myEmail.code")).isFocused();
-        element("myEmail.code").fill("000000");
+        element("myEmail.code").fill(Emails.wrongCode(Emails.codeIn(Emails.next(address, last))));
         element("myEmail.save").click();
-        assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "auth.codeWrong"));
+        assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "signIn.codeWrong"));
     }
 
     @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 3)
     public void myEmailTakesAnAddressAndHoldsTheApisLongestEmail() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         Web.openSettings();
         element("sharedSettings.changeEmail").click();
         assertThat(element("myEmail.email")).hasAttribute("maxlength", Limits.of("emailMaxLength"));
@@ -70,5 +72,49 @@ public class SettingsTest {
         assertTrue(Web.refuses("myEmail.email"), "no address");
         element("myEmail.email").fill("owner@redix.test");
         assertFalse(Web.refuses("myEmail.email"), "an address");
+    }
+
+    @Test(description = "My name and mobile are kept, shown at once in My account", testName = "36a14aab-1e3f-46b5-a727-56ad8d89c39d", priority = 4)
+    public void myNameAndMobileAreKeptShownAtOnceInMyAccount() {
+        final @NotNull People.Person person = People.inAProject();
+        final @NotNull String tag = People.tag();
+        Web.page();
+        Web.signIn(person);
+        Web.openSettings();
+        assertThat(element("sharedSettings.myDetails.subtitle")).containsText(person.displayName());
+        element("sharedSettings.changeDetails").click();
+        assertThat(element("myDetails.name")).hasValue(person.displayName());
+        assertThat(element("myDetails.mobile")).hasValue(person.mobile());
+        element("myDetails.name").fill("Renamed " + tag);
+        element("myDetails.mobile").fill("05" + tag);
+        element("myDetails.save").click();
+        assertThat(element("sharedSettings.myDetails.subtitle")).containsText("05" + tag);
+        assertThat(element("web.accountMenu.name")).hasText("Renamed " + tag);
+    }
+
+    @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 5)
+    public void myNameHoldsTheApisLongestNameAndMyMobileTakesDigitsAlone() {
+        Web.page();
+        Web.signIn(People.inAProject());
+        Web.openSettings();
+        element("sharedSettings.changeDetails").click();
+        assertThat(element("myDetails.name")).hasAttribute("maxlength", Limits.of("personNameMaxLength"));
+        assertThat(element("myDetails.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
+        element("myDetails.mobile").fill("05-123");
+        assertTrue(Web.refuses("myDetails.mobile"), "a dash");
+        element("myDetails.mobile").fill("+966500000000");
+        assertFalse(Web.refuses("myDetails.mobile"), "a plus and digits");
+    }
+
+    @Test(description = "A mobile another account holds is refused with its words", testName = "8c78ec46-34ec-4ab2-96a0-5cabffe705b8", priority = 6)
+    public void aMobileAnotherAccountHoldsIsRefusedWithItsWords() {
+        final @NotNull People.Person taken = People.inAProject();
+        Web.page();
+        Web.signIn(People.inAProject());
+        Web.openSettings();
+        element("sharedSettings.changeDetails").click();
+        element("myDetails.mobile").fill(taken.mobile());
+        element("myDetails.save").click();
+        assertThat(element("myDetails.refusal")).hasText(Words.of("ar", "users.mobileTaken"));
     }
 }

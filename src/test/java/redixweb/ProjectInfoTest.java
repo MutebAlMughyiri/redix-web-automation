@@ -24,7 +24,7 @@ public class ProjectInfoTest {
     private static @NotNull Page onProjectInfo() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         Web.openItem("projectInfo");
@@ -65,7 +65,7 @@ public class ProjectInfoTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         Web.openItem("projectInfo");
         element("projectInfo.changeTimeZone").click();

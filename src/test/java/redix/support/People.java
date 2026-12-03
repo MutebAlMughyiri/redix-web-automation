@@ -18,47 +18,49 @@ import static io.restassured.RestAssured.given;
  * on another's login, as redix-api-automation's People makes them (UC-007).
  */
 public final class People {
-    /** The password every person made here signs in with once their temporary one is changed. */
-    public static final @NotNull String PASSWORD = "Chosen-passw0rd-1";
-
-    /** The temporary password the manager gives every person made here, which they must change at their first sign-in (AC-02.1). */
-    public static final @NotNull String TEMPORARY = "Temporary-passw0rd-1";
+    /** The install the API's sign-ins here come from, a browser's own being its cookie (redix-api #190 D14). */
+    private static final @NotNull String INSTALL = "web-automation";
 
     private People() {
     }
 
-    /** Someone a case signs in as: what they type, and the name the top bar shows. */
-    public record Person(@NotNull String username, @NotNull String displayName) {
+    /** Someone a case signs in as: their email and mobile, either of which signs them in, and the name the shell shows. */
+    public record Person(@NotNull String email, @NotNull String mobile, @NotNull String displayName) {
     }
 
-    /** A person whose temporary password is already changed to PASSWORD. */
-    public static @NotNull Person signedUp() {
-        final @NotNull Person person = newcomer();
-        final @NotNull String token = given(Api.anonymous()).body(Map.of("username", person.username(), "password", TEMPORARY)).post("/auth/sign-in")
-                .then().statusCode(200).extract().path("accessToken");
-        given(Api.as(token)).body(Map.of("currentPassword", TEMPORARY, "newPassword", PASSWORD)).post("/auth/change-password").then().statusCode(200);
+    /** Eight digits no other person of the run has, to make a name, an email and a mobile of. */
+    public static @NotNull String tag() {
+        return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
+    }
+
+    /** A person in a project of their own, reading it and no more. */
+    public static @NotNull Person inAProject() {
+        final @NotNull String tag = tag();
+        final @NotNull Person person = new Person("person" + tag + "@redix.test", "05" + tag, "Person " + tag);
+        given(Api.asAdmin()).body(Map.of("displayName", person.displayName(), "mobile", person.mobile(), "email", person.email(), "permissions", List.of(),
+                        "roleName", "")).post("/projects/" + project() + "/users").then().statusCode(201);
         return person;
     }
 
-    /** A person who still holds the temporary password TEMPORARY. */
+    /** A person whose first code made their account, with a name and a mobile, in no project yet (redix-api #190 R19). */
     public static @NotNull Person newcomer() {
-        final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
-        final @NotNull Person person = new Person("person" + tag, "Person " + tag);
-        given(Api.asAdmin()).body(Map.of("displayName", person.displayName(), "username", person.username(), "mobile", "05" + tag,
-                        "email", emailOf(person), "temporaryPassword", TEMPORARY, "permissions", List.of(), "roleName", "", "partnerIds", List.of()))
-                .post("/projects/" + project() + "/users").then().statusCode(201);
+        final @NotNull String tag = tag();
+        final @NotNull Person person = new Person("manager" + tag + "@redix.test", "05" + tag, "Manager " + tag);
+        given(Api.as(token(person))).body(Map.of("displayName", person.displayName(), "mobile", person.mobile())).put("/me").then().statusCode(204);
         return person;
     }
 
-    /** An access token of person, signed in through the API with PASSWORD, for what a case sets up as them before the page shows it. */
+    /** An access token of person, for what a case sets up as them before the page shows it. */
     public static @NotNull String token(final @NotNull Person person) {
-        return given(Api.anonymous()).body(Map.of("username", person.username(), "password", PASSWORD)).post("/auth/sign-in").then().statusCode(200).extract()
-                .path("accessToken");
+        return token(person.email());
     }
 
-    /** The email newcomer gives person, which signs them in as their username does (redix-api #91). */
-    public static @NotNull String emailOf(final @NotNull Person person) {
-        return person.username() + "@redix.test";
+    /** An access token of the account email holds, made when none does, signed in through the API with the code mailed to it (redix-api #190 R1). */
+    static @NotNull String token(final @NotNull String email) {
+        final @NotNull String last = Emails.last();
+        given(Api.anonymous()).body(Map.of("login", email, "install", INSTALL)).post("/auth/email-code").then().statusCode(202);
+        return given(Api.anonymous()).body(Map.of("login", email, "install", INSTALL, "code", Emails.codeIn(Emails.next(email, last))))
+                .post("/auth/email-code/finish").then().statusCode(200).extract().path("accessToken");
     }
 
     /** A project the admin made and approved, with one unit (UC-006). */

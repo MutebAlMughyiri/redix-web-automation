@@ -29,7 +29,7 @@ public class PartnersTest {
     /** Partners of kept's project, signed in as its manager. */
     private static @NotNull Page onPartners(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         element("web.item.partners").click();

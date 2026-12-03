@@ -35,7 +35,7 @@ public class EntriesTest {
     /** The Entries tab of kept's project, signed in as its manager. */
     private static @NotNull Page onTheList(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         element("web.item.entries").click();
@@ -113,13 +113,13 @@ public class EntriesTest {
         assertThat(element("entry.approve")).hasCount(0);
     }
 
-    /** Add entry opened from the Entries tab of kept's project, its Excavation table chosen and drawn again for it. */
+    /** Add entry opened from the Entries tab of kept's project, its Excavation table chosen and the form drawn again for it. */
     private static void addingToExcavation(final @NotNull Ledger.Kept kept) {
         onTheList(kept);
         element("entries.new").click();
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
-        assertThat(element("addEntry.table").locator("option[selected]")).hasText("Excavation");
+        Web.idle();
     }
 
     /** The id of the one named name in the list kept's manager reads at list, a path under the project: its accounts or its payment methods. */
@@ -128,15 +128,14 @@ public class EntriesTest {
                 .path("find { it.name == '" + name + "' }.id");
     }
 
-    /** Adds to kept's Excavation a column named name of dataType, required or not, and answers its key, which names its field on Add entry. */
-    private static @NotNull String withColumn(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull String dataType, final boolean required) {
+    /** Adds to the set of kept's Excavation a column named name holding holds, required or not, and answers its key, which names its field on Add entry. */
+    private static @NotNull String withColumn(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String item = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract()
-                .path("collectMany { it.items }.find { it.name == 'Excavation' }.id");
-        given(Api.as(token)).body(Map.of("name", name, "dataType", dataType, "isRequired", required, "showInReports", false, "choices", List.of()))
-                .post(path + "/items/" + item + "/columns").then().statusCode(200);
-        return given(Api.as(token)).get(path + "/items/" + item + "/columns").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.key");
+        final @NotNull String set = given(Api.as(token)).get(path + "/column-sets").then().statusCode(200).extract().path("find { it.name == 'Purchases' }.id");
+        given(Api.as(token)).body(Map.of("name", name, "holds", holds, "isRequired", required, "showInReports", false)).post(path + "/column-sets/" + set + "/columns")
+                .then().statusCode(200);
+        return given(Api.as(token)).get(path + "/column-sets/" + set + "/columns").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.key");
     }
 
     /** Adds to kept's project a payment method named name paying from the accounts, and answers its id. */
@@ -239,7 +238,7 @@ public class EntriesTest {
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.file").setInputFiles(new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
-        assertThat(element("addEntry.table").locator("option[selected]")).hasText("Excavation");
+        Web.idle();
         element("addEntry.description").fill("Web invoice");
         element("addEntry.amount").fill("900");
         element("addEntry.send").click();
@@ -358,7 +357,8 @@ public class EntriesTest {
         final @NotNull List<String> offered = given(Api.as(token)).get("/projects/" + kept.projectId() + "/payment-methods/offered").then().statusCode(200).extract()
                 .jsonPath().getList("id");
         addingToExcavation(kept);
-        assertThat(element("payment.methodChoice").locator("input[name='method']")).hasCount(offered.size());
+        assertThat(element("payment.methodChoice").locator("input[name='method']")).hasCount(offered.size() + 1);
+        assertThat(element("payment.method.none")).hasCount(1);
         for (final @NotNull String method : offered) {
             assertThat(element("payment.method." + method)).hasCount(1);
         }

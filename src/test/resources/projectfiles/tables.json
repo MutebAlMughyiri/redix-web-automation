@@ -1,0 +1,134 @@
+{
+  "format": "redix.project",
+  "version": 2,
+  "project": "Project",
+  "lists": [
+    {
+      "name": "Kind",
+      "choices": [
+        {
+          "name": "Buy",
+          "sign": "plus"
+        },
+        {
+          "name": "Return",
+          "sign": "minus"
+        }
+      ]
+    }
+  ],
+  "columnSets": [
+    {
+      "name": "Purchases",
+      "columns": [
+        {
+          "name": "Description",
+          "holds": "description",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Supplier",
+          "holds": "supplier",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Date",
+          "holds": "entryDate",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
+          "name": "Account",
+          "holds": "account",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
+          "name": "Method",
+          "holds": "paymentMethod",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Invoice",
+          "holds": "file",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Amount",
+          "holds": "entryAmount",
+          "isRequired": true,
+          "showInReports": true
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "columns": [
+        {
+          "name": "Description",
+          "holds": "description",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Date",
+          "holds": "entryDate",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
+          "name": "Agreement",
+          "holds": "agreement",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Account",
+          "holds": "account",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
+          "name": "Method",
+          "holds": "paymentMethod",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Invoice",
+          "holds": "file",
+          "isRequired": false,
+          "showInReports": true
+        },
+        {
+          "name": "Amount",
+          "holds": "entryAmount",
+          "isRequired": true,
+          "showInReports": true
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Works",
+      "isRevenue": false,
+      "items": [
+        {
+          "name": "Excavation",
+          "type": "both",
+          "columnSet": "Purchases",
+          "contractsColumnSet": "Payments",
+          "tables": []
+        }
+      ]
+    }
+  ],
+  "accounts": [],
+  "paymentMethods": [],
+  "suppliers": []
+}

@@ -19,7 +19,6 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
@@ -30,7 +29,7 @@ public class UsersTest {
     /** Users of kept's project, signed in as its manager. */
     private static @NotNull Page onUsers(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         element("web.item.users").click();
@@ -38,20 +37,27 @@ public class UsersTest {
         return page;
     }
 
-    /** The row of the person whose username is username. */
-    private static @NotNull Locator row(final @NotNull Page page, final @NotNull String username) {
-        return page.locator("[id^='users.row.']").filter(new Locator.FilterOptions().setHasText(username));
+    /** The row of the person whose email is email. */
+    private static @NotNull Locator row(final @NotNull Page page, final @NotNull String email) {
+        return page.locator("[id^='users.row.']").filter(new Locator.FilterOptions().setHasText(email));
     }
 
-    @Test(description = "Add an existing user puts them in the project, and Edit gives them a role name", testName = "2e884186-95a1-4dd0-8ad3-8236211ddbeb", priority = 1)
-    public void addAnExistingUserPutsThemInTheProjectAndEditGivesThemARoleName() {
+    /** Adds someone who has an account to the project from New user, by their email, once their panel opened. */
+    private static void added(final @NotNull People.Person someone) {
+        element("users.new").click();
+        element("newUser.email").fill(someone.email());
+        element("newUser.submit").click();
+        assertThat(element("user.title")).hasText(someone.displayName());
+    }
+
+    @Test(description = "New user with the email of someone who has an account puts them in the project, and Edit gives them a role name", testName = "2e884186-95a1-4dd0-8ad3-8236211ddbeb", priority = 1)
+    public void newUserWithTheEmailOfSomeoneWhoHasAnAccountPutsThemInTheProjectAndEditGivesThemARoleName() {
         final @NotNull People.Person someone = People.newcomer();
         final @NotNull Page page = onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.addExisting").click();
-        element("users.existingUsername").fill(someone.username());
-        element("user.add").click();
-        assertThat(element("user.title")).hasText(someone.displayName());
-        assertThat(row(page, someone.username())).isVisible();
+        added(someone);
+        element("web.item.users").click();
+        assertThat(row(page, someone.email())).isVisible();
+        row(page, someone.email()).click();
         panelAction("user", "users.edit").click();
         element("users.editRoleName").fill("Site engineer");
         element("user.save").click();
@@ -62,27 +68,28 @@ public class UsersTest {
     public void aPersonDisabledAskedFirstIsSaidDisabledAndEnableBringsThemBack() {
         final @NotNull People.Person someone = People.newcomer();
         final @NotNull Page page = onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.addExisting").click();
-        element("users.existingUsername").fill(someone.username());
-        element("user.add").click();
+        added(someone);
+        element("web.item.users").click();
+        row(page, someone.email()).click();
         panelAction("user", "users.disable").click();
         element("user.disableConfirm").click();
-        assertThat(row(page, someone.username())).containsText(Words.of("ar", "users.disabled"));
+        assertThat(row(page, someone.email())).containsText(Words.of("ar", "users.disabled"));
         panelAction("user", "users.enable").click();
         assertThat(panelAction("user", "users.disable")).isVisible();
     }
 
     @Test(description = "New user adds the person with the permissions ticked, and the details panel shows them", testName = "e72faae1-c43e-442d-a30f-9c5207a4d186", priority = 3)
     public void newUserAddsThePersonWithThePermissionsTickedAndTheDetailsPanelShowsThem() {
-        final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
+        final @NotNull String tag = People.tag();
         final @NotNull Page page = onUsers(Ledger.withEntries(List.of(), List.of()));
         element("users.new").click();
+        for (final @NotNull String id : List.of("newUser.username", "newUser.password", "users.addExisting")) {
+            assertThat(element(id)).hasCount(0);
+        }
         element("newUser.name").fill("Person " + tag);
-        element("newUser.username").fill("person" + tag);
         element("newUser.roleName").fill("Accountant");
         element("newUser.mobile").fill("05" + tag);
         element("newUser.email").fill("person" + tag + "@redix.test");
-        element("newUser.password").fill(People.TEMPORARY);
         assertThat(element("newUser.readProject.input")).isChecked();
         element("newUser.recordEntries.input").check();
         element("newUser.submit").click();
@@ -111,9 +118,7 @@ public class UsersTest {
     public void eachTickOnAPersonsPermissionsIsKeptAtOnceAndTheirPanelCountsIt() {
         final @NotNull People.Person someone = People.newcomer();
         onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.addExisting").click();
-        element("users.existingUsername").fill(someone.username());
-        element("user.add").click();
+        added(someone);
         panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.name")).hasText(someone.displayName());
         assertThat(element("userPermissions.readProject.input")).isChecked();
@@ -130,23 +135,21 @@ public class UsersTest {
     public void theProjectsOnlyManagerOfUsersCannotDisableThemselvesAndTheAppsWordsSayWhy() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull Page page = onUsers(kept);
-        row(page, kept.manager().username()).click();
+        row(page, kept.manager().email()).click();
         assertThat(element("user.title")).hasText(kept.manager().displayName());
         panelAction("user", "users.disable").click();
         element("user.disableConfirm").click();
         assertThat(element("user.refusal")).hasText(Words.of("ar", "users.lastManager"));
-        assertThat(row(page, kept.manager().username())).not().containsText(Words.of("ar", "users.disabled"));
+        assertThat(row(page, kept.manager().email())).not().containsText(Words.of("ar", "users.disabled"));
     }
 
-    @Test(description = "A person's name is required and holds the API's longest name", testName = "133348b5-514f-4574-8116-c3bbc779e672", priority = 7)
-    public void aPersonsNameIsRequiredAndHoldsTheApisLongestName() {
+    @Test(description = "A person's name is optional and holds the API's longest name", testName = "133348b5-514f-4574-8116-c3bbc779e672", priority = 7)
+    public void aPersonsNameIsOptionalAndHoldsTheApisLongestName() {
         onUsers(Ledger.withEntries(List.of(), List.of()));
         element("users.new").click();
         assertThat(element("newUser.name")).isVisible();
         assertThat(element("newUser.name")).hasAttribute("maxlength", Limits.of("personNameMaxLength"));
-        assertTrue(Web.refuses("newUser.name"), "an empty name");
-        element("newUser.name").fill("Site engineer");
-        assertFalse(Web.refuses("newUser.name"), "a name");
+        assertFalse(Web.refuses("newUser.name"), "an empty name");
     }
 
     @Test(description = "A person's mobile takes digits after one plus at most up to the API's length", testName = "b7a35a1c-1cef-4383-9cec-82c17d24d965", priority = 8)
@@ -176,32 +179,18 @@ public class UsersTest {
 
     @Test(description = "An email another account holds is refused with its words", testName = "85ae4c36-81bc-49d8-a519-c7f874825721", priority = 10)
     public void anEmailAnotherAccountHoldsIsRefusedWithItsWords() {
+        final @NotNull People.Person taken = People.newcomer();
         final @NotNull People.Person someone = People.newcomer();
         onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.new").click();
-        assertThat(element("newUser.name")).isVisible();
-        element("newUser.name").fill("Site engineer");
-        element("newUser.username").fill("engineer" + System.nanoTime() % 100_000_000);
-        element("newUser.email").fill(People.emailOf(someone));
-        element("newUser.password").fill(People.PASSWORD);
-        element("newUser.submit").click();
-        assertThat(element("newUser.message")).hasText(Words.of("ar", "users.emailTaken"));
+        added(someone);
+        panelAction("user", "users.edit").click();
+        element("users.editEmail").fill(taken.email());
+        element("user.save").click();
+        assertThat(element("user.refusal")).hasText(Words.of("ar", "users.emailTaken"));
+        assertThat(element("users.editEmail")).hasValue(taken.email());
     }
 
-    @Test(description = "A username is required and holds the API's longest username", testName = "d5fe9e5f-57c9-4fc6-9c84-d088a88a446b", priority = 11)
-    public void aUsernameIsRequiredAndHoldsTheApisLongestUsername() {
-        onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.new").click();
-        assertThat(element("newUser.name")).isVisible();
-        assertThat(element("newUser.username")).hasAttribute("maxlength", Limits.of("usernameMaxLength"));
-        assertTrue(Web.refuses("newUser.username"), "an empty username");
-        onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.addExisting").click();
-        assertThat(element("users.existingUsername")).hasAttribute("maxlength", Limits.of("usernameMaxLength"));
-        assertTrue(Web.refuses("users.existingUsername"), "an empty username");
-    }
-
-    @Test(description = "A role name holds the API's longest role name", testName = "12a625ce-c10a-4840-99f6-5e548834fe4a", priority = 12)
+    @Test(description = "A role name holds the API's longest role name", testName = "12a625ce-c10a-4840-99f6-5e548834fe4a", priority = 11)
     public void aRoleNameHoldsTheApisLongestRoleName() {
         onUsers(Ledger.withEntries(List.of(), List.of()));
         element("users.new").click();
@@ -210,7 +199,7 @@ public class UsersTest {
         assertFalse(Web.refuses("newUser.roleName"), "no role name");
     }
 
-    @Test(description = "A person's tables are ticked among the project's own", testName = "44039b64-0d30-4ac6-bae3-3bf48040b4ff", priority = 13)
+    @Test(description = "A person's tables are ticked among the project's own", testName = "44039b64-0d30-4ac6-bae3-3bf48040b4ff", priority = 12)
     public void aPersonsTablesAreTickedAmongTheProjectsOwn() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/tables").then().statusCode(200)
@@ -224,12 +213,13 @@ public class UsersTest {
         }
     }
 
-    @Test(description = "Adding someone by a username no account holds is refused with its words", testName = "f8ea023f-0fab-4f6f-9e03-072854b3f7c1", priority = 14)
-    public void addingSomeoneByAUsernameNoAccountHoldsIsRefusedWithItsWords() {
+    @Test(description = "Someone added with no name goes by their email", testName = "b99b4d06-1643-48b0-8cc2-f82f81eaa685", priority = 13)
+    public void someoneAddedWithNoNameGoesByTheirEmail() {
+        final @NotNull String email = "unnamed" + People.tag() + "@redix.test";
         onUsers(Ledger.withEntries(List.of(), List.of()));
-        element("users.addExisting").click();
-        element("users.existingUsername").fill("nobody" + System.nanoTime() % 100_000_000);
-        element("user.add").click();
-        assertThat(element("user.refusal")).hasText(Words.of("ar", "users.unknownUser"));
+        element("users.new").click();
+        element("newUser.email").fill(email);
+        element("newUser.submit").click();
+        assertThat(element("user.title")).hasText(email);
     }
 }

@@ -9,8 +9,10 @@ import com.microsoft.playwright.options.FilePayload;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import redix.support.Ledger;
+import redix.support.Api;
 import redix.support.People;
+import java.util.Map;
+import redix.support.Ledger;
 import redix.support.Web;
 import redix.support.Words;
 
@@ -20,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 
 /** The web's Load file, Archive and Retrieve (redix-api #175 D3, UC-071, UC-073), on a new manager's project made through the API. */
@@ -27,33 +30,30 @@ public class ProjectFilesTest {
     /** The home of kept's project, signed in as its manager. */
     private static @NotNull Page onHome(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager().username(), People.PASSWORD);
+        Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         return page;
     }
 
-    /** A project file holding no rows, whose one account is called account, or none when it is empty. */
-    private static @NotNull FilePayload projectFile(final @NotNull String account) {
-        final @NotNull String accounts = account.isEmpty() ? "" : "{\"name\":\"" + account + "\",\"actualBalance\":10}";
-        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":1,\"project\":\"Project\",\"report\":{\"number\":0},\"accounts\":[" + accounts
-                + "],\"lists\":[],\"categories\":[]}";
+    /** A project file of no entries holding part, such as "categories":[…]. */
+    private static @NotNull FilePayload projectFile(final @NotNull String part) {
+        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":2,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
         return new FilePayload("project.json", "application/json", file.getBytes(StandardCharsets.UTF_8));
     }
 
-    @Test(description = "Load file lists every row a project file was refused for, and loads one it takes", testName = "9a4c2e7b-1f5d-4b8a-a3e6-5d0c8b2f7e14",
-            priority = 1)
-    public void loadFileListsEveryRowAProjectFileWasRefusedForAndLoadsOneItTakes() {
+    @Test(description = "Import a file lists every row it was refused for, and says when there is nothing to add", testName = "9a4c2e7b-1f5d-4b8a-a3e6-5d0c8b2f7e14", priority = 1)
+    public void importAFileListsEveryRowItWasRefusedForAndSaysWhenThereIsNothingToAdd() {
         onHome(Ledger.withEntries(List.of(), List.of()));
         Web.openItem("loadFile");
         assertThat(element("loadFile.what")).hasText(Words.of("ar", "projects.loadFileWhat"));
-        element("loadFile.file").setInputFiles(projectFile("No such account"));
-        element("loadFile.load").click();
+        element("loadFile.file").setInputFiles(projectFile("\"accounts\":[{\"name\":\"No such account\",\"type\":\"cashCustody\",\"actualBalance\":10}]"));
         assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.rowsRefused"));
         assertThat(element("loadFile.reason.0")).hasText(Words.of("ar", "projects.loadFile.accountNotInProject").replace("{0}", "No such account"));
+        assertThat(element("loadFile.confirm")).hasCount(0);
         element("loadFile.file").setInputFiles(projectFile(""));
-        element("loadFile.load").click();
-        assertThat(element("loadFile.done")).hasText(Words.of("ar", "projects.loadFileDoneNoReport").replace("{0}", "0").replace("{1}", "0"));
+        assertThat(element("loadFile.question")).hasText(Words.of("ar", "projects.importNothing"));
+        assertThat(element("loadFile.refusal")).hasCount(0);
     }
 
     @Test(description = "Archive hands the project's file over, and Retrieve previews it, then retrieves it", testName = "e6b1d8f3-4a2c-4e9b-8d7f-1c5a9e3b6d20",
@@ -78,7 +78,6 @@ public class ProjectFilesTest {
         Web.openItem("loadFile");
         assertThat(element("loadFile.file")).hasAttribute("accept", ".json");
         element("loadFile.file").setInputFiles(new FilePayload("other.json", "application/json", "{\"format\":\"other\"}".getBytes(StandardCharsets.UTF_8)));
-        element("loadFile.load").click();
         assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.notAProjectFile"));
     }
 
@@ -89,5 +88,51 @@ public class ProjectFilesTest {
         assertThat(element("retrieve.file")).hasAttribute("accept", ".json");
         element("retrieve.file").setInputFiles(projectFile(""));
         assertThat(element("retrieve.refusal")).hasText(Words.of("ar", "projects.retrieve.notAnArchive"));
+    }
+
+    @Test(description = "A file is imported once its preview is confirmed, and adds nothing the second time", testName = "4db7803d-95a2-4950-a4c1-ee20174a57d3", priority = 5)
+    public void aFileIsImportedOnceItsPreviewIsConfirmedAndAddsNothingTheSecondTime() {
+        final @NotNull Page page = onHome(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull FilePayload file = projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[]}]");
+        Web.openItem("loadFile");
+        element("loadFile.file").setInputFiles(file);
+        assertThat(element("loadFile.question")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
+        Web.openItem("categories");
+        assertThat(page.locator("[id='categories.table.expenses']")).not().containsText("Finishing");
+        Web.openItem("loadFile");
+        element("loadFile.file").setInputFiles(file);
+        element("loadFile.confirm").click();
+        assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
+        Web.openItem("categories");
+        assertThat(page.locator("[id='categories.table.expenses']")).containsText("Finishing");
+    }
+
+    @Test(description = "Export tables hands over a file another project imports", testName = "b83c7f6f-55fb-4d79-bf47-fd01aabaf72e", priority = 6)
+    public void exportTablesHandsOverAFileAnotherProjectImports() throws Exception {
+        final @NotNull Ledger.Kept from = Ledger.withEntries(List.of(100), List.of());
+        given(Api.as(People.token(from.manager()))).body(Map.of("name", "Finishing", "isRevenue", false)).post("/projects/" + from.projectId() + "/categories").then()
+                .statusCode(201);
+        final @NotNull Page page = onHome(from);
+        final @NotNull Download exported = page.waitForDownload(() -> Web.openItem("exportTables"));
+        Assert.assertTrue(exported.suggestedFilename().endsWith(".json"), exported.suggestedFilename());
+        final @NotNull Path kept = Files.createTempFile("tables", ".json");
+        exported.saveAs(kept);
+        Assert.assertFalse(Files.readString(kept, StandardCharsets.UTF_8).contains("Payment 1"), "the tables file holds an entry");
+        final @NotNull Page other = onHome(Ledger.withEntries(List.of(), List.of()));
+        Web.openItem("loadFile");
+        element("loadFile.file").setInputFiles(kept);
+        element("loadFile.confirm").click();
+        assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
+        Web.openItem("categories");
+        assertThat(other.locator("[id='categories.table.expenses']")).containsText("Finishing");
+    }
+
+    @Test(description = "A file that breaks a rule of the structure is refused with its words", testName = "cc93712f-0fd8-4947-9b97-a8b28e0f0a19", priority = 7)
+    public void aFileThatBreaksARuleOfTheStructureIsRefusedWithItsWords() {
+        onHome(Ledger.withEntries(List.of(), List.of()));
+        Web.openItem("loadFile");
+        element("loadFile.file").setInputFiles(projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[{\"name\":\"Villa sales\",\"type\":\"sale\",\"columnSet\":\"Purchases\",\"tables\":[]}]}]"));
+        assertThat(element("loadFile.place.0")).containsText("Villa sales");
+        assertThat(element("loadFile.reason.0")).hasText(Words.of("ar", "categories.itemOfOtherSide"));
     }
 }

@@ -24,9 +24,9 @@ import static redix.support.Web.element;
 public class WorkInTheShellTest {
     /** A page signed in as a new person, the shell as a first visit leaves it. */
     private static @NotNull Page signedIn() {
-        final @NotNull Person person = People.signedUp();
+        final @NotNull Person person = People.inAProject();
         final @NotNull Page page = Web.page();
-        Web.signIn(person.username(), People.PASSWORD);
+        Web.signIn(person);
         return page;
     }
 
@@ -187,7 +187,7 @@ public class WorkInTheShellTest {
         assertThat(element("myHistory.title")).isVisible();
         assertThat(element("web.accountMenu")).isHidden();
         Web.openAccount("myAccount.signOut");
-        assertThat(element("signIn.username")).isVisible();
+        assertThat(element("signIn.login")).isVisible();
     }
 
     @Test(description = "More folds the side menu's items used now and then until it is clicked, and opens with them when one is in front",

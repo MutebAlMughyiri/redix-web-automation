@@ -19,7 +19,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 /**
  * The REDIX web every case opens (redix-api #161): its address, one Chrome for the run, and a fresh page per case holding no cookie of another's.
- * Elements are found by their id, which getByTestId reads here: the app's key names where the app has the same element (signIn.username), the
+ * Elements are found by their id, which getByTestId reads here: the app's key names where the app has the same element (signIn.login), the
  * web's own otherwise (web.fold).
  */
 public final class Web {
@@ -69,13 +69,26 @@ public final class Web {
         return !(Boolean) element(id).evaluate("field => field.checkValidity()");
     }
 
-    /** Signs username in with password through the sign-in form, and waits for the shell's side menu to open to its width. */
-    public static void signIn(final @NotNull String username, final @NotNull String password) {
-        element("signIn.username").fill(username);
-        element("signIn.password").fill(password);
+    /** Signs person in through the sign-in form, as signIn does their email. */
+    public static void signIn(final @NotNull People.Person person) {
+        signIn(person.email());
+    }
+
+    /** Signs email in through the sign-in form, with the code mailed to it, and waits for the shell's side menu to open to its width. */
+    public static void signIn(final @NotNull String email) {
+        element("signIn.code").fill(codeAskedFor(email, email));
         element("signIn.submit").click();
         assertThat(element("web.sideMenu")).isVisible();
         sideMenuSettled(false);
+    }
+
+    /** Asks for the code of login through the sign-in form, and answers the one mailed to email, once the code's field waits for it with the focus. */
+    public static @NotNull String codeAskedFor(final @NotNull String login, final @NotNull String email) {
+        final @NotNull String last = Emails.last();
+        element("signIn.login").fill(login);
+        element("signIn.sendCode").click();
+        assertThat(element("signIn.code")).isFocused();
+        return Emails.codeIn(Emails.next(email, last));
     }
 
     /**

@@ -9,10 +9,13 @@ import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import redix.support.Ledger;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Web;
 import redix.support.Words;
+
+import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
@@ -24,9 +27,9 @@ import static redix.support.Web.element;
 public class ProjectsAndTheHomeTest {
     /** A page signed in as a new person, on the project list a first visit lands on. */
     private static @NotNull Page onTheList() {
-        final @NotNull Person person = People.signedUp();
+        final @NotNull Person person = People.inAProject();
         final @NotNull Page page = Web.page();
-        Web.signIn(person.username(), People.PASSWORD);
+        Web.signIn(person);
         assertThat(element("projects.title")).hasText(Words.of("ar", "projects.choose"));
         return page;
     }
@@ -68,9 +71,13 @@ public class ProjectsAndTheHomeTest {
 
     @Test(description = "Revenue and Expenses show their categories side by side, and nothing folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3)
     public void revenueAndExpensesShowTheirCategoriesSideBySideAndNothingFolds() {
-        atHome(onTheList());
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.page();
+        Web.signIn(kept.manager());
+        element("projects.card." + kept.projectId()).click();
+        assertThat(element("home.title")).isVisible();
         assertThat(element("summary.revenue.shares")).isVisible();
-        assertThat(element("summary.expenses.shares")).isVisible();
+        assertThat(element("summary.expenses.shares")).containsText("Works");
         element("summary.revenue.body").click();
         assertThat(element("summary.expenses.shares")).isVisible();
         assertThat(element("summary.card").locator("details")).hasCount(0);
@@ -88,7 +95,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.card")).isVisible();
     }
 
-    @Test(description = "A tab's buttons stand at its head's far end, away from its title", testName = "03e67e78-2aa2-48e3-a17f-21ba8d4a7625", priority = 6)
+    @Test(description = "A tab's buttons stand at its head's far end, away from its title", testName = "03e67e78-2aa2-48e3-a17f-21ba8d4a7625", priority = 5)
     public void aTabsButtonsStandAtItsHeadsFarEndAwayFromItsTitle() {
         final @NotNull Page page = onTheList();
         atHome(page);
@@ -100,7 +107,7 @@ public class ProjectsAndTheHomeTest {
         Assert.assertTrue(actions.x - content.x < 40, "at the head's far end: " + (actions.x - content.x));
     }
 
-    @Test(description = "The project button lists my projects and opens one's home", testName = "6755d992-2ec1-4db7-9217-b7a0515070be", priority = 5)
+    @Test(description = "The project button lists my projects and opens one's home", testName = "6755d992-2ec1-4db7-9217-b7a0515070be", priority = 6)
     public void theProjectButtonListsMyProjectsAndOpensOnesHome() {
         final @NotNull Page page = onTheList();
         final @NotNull String id = firstChoice(page).getAttribute("id").substring("projects.card.".length());
