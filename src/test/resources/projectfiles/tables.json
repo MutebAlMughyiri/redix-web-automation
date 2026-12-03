@@ -1,6 +1,6 @@
 {
   "format": "redix.project",
-  "version": 2,
+  "version": 3,
   "project": "Project",
   "lists": [
     {
@@ -120,10 +120,14 @@
       "items": [
         {
           "name": "Excavation",
-          "type": "both",
-          "columnSet": "Purchases",
-          "contractsColumnSet": "Payments",
-          "tables": []
+          "side": "expenses",
+          "tables": [
+            {
+              "name": "Excavation",
+              "columnSet": "Purchases",
+              "rows": []
+            }
+          ]
         }
       ]
     }

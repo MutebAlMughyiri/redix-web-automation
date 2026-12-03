@@ -4,18 +4,21 @@
 package redixweb;
 
 import static org.testng.Assert.assertTrue;
-import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
+import static io.restassured.RestAssured.given;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
@@ -24,7 +27,11 @@ import static redix.support.Web.panelAction;
 public class StructureTest {
     /** Categories and items of a new manager's project, signed in as its manager. */
     private static @NotNull Page onCategories() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        return onCategories(Ledger.withEntries(List.of(), List.of()));
+    }
+
+    /** Categories and items of kept's project, signed in as its manager. */
+    private static @NotNull Page onCategories(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();
@@ -42,14 +49,23 @@ public class StructureTest {
         assertThat(element("category.title")).hasText(name);
     }
 
-    /** Adds, from the category's panel in front, the item named name of type, through Add item in its ⋮ menu; its panel shows it. */
-    private static void addItem(final @NotNull Page page, final @NotNull String name, final @NotNull String type) {
+    /** Adds, from the category's panel in front, the item named name with one table, through Add item in its ⋮ menu; its panel shows it. */
+    private static void addItem(final @NotNull Page page, final @NotNull String name) {
         element("category.actions").click();
         page.locator("[id^='categories.addItem.']").click();
         element("item.name").fill(name);
-        element("categories.itemType." + type + ".input").check();
         element("item.save").click();
         assertThat(element("item.title")).hasText(name);
+    }
+
+    /** The panel of the first table of the item named name, on its Tables. */
+    private static @NotNull Page onTable(final @NotNull String name) {
+        final @NotNull Page page = onCategories();
+        itemRow(page, name).click();
+        panelAction("item", "categories.tables").click();
+        page.locator("tr[id^='tables.row.']").first().click();
+        assertThat(element("table.title")).isVisible();
+        return page;
     }
 
     /** The row of the item named name. */
@@ -75,8 +91,8 @@ public class StructureTest {
     public void newCategoryAddItemAndRenameWorkAsTheAppsDialogs() {
         final @NotNull Page page = onCategories();
         newCategory("Finishing");
-        addItem(page, "Paint", "contractorPayments");
-        assertThat(element("item.type")).hasText(Words.of("ar", "categories.typeContractorPayments"));
+        addItem(page, "Paint");
+        assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideExpenses"));
         assertThat(itemRow(page, "Paint")).isVisible();
         panelAction("item", "categories.item.rename").click();
         element("item.name").fill("Painting");
@@ -89,9 +105,9 @@ public class StructureTest {
     public void anItemMovedWithAltDownOrDraggedKeepsItsNewPlace() {
         final @NotNull Page page = onCategories();
         newCategory("Finishing");
-        addItem(page, "Paint", "purchases");
+        addItem(page, "Paint");
         page.locator("tr[id^='categories.tile.']").filter(new Locator.FilterOptions().setHasText("Finishing")).click();
-        addItem(page, "Tiles", "purchases");
+        addItem(page, "Tiles");
         itemRow(page, "Paint").focus();
         page.keyboard().press("Alt+ArrowDown");
         assertThat(page.locator("tr[id^='categories.item.']").filter(new Locator.FilterOptions().setHasText("Tiles")).locator("xpath=following-sibling::tr[1]"))
@@ -105,19 +121,18 @@ public class StructureTest {
         assertThat(itemRow(page, "Paint").locator("xpath=following-sibling::tr[1]")).containsText("Tiles");
     }
 
-    @Test(description = "New subgroup, Rename, a table moved with Alt+Up, and Delete asked first, on an item's Tables", testName = "3c7a9e15-8b2d-4f6c-a1e9-5d0b7f2c4e83",
-            priority = 3)
-    public void newSubgroupRenameATableMovedWithAltUpAndDeleteAskedFirstOnAnItemsTables() {
+    @Test(description = "Add table, Edit, a table moved with Alt+Up, and Delete asked first, on an item's Tables", testName = "3c7a9e15-8b2d-4f6c-a1e9-5d0b7f2c4e83", priority = 3)
+    public void addTableEditATableMovedWithAltUpAndDeleteAskedFirstOnAnItemsTables() {
         final @NotNull Page page = onCategories();
         itemRow(page, "Excavation").click();
         panelAction("item", "categories.tables").click();
         assertThat(element("tables.title")).containsText("Excavation");
         element("tables.add").click();
-        element("table.name").fill("Ground floor");
+        element("table.0.name").fill("Ground floor");
         element("table.save").click();
         assertThat(element("table.title")).hasText("Ground floor");
-        panelAction("table", "tables.rename").click();
-        element("table.name").fill("Basement");
+        panelAction("table", "tables.edit").click();
+        element("table.0.name").fill("Basement");
         element("table.save").click();
         assertThat(element("table.title")).hasText("Basement");
         final @NotNull Locator rows = page.locator("tr[id^='tables.row.']");
@@ -130,7 +145,7 @@ public class StructureTest {
         assertThat(rows.first()).containsText("Basement");
         basement.click();
         panelAction("table", "tables.delete").click();
-        assertThat(element("table.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
+        assertThat(element("table.deleteQuestion.0")).hasText(Words.of("ar", "swipe.question"));
         element("table.deleteConfirm").click();
         assertThat(basement).isHidden();
     }
@@ -155,7 +170,7 @@ public class StructureTest {
         newCategory("Finishing");
         element("categories.addItem").click();
         element("item.name").fill("Safety");
-        element("categories.itemType.purchases.input").check();
+        element("categories.side.expenses.input").check();
         element("item.save").click();
         assertThat(element("item.title")).hasText("Safety");
         assertThat(element("item.category")).hasText(Words.of("ar", "categories.standsAlone"));
@@ -170,26 +185,21 @@ public class StructureTest {
         assertThat(element("item.category")).hasText(Words.of("ar", "categories.standsAlone"));
     }
 
-    @Test(description = "A revenue item stands among the revenue and a revenue category takes revenue types alone", testName = "32c0b452-d948-4ec3-96bb-46ed82ac05d6", priority = 6)
-    public void aRevenueItemStandsAmongTheRevenueAndARevenueCategoryTakesRevenueTypesAlone() {
+    @Test(description = "A revenue item stands among the revenue and an item in a category takes its side", testName = "32c0b452-d948-4ec3-96bb-46ed82ac05d6", priority = 6)
+    public void aRevenueItemStandsAmongTheRevenueAndAnItemInACategoryTakesItsSide() {
         final @NotNull Page page = onCategories();
         newRevenueCategory("Sales");
         assertThat(element("category.side")).hasText(Words.of("ar", "categories.sideRevenue"));
         element("category.actions").click();
         page.locator("[id^='categories.addItem.']").click();
-        assertThat(element("categories.itemType.sale")).isVisible();
-        assertThat(element("categories.itemType.purchases")).isHidden();
+        assertThat(element("categories.side.expenses")).hasCount(0);
+        assertThat(element("item.table.0.contract")).hasCount(0);
         element("item.name").fill("Villa sales");
-        element("categories.itemType.sale.input").check();
         element("item.save").click();
         assertThat(element("item.title")).hasText("Villa sales");
+        assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideRevenue"));
         assertThat(page.locator("[id='categories.table.revenue']")).containsText("Villa sales");
         assertThat(page.locator("[id='categories.table.expenses']")).not().containsText("Villa sales");
-        newCategory("Finishing");
-        element("category.actions").click();
-        page.locator("[id^='categories.addItem.']").click();
-        assertThat(element("categories.itemType.purchases")).isVisible();
-        assertThat(element("categories.itemType.sale")).isHidden();
     }
 
     @Test(description = "A main category is deleted, asked first, only while it is empty", testName = "b012d0cc-a010-44c0-a3a8-3c9eae37bedc", priority = 7)
@@ -197,7 +207,7 @@ public class StructureTest {
         final @NotNull Page page = onCategories();
         newCategory("Finishing");
         final @NotNull Locator row = page.locator("tr[id^='categories.tile.']").filter(new Locator.FilterOptions().setHasText("Finishing"));
-        addItem(page, "Paint", "purchases");
+        addItem(page, "Paint");
         row.click();
         assertThat(element("category.title")).hasText("Finishing");
         element("category.actions").click();
@@ -217,25 +227,96 @@ public class StructureTest {
         assertThat(row).hasCount(0);
     }
 
-    @Test(description = "An item is given columns of its own, a copy of its set", testName = "56d98c72-98f1-4f1f-946b-4f9e3dc31be1", priority = 8)
-    public void anItemIsGivenColumnsOfItsOwnACopyOfItsSet() {
-        final @NotNull Page page = onCategories();
-        itemRow(page, "Excavation").click();
-        assertThat(element("item.set.tables.open")).hasText("Purchases");
-        element("item.set.tables.own").click();
-        assertThat(element("item.set.tables.open")).hasText("Excavation");
-        element("item.set.tables.open").click();
+    @Test(description = "A table is given columns of its own, a copy of its set", testName = "56d98c72-98f1-4f1f-946b-4f9e3dc31be1", priority = 8)
+    public void aTableIsGivenColumnsOfItsOwnACopyOfItsSet() {
+        final @NotNull Page page = onTable("Excavation");
+        assertThat(element("table.columns.name")).hasText("Purchases");
+        element("table.columns.own").click();
+        assertThat(element("table.columns.name")).hasText("Excavation");
+        element("table.columns.open").click();
         assertThat(element("columns.title")).containsText("Excavation");
         assertThat(page.locator("tr[id^='columns.row.']")).hasCount(7);
     }
 
-    @Test(description = "An item points at another set of the project's", testName = "ef5be514-b84f-4969-9394-453ce5d104ee", priority = 9)
-    public void anItemPointsAtAnotherSetOfTheProjects() {
+    @Test(description = "A table points at another set of the project's", testName = "ef5be514-b84f-4969-9394-453ce5d104ee", priority = 9)
+    public void aTablePointsAtAnotherSetOfTheProjects() {
+        onTable("Excavation");
+        panelAction("table", "tables.edit").click();
+        element("table.0.set").selectOption(optionOf("table.0.set", "Payments"));
+        element("table.save").click();
+        assertThat(element("table.columns.name")).hasText("Payments");
+    }
+
+    @Test(description = "Add item asks its tables, each with its name and its columns", testName = "9a3f5506-c939-41ba-8b89-0f5c6a7ec34c", priority = 10)
+    public void addItemAsksItsTablesEachWithItsNameAndItsColumns() {
         final @NotNull Page page = onCategories();
-        itemRow(page, "Excavation").click();
-        panelAction("item", "categories.item.sets").click();
-        element("item.set").selectOption(optionOf("item.set", "Payments"));
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        element("item.table.0.name").fill("Materials");
+        element("item.table.0.set").selectOption(optionOf("item.table.0.set", "Purchases"));
+        element("item.table.add").click();
+        assertThat(element("item.table.1.name")).isVisible();
+        element("item.table.1.name").fill("Wages");
+        element("item.table.1.set").selectOption(optionOf("item.table.1.set", "Payments"));
+        element("item.table.add").click();
+        element("item.table.2.remove").click();
+        assertThat(element("item.table.2.name")).hasCount(0);
+        assertThat(element("item.table.0.name")).hasValue("Materials");
         element("item.save").click();
-        assertThat(element("item.set.tables.open")).hasText("Payments");
+        assertThat(element("item.title")).hasText("Plumbing");
+        panelAction("item", "categories.tables").click();
+        final @NotNull Locator rows = page.locator("tr[id^='tables.row.']");
+        assertThat(rows).hasCount(2);
+        assertThat(rows.first()).containsText("Materials");
+        assertThat(rows.first()).containsText("Purchases");
+        assertThat(rows.last()).containsText("Wages");
+        assertThat(rows.last()).containsText("Payments");
+    }
+
+    @Test(description = "A table ticked a contract asks its contractor and its value", testName = "47d470b2-23bd-4927-a05a-287963ae6a5b", priority = 11)
+    public void aTableTickedAContractAsksItsContractorAndItsValue() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Contractor")).post("/projects/" + kept.projectId() + "/suppliers").then().statusCode(201);
+        final @NotNull Page page = onCategories(kept);
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        assertThat(element("item.table.0.contractor")).hasCount(0);
+        element("item.table.0.contract.input").check();
+        assertThat(element("item.table.0.name")).hasCount(0);
+        element("item.table.0.contractor").selectOption(optionOf("item.table.0.contractor", "Contractor"));
+        element("item.table.0.value").fill("5,000");
+        element("item.save").click();
+        assertThat(element("item.title")).hasText("Plumbing");
+        element("web.item.contracts").click();
+        final @NotNull Locator row = page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Contractor"));
+        assertThat(row.locator("[id^='contracts.valueOf.']")).hasText("5,000.00");
+        assertThat(row).containsText("Plumbing");
+    }
+
+    @Test(description = "A contract with no contractor or no value is refused with its words", testName = "302a32d1-cc79-4939-8e0d-0dfcc7aef3f1", priority = 12)
+    public void aContractWithNoContractorOrNoValueIsRefusedWithItsWords() {
+        final @NotNull Page page = onCategories();
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        element("item.table.0.contract.input").check();
+        element("item.table.0.value").fill("0");
+        element("item.save").click();
+        assertThat(element("item.refusal")).isVisible();
+        assertThat(element("item.name")).hasValue("Plumbing");
+        assertThat(itemRow(page, "Plumbing")).hasCount(0);
+    }
+
+    @Test(description = "An item's side changes while nothing is entered in it", testName = "71a73b21-c8db-4da5-a7c1-419a9880f074", priority = 13)
+    public void anItemsSideChangesWhileNothingIsEnteredInIt() {
+        final @NotNull Page page = onCategories();
+        element("categories.addItem").click();
+        element("item.name").fill("Rent");
+        element("item.save").click();
+        assertThat(element("item.title")).hasText("Rent");
+        panelAction("item", "categories.item.side").click();
+        element("categories.side.revenue.input").check();
+        element("item.save").click();
+        assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideRevenue"));
+        assertThat(page.locator("[id='categories.table.revenue']")).containsText("Rent");
     }
 }

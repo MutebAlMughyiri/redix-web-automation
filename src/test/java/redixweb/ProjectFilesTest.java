@@ -38,7 +38,7 @@ public class ProjectFilesTest {
 
     /** A project file of no entries holding part, such as "categories":[…]. */
     private static @NotNull FilePayload projectFile(final @NotNull String part) {
-        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":2,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
+        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":3,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
         return new FilePayload("project.json", "application/json", file.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -131,7 +131,7 @@ public class ProjectFilesTest {
     public void aFileThatBreaksARuleOfTheStructureIsRefusedWithItsWords() {
         onHome(Ledger.withEntries(List.of(), List.of()));
         Web.openItem("loadFile");
-        element("loadFile.file").setInputFiles(projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[{\"name\":\"Villa sales\",\"type\":\"sale\",\"columnSet\":\"Purchases\",\"tables\":[]}]}]"));
+        element("loadFile.file").setInputFiles(projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[{\"name\":\"Villa sales\",\"side\":\"revenue\",\"tables\":[]}]}]"));
         assertThat(element("loadFile.place.0")).containsText("Villa sales");
         assertThat(element("loadFile.reason.0")).hasText(Words.of("ar", "categories.itemOfOtherSide"));
     }

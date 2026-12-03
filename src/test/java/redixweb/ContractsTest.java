@@ -4,6 +4,7 @@
 package redixweb;
 
 import static io.restassured.RestAssured.given;
+import java.util.List;
 import java.util.Map;
 import redix.support.Api;
 import static org.testng.Assert.assertTrue;
@@ -78,13 +79,17 @@ public class ContractsTest {
         assertThat(offered.filter(new Locator.FilterOptions().setHasText("Disabled Co"))).hasCount(0);
     }
 
-    @Test(description = "A contract's item is chosen among the items taking contractor payments only", testName = "873d332b-7205-4889-a02a-9e61811afdd6", priority = 4)
-    public void aContractsItemIsChosenAmongTheItemsTakingContractorPaymentsOnly() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+    @Test(description = "A contract's item is chosen among the items of the expenses only", testName = "873d332b-7205-4889-a02a-9e61811afdd6", priority = 4)
+    public void aContractsItemIsChosenAmongTheItemsOfTheExpensesOnly() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "type", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
+                .then().statusCode(201);
+        final @NotNull Page page = onContracts(kept);
         contractor(page).click();
         panelAction("contract", "contracts.edit").click();
         assertThat(element("contracts.item")).isVisible();
-        assertThat(page.locator("[id^='contracts.item.option.']").filter(new Locator.FilterOptions().setHasText("رأس المال"))).hasCount(0);
+        assertThat(page.locator("[id^='contracts.item.option.']").filter(new Locator.FilterOptions().setHasText("Villa sales"))).hasCount(0);
+        assertThat(page.locator("[id^='contracts.item.option.']:not([id$='.none'])").filter(new Locator.FilterOptions().setHasText("Excavation"))).hasCount(1);
     }
 
     @Test(description = "A contract's value takes two decimals at most and zero is refused with its words", testName = "f9d506a5-d20b-4c9b-bc82-04327fa7f99a", priority = 5)

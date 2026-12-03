@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 
@@ -47,13 +48,13 @@ public final class Ledger {
                            @NotNull String table, @NotNull String account, @NotNull String method) {
     }
 
-    /** A new manager's project, started with partners and approved, given projectfiles/tables.json, whose Excavation takes purchases and contracts, a
-     *  bank account and a payment method, شبكة: a project starts with رأس المال alone (redix-api #193 R12). */
-    private static @NotNull Started started(final @NotNull List<String> partners) {
+    /** A new manager's project, approved and given projectfiles/tables.json, whose Excavation has one table, a bank account and a payment method, شبكة: a
+     *  project starts with no item (redix-api #193 R34). */
+    private static @NotNull Started started() {
         final @NotNull People.Person manager = People.newcomer();
         final @NotNull String token = People.token(manager);
         final @NotNull String projectId = given(Api.as(token)).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().minusDays(30).toString(),
-                        "units", List.of("A1"), "partners", partners, "description", "")).post("/projects").then().statusCode(201).extract().path("id");
+                        "units", List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + projectId + "/approve").then().statusCode(200);
         final @NotNull String path = "/projects/" + projectId;
         given(Api.as(token)).contentType("multipart/form-data").multiPart("file", "tables.json", tables(), "application/json").post(path + "/project-file").then().statusCode(200);
@@ -81,7 +82,7 @@ public final class Ledger {
     /** A new manager's approved project with approved entries of the amounts approved, then entries of the amounts waiting, sent for approval, each a day
      *  after the one before and none before the project's start, thirty days ago. */
     public static @NotNull Kept withEntries(final @NotNull List<Integer> approved, final @NotNull List<Integer> waiting) {
-        final @NotNull Started project = started(List.of());
+        final @NotNull Started project = started();
         final @NotNull List<String> ids = new ArrayList<>();
         final @NotNull List<Integer> amounts = new ArrayList<>(approved);
         amounts.addAll(waiting);
@@ -100,17 +101,27 @@ public final class Ledger {
 
     /** A new manager's approved project with a contract of value to Contractor on its Excavation, and no entries. */
     public static @NotNull Kept withContract(final int value) {
-        final @NotNull Started project = started(List.of());
+        final @NotNull Started project = started();
         final @NotNull String supplier = given(Api.as(project.token())).body(Map.of("name", "Contractor")).post(project.path() + "/suppliers").then().statusCode(201)
                 .extract().path("id");
-        given(Api.as(project.token())).body(Map.of("supplierId", supplier, "itemId", project.item(), "value", value, "isOpenValue", false))
+        given(Api.as(project.token())).body(Map.of("supplierId", supplier, "itemId", project.item(), "setId", setId(project, "Payments"), "value", value, "isOpenValue", false))
                 .post(project.path() + "/contracts").then().statusCode(200);
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 
-    /** A new manager's approved project started with the partner partner, who has put nothing in yet. */
-    public static @NotNull Kept withPartner(final @NotNull String partner) {
-        final @NotNull Started project = started(List.of(partner));
+    /** A new manager's approved project with «رأس المال», a revenue item standing alone that shows its tables' shares, a table of it for each of partners. */
+    public static @NotNull Kept withCapital(final @NotNull String... partners) {
+        final @NotNull Started project = started();
+        final @NotNull String set = setId(project, "أعمدة رأس المال");
+        final @NotNull String item = given(Api.as(project.token())).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
+                        Stream.of(partners).map(partner -> Map.of("name", partner, "setId", set)).toList())).post(project.path() + "/items").then().statusCode(201)
+                .extract().path("id");
+        given(Api.as(project.token())).body(Map.of("isOn", true)).put(project.path() + "/items/" + item + "/table-percentages").then().statusCode(200);
         return new Kept(project.manager(), project.projectId(), List.of());
+    }
+
+    /** The id of the column set of project named name. */
+    private static @NotNull String setId(final @NotNull Started project, final @NotNull String name) {
+        return given(Api.as(project.token())).get(project.path() + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
     }
 }

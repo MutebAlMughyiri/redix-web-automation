@@ -66,7 +66,7 @@ public final class People {
     /** A project the admin made and approved, with one unit (UC-006). */
     private static @NotNull String project() {
         final @NotNull String id = given(Api.asAdmin()).body(Map.of("name", "Project " + UUID.randomUUID().toString().substring(0, 8),
-                "startDate", LocalDate.now().toString(), "units", List.of("A1"), "description", "", "partners", List.of())).post("/projects").then()
+                "startDate", LocalDate.now().toString(), "units", List.of("A1"), "description", "")).post("/projects").then()
                 .statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
         return id;

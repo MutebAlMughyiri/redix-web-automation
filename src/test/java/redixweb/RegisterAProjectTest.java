@@ -53,20 +53,19 @@ public class RegisterAProjectTest {
         return page;
     }
 
-    /** Fills the whole form with a name of its own, two units and a partner; it is the name. */
+    /** Fills the whole form with a name of its own and two units; it is the name. */
     private static @NotNull String filled() {
         final @NotNull String name = "Project " + People.tag();
         element("newProject.name").fill(name);
         added("newProject.unitName", "A1");
         added("newProject.unitName", "A2");
-        added("newProject.partnerName", "Partner A");
         return name;
     }
 
     /** A project a new person registered, waiting for the admin: its id. */
     private static @NotNull String pending() {
         return given(Api.as(People.token(People.newcomer()))).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().toString(), "units",
-                List.of("A1"), "partners", List.of(), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
+                List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
     }
 
     /** Registered projects, signed in as the admin, asking why the project whose id is pending is rejected. */
@@ -91,20 +90,18 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.title")).hasCount(0);
     }
 
-    @Test(description = "Units and partners are added one at a time, by Enter or Add, and removed", testName = "ca44adb9-bce5-4fcf-8836-4aacf0eead9c", priority = 2)
-    public void unitsAndPartnersAreAddedOneAtATimeByEnterOrAddAndRemoved() {
+    @Test(description = "Units are added one at a time, by Enter or Add, and removed", testName = "ca44adb9-bce5-4fcf-8836-4aacf0eead9c", priority = 2)
+    public void unitsAreAddedOneAtATimeByEnterOrAddAndRemoved() {
         onTheForm();
         added("newProject.unitName", "A1");
         element("newProject.unitName").fill("A2");
         element("newProject.addUnit").click();
         assertThat(element("newProject.unit.1")).containsText("A2");
         assertThat(element("newProject.unitName")).isFocused();
-        added("newProject.partnerName", "Partner A");
-        assertThat(element("newProject.partner.0")).containsText("Partner A");
+        assertThat(element("newProject.partnerName")).hasCount(0);
         element("newProject.unit.0").locator("button").click();
         assertThat(element("newProject.unit.0")).containsText("A2");
         assertThat(element("newProject.unit.1")).hasCount(0);
-        assertThat(element("newProject.partner.0")).containsText("Partner A");
     }
 
     @Test(description = "A registration waits for the admin, and its manager follows it in their list", testName = "360d5384-8921-464e-bb39-8d050566892b", priority = 3)
@@ -137,10 +134,10 @@ public class RegisterAProjectTest {
         assertThat(element("web.projects")).containsText(name);
     }
 
-    @Test(description = "A new project's name is required and it, its units and its partners hold the API's longest name", testName = "5bb4c74f-7d30-493d-b638-77b3a07320f3", priority = 5)
-    public void aNewProjectsNameIsRequiredAndItItsUnitsAndItsPartnersHoldTheApisLongestName() {
+    @Test(description = "A new project's name is required and it and its units hold the API's longest name", testName = "5bb4c74f-7d30-493d-b638-77b3a07320f3", priority = 5)
+    public void aNewProjectsNameIsRequiredAndItAndItsUnitsHoldTheApisLongestName() {
         onTheForm();
-        for (final @NotNull String field : List.of("newProject.name", "newProject.unitName", "newProject.partnerName")) {
+        for (final @NotNull String field : List.of("newProject.name", "newProject.unitName")) {
             assertThat(element(field)).hasAttribute("maxlength", Limits.of("nameMaxLength"));
         }
         assertTrue(Web.refuses("newProject.name"), "an empty name");
@@ -163,7 +160,6 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.message")).hasText(Words.of("ar", "projects.unitNameTaken"));
         assertThat(element("newProject.name")).hasValue(name);
         assertThat(element("newProject.unit.1")).containsText("A2");
-        assertThat(element("newProject.partner.0")).containsText("Partner A");
     }
 
     @Test(description = "Rejecting a registered project asks for a reason", testName = "93dd62c2-addd-45c8-a170-51db12b87c46", priority = 8)
