@@ -51,11 +51,10 @@ public final class Ledger {
     /** A new manager's project, approved and given projectfiles/tables.json, whose Excavation has one table, a bank account and a payment method, شبكة: a
      *  project starts with no item (redix-api #193 R34). */
     private static @NotNull Started started() {
-        final @NotNull People.Person manager = People.newcomer();
+        final @NotNull Kept empty = empty();
+        final @NotNull People.Person manager = empty.manager();
         final @NotNull String token = People.token(manager);
-        final @NotNull String projectId = given(Api.as(token)).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().minusDays(30).toString(),
-                        "units", List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + projectId + "/approve").then().statusCode(200);
+        final @NotNull String projectId = empty.projectId();
         final @NotNull String path = "/projects/" + projectId;
         given(Api.as(token)).contentType("multipart/form-data").multiPart("file", "tables.json", tables(), "application/json").post(path + "/project-file").then().statusCode(200);
         given(Api.as(token)).body(Map.of("name", "Bank", "type", "bank")).post(path + "/accounts").then().statusCode(200);
@@ -65,6 +64,15 @@ public final class Ledger {
         return new Started(manager, projectId, token, path, offered.getString(excavation + "id"), offered.getString(excavation + "tables[0].id"),
                 given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"),
                 given(Api.as(token)).get(path + "/payment-methods").then().statusCode(200).extract().path("[0].id"));
+    }
+
+    /** A new manager's approved project, holding nothing yet (redix-api #193 R34, R43). */
+    public static @NotNull Kept empty() {
+        final @NotNull People.Person manager = People.newcomer();
+        final @NotNull String projectId = given(Api.as(People.token(manager))).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().minusDays(30).toString(),
+                        "units", List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
+        given(Api.asAdmin()).post("/projects/" + projectId + "/approve").then().statusCode(200);
+        return new Kept(manager, projectId, List.of());
     }
 
     /** The project file every project of the cases is given. */

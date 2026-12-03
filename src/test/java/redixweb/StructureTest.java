@@ -319,4 +319,15 @@ public class StructureTest {
         assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideRevenue"));
         assertThat(page.locator("[id='categories.table.revenue']")).containsText("Rent");
     }
+
+    @Test(description = "A table is refused while the project has no column set", testName = "947ac260-6d7b-471a-8a80-26d3b2166e8e", priority = 14)
+    public void aTableIsRefusedWhileTheProjectHasNoColumnSet() {
+        final @NotNull Page page = onCategories(Ledger.empty());
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        assertThat(element("item.table.0.set").locator("option")).hasCount(0);
+        element("item.save").click();
+        assertThat(element("item.refusal")).hasText(Words.of("ar", "categories.setNeeded"));
+        assertThat(itemRow(page, "Plumbing")).hasCount(0);
+    }
 }
