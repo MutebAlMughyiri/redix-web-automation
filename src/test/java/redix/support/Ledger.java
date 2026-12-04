@@ -112,7 +112,7 @@ public final class Ledger {
         final @NotNull Started project = started();
         final @NotNull String supplier = given(Api.as(project.token())).body(Map.of("name", "Contractor")).post(project.path() + "/suppliers").then().statusCode(201)
                 .extract().path("id");
-        given(Api.as(project.token())).body(Map.of("supplierId", supplier, "itemId", project.item(), "setId", setId(project, "Payments"), "value", value, "isOpenValue", false))
+        given(Api.as(project.token())).body(Map.of("supplierId", supplier, "itemId", project.item(), "setId", setId(project.token(), project.projectId(), "Payments"), "value", value, "isOpenValue", false))
                 .post(project.path() + "/contracts").then().statusCode(200);
         return new Kept(project.manager(), project.projectId(), List.of());
     }
@@ -120,7 +120,7 @@ public final class Ledger {
     /** A new manager's approved project with «رأس المال», a revenue item standing alone that shows its tables' shares, a table of it for each of partners. */
     public static @NotNull Kept withCapital(final @NotNull String... partners) {
         final @NotNull Started project = started();
-        final @NotNull String set = setId(project, "أعمدة رأس المال");
+        final @NotNull String set = setId(project.token(), project.projectId(), "أعمدة رأس المال");
         final @NotNull String item = given(Api.as(project.token())).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
                         Stream.of(partners).map(partner -> Map.of("name", partner, "setId", set)).toList())).post(project.path() + "/items").then().statusCode(201)
                 .extract().path("id");
@@ -128,8 +128,39 @@ public final class Ledger {
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 
-    /** The id of the column set of project named name. */
-    private static @NotNull String setId(final @NotNull Started project, final @NotNull String name) {
-        return given(Api.as(project.token())).get(project.path() + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
+    /** The id of the column set of kept's project named name. */
+    public static @NotNull String setId(final @NotNull Kept kept, final @NotNull String name) {
+        return setId(People.token(kept.manager()), kept.projectId(), name);
+    }
+
+    /** The id of the column set named name of the project whose id is projectId, read with token. */
+    private static @NotNull String setId(final @NotNull String token, final @NotNull String projectId, final @NotNull String name) {
+        return given(Api.as(token)).get("/projects/" + projectId + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
+    }
+
+    /** Adds to kept's project an expense item named name, standing alone, with one table whose columns are the set named set. */
+    public static void addTable(final @NotNull Kept kept, final @NotNull String name, final @NotNull String set) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", "expenses", "tables", List.of(Map.of("name", "", "setId", setId(kept, set)))))
+                .post("/projects/" + kept.projectId() + "/items").then().statusCode(201);
+    }
+
+    /** Adds to kept's project a supplier named name. */
+    public static void addSupplier(final @NotNull Kept kept, final @NotNull String name) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name)).post("/projects/" + kept.projectId() + "/suppliers").then().statusCode(201);
+    }
+
+    /** Removes the approved entry whose id is entryId from kept's project, its manager given the permission nobody starts with. */
+    public static void removeApproved(final @NotNull Kept kept, final @NotNull String entryId) {
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String manager = given(Api.as(token)).get(path + "/users").then().statusCode(200).extract()
+                .path("find { it.displayName == '" + kept.manager().displayName() + "' }.id");
+        given(Api.as(token)).post(path + "/users/" + manager + "/permissions/removeApprovedEntries").then().statusCode(200);
+        given(Api.as(token)).delete(path + "/entries/" + entryId).then().statusCode(200);
+    }
+
+    /** Finishes kept's project: nothing in it changes any more (AC-04.1). */
+    public static void close(final @NotNull Kept kept) {
+        given(Api.as(People.token(kept.manager()))).post("/projects/" + kept.projectId() + "/close").then().statusCode(200);
     }
 }
