@@ -235,7 +235,7 @@ public class StructureTest {
         assertThat(element("table.columns.name")).hasText("Excavation");
         element("table.columns.open").click();
         assertThat(element("columns.title")).containsText("Excavation");
-        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(7);
+        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(8);
     }
 
     @Test(description = "A table points at another set of the project's", testName = "ef5be514-b84f-4969-9394-453ce5d104ee", priority = 9)
@@ -325,9 +325,43 @@ public class StructureTest {
         final @NotNull Page page = onCategories(Ledger.empty());
         element("categories.addItem").click();
         element("item.name").fill("Plumbing");
-        assertThat(element("item.table.0.set").locator("option")).hasCount(0);
+        assertThat(element("item.table.0.set")).hasCount(0);
         element("item.save").click();
         assertThat(element("item.refusal")).hasText(Words.of("ar", "categories.setNeeded"));
         assertThat(itemRow(page, "Plumbing")).hasCount(0);
+    }
+
+    @Test(description = "A tables columns are added where they are asked, and what was typed stays", testName = "f2d0362d-c226-5704-8a37-9f06b0e88b0f", priority = 15)
+    public void aTablesColumnsAreAddedWhereTheyAreAskedAndWhatWasTypedStays() {
+        final @NotNull Page page = onCategories(Ledger.empty());
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        assertThat(element("item.table.0.set.new")).containsText(Words.of("ar", "columns.addHere"));
+        element("item.table.0.set.new").click();
+        assertThat(element("item.table.0.set.newName")).hasValue("Plumbing");
+        element("item.table.0.set.newName").fill("Plumbing columns");
+        element("item.table.0.set.newSave").click();
+        assertThat(element("columns.title")).containsText("Plumbing columns");
+        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(4);
+        assertThat(element("item.name")).hasValue("Plumbing");
+        assertThat(element("item.table.0.set").locator("option[selected]")).hasText("Plumbing columns");
+        element("item.save").click();
+        assertThat(itemRow(page, "Plumbing")).isVisible();
+    }
+
+    @Test(description = "A new sets name is taken once where a tables columns are asked", testName = "555cd766-7d5a-5165-ae74-4b7d6aa79414", priority = 16)
+    public void aNewSetsNameIsTakenOnceWhereATablesColumnsAreAsked() {
+        onCategories();
+        element("categories.addItem").click();
+        element("item.name").fill("Plumbing");
+        assertThat(element("item.table.0.set.new")).containsText(Words.of("ar", "columns.newSet"));
+        element("item.table.0.set.new").click();
+        assertThat(element("item.table.0.set.newName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        element("item.table.0.set.newName").fill("Purchases");
+        element("item.table.0.set.newSave").click();
+        assertThat(element("item.table.0.set.refusal")).hasText(Words.of("ar", "columnSets.setNameTaken"));
+        element("item.table.0.set.newCancel").click();
+        assertThat(element("item.table.0.set.newName")).hasCount(0);
+        assertThat(element("item.name")).hasValue("Plumbing");
     }
 }

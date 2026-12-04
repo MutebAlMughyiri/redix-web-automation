@@ -21,7 +21,7 @@ import static redix.support.Web.panelAction;
 
 /** The web's «رأس المال», an ordinary revenue item with a table for each partner (redix-api #193 R33), on a new manager's project made through the API. */
 public class CapitalTest {
-    private static final @NotNull String CAPITAL = "رأس المال", PUT_IN = "إضافة مبلغ", TAKE_OUT = "سحب مبلغ";
+    private static final @NotNull String CAPITAL = "رأس المال", PUT_IN = "plus", TAKE_OUT = "minus";
 
     /** The home of kept's project, signed in as its manager. */
     private static @NotNull Page onHome(final @NotNull Ledger.Kept kept) {
@@ -42,14 +42,14 @@ public class CapitalTest {
         return page.locator("tr[id^='tables.row.']");
     }
 
-    /** Sends amount, put in or taken out as choice says, in the table named table, for approval from Add entry, and approves it. */
-    private static void moved(final @NotNull Page page, final @NotNull String table, final @NotNull String choice, final @NotNull String amount) {
+    /** Sends amount, put in or taken out as movement says, in the table named table, for approval from Add entry, and approves it. */
+    private static void moved(final @NotNull String table, final @NotNull String movement, final @NotNull String amount) {
         element("web.item.entries").click();
         element("entries.new").click();
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.table").selectOption(new SelectOption().setLabel(table + " (" + CAPITAL + ")"));
         Web.idle();
-        page.locator("select[id^='addEntry.column.']").selectOption(new SelectOption().setLabel(choice));
+        element("addEntry.movement." + movement + ".input").check();
         Web.idle();
         element("addEntry.amount").fill(amount);
         element("addEntry.send").click();
@@ -61,8 +61,8 @@ public class CapitalTest {
     @Test(description = "Money put in and taken out are entered from Add entry, and each is named by its table", testName = "4d8151a3-e15b-4e97-864e-3c05ebfa7633", priority = 1)
     public void moneyPutInAndTakenOutAreEnteredFromAddEntryAndEachIsNamedByItsTable() {
         final @NotNull Page page = onHome(Ledger.withCapital("Partner A", "Partner B"));
-        moved(page, "Partner A", PUT_IN, "900");
-        moved(page, "Partner A", TAKE_OUT, "300");
+        moved("Partner A", PUT_IN, "900");
+        moved("Partner A", TAKE_OUT, "300");
         element("web.item.entries").click();
         assertThat(page.locator("tr[id^='entries.row.']").filter(new Locator.FilterOptions().setHasText("Partner A (" + CAPITAL + ")"))).hasCount(2);
         Web.openItem("revenue");
@@ -86,8 +86,8 @@ public class CapitalTest {
     @Test(description = "The report of the item shows the share of each of its tables", testName = "34a54463-dbdf-45d5-ba28-b5c9df491c0d", priority = 3)
     public void theReportOfTheItemShowsTheShareOfEachOfItsTables() {
         final @NotNull Page page = onHome(Ledger.withCapital("Partner A", "Partner B"));
-        moved(page, "Partner A", PUT_IN, "600");
-        moved(page, "Partner B", PUT_IN, "300");
+        moved("Partner A", PUT_IN, "600");
+        moved("Partner B", PUT_IN, "300");
         Web.openItem("revenue");
         page.locator("tr[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL)).first().click();
         assertThat(element("itemReport.title")).hasText(CAPITAL);

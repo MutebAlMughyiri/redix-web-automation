@@ -1,31 +1,16 @@
 {
   "format": "redix.project",
-  "version": 3,
+  "version": 4,
   "project": "Project",
   "lists": [
-    {
-      "name": "نوع الحركة",
-      "choices": [
-        {
-          "name": "إضافة مبلغ",
-          "sign": "plus"
-        },
-        {
-          "name": "سحب مبلغ",
-          "sign": "minus"
-        }
-      ]
-    },
     {
       "name": "Kind",
       "choices": [
         {
-          "name": "Buy",
-          "sign": "plus"
+          "name": "Buy"
         },
         {
-          "name": "Return",
-          "sign": "minus"
+          "name": "Return"
         }
       ]
     }
@@ -36,9 +21,8 @@
       "columns": [
         {
           "name": "نوع الحركة",
-          "holds": "list",
-          "list": "نوع الحركة",
-          "isRequired": false,
+          "holds": "movement",
+          "isRequired": true,
           "showInReports": true
         },
         {
@@ -95,6 +79,12 @@
           "showInReports": true
         },
         {
+          "name": "نوع الحركة",
+          "holds": "movement",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
           "name": "Account",
           "holds": "account",
           "isRequired": true,
@@ -132,6 +122,12 @@
         {
           "name": "Date",
           "holds": "entryDate",
+          "isRequired": true,
+          "showInReports": true
+        },
+        {
+          "name": "نوع الحركة",
+          "holds": "movement",
           "isRequired": true,
           "showInReports": true
         },

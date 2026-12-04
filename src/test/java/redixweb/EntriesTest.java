@@ -122,6 +122,13 @@ public class EntriesTest {
         Web.idle();
     }
 
+    /** Types amount on Add entry, as money added (plus) or taken out (minus). */
+    private static void typeAmount(final @NotNull String movement, final @NotNull String amount) {
+        element("addEntry.movement." + movement + ".input").check();
+        Web.idle();
+        element("addEntry.amount").fill(amount);
+    }
+
     /** The id of the one named name in the list kept's manager reads at list, a path under the project: its accounts or its payment methods. */
     private static @NotNull String idOf(final @NotNull Ledger.Kept kept, final @NotNull String list, final @NotNull String name) {
         return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + list).then().statusCode(200).extract()
@@ -161,7 +168,7 @@ public class EntriesTest {
     public void addEntrySendsAPurchaseForApprovalAndTheNewEntryShowsInThePanel() {
         addingToExcavation(Ledger.withEntries(List.of(), List.of()));
         element("addEntry.description").fill("Web payment");
-        element("addEntry.amount").fill("1,500");
+        typeAmount("plus", "1,500");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.pendingApproval"));
@@ -174,7 +181,7 @@ public class EntriesTest {
     public void addEntryStopsAnAmountThatIsNoNumberAndSaysWhyZeroCannotBeSaved() {
         addingToExcavation(Ledger.withEntries(List.of(), List.of()));
         element("addEntry.description").fill("Web payment");
-        element("addEntry.amount").fill("abc");
+        typeAmount("plus", "abc");
         element("addEntry.send").click();
         assertFalse((Boolean) element("addEntry.amount").evaluate("field => field.validity.valid"), "the browser holds the amount to a number");
         assertThat(element("addEntry.message")).hasCount(0);
@@ -240,7 +247,7 @@ public class EntriesTest {
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
         Web.idle();
         element("addEntry.description").fill("Web invoice");
-        element("addEntry.amount").fill("900");
+        typeAmount("plus", "900");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
         assertThat(element("entry.file.0")).hasText("invoice.pdf");
@@ -399,10 +406,12 @@ public class EntriesTest {
     @Test(description = "A deduction with no description is refused with its words", testName = "b0217b2a-a140-4a47-a757-f899da4d17f1", priority = 22)
     public void aDeductionWithNoDescriptionIsRefusedWithItsWords() {
         addingToExcavation(Ledger.withEntries(List.of(), List.of()));
-        element("addEntry.amount").fill("-100");
+        typeAmount("minus", "-100");
+        assertTrue(Web.refuses("addEntry.amount"), "an amount below zero");
+        element("addEntry.amount").fill("100");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.deductionNeedsDescription"));
-        assertThat(element("addEntry.amount")).hasValue("-100");
+        assertThat(element("addEntry.amount")).hasValue("100");
     }
 
     @Test(description = "An entry's date lies between the project's start and today", testName = "3933b479-7d4a-4dbf-a6d6-23004eee9f4a", priority = 23)
@@ -461,7 +470,7 @@ public class EntriesTest {
         withColumn(kept, "Driver", "text", true);
         addingToExcavation(kept);
         element("addEntry.description").fill("Web draft");
-        element("addEntry.amount").fill("100");
+        typeAmount("plus", "100");
         element("addEntry.draft").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.saved"));
         panelAction("entry", "entry.send").click();
@@ -496,7 +505,7 @@ public class EntriesTest {
         assertThat(element("addEntry.file")).hasAttribute("accept", "image/jpeg,image/png,application/pdf");
         element("addEntry.file").setInputFiles(new FilePayload("notes.txt", "text/plain", "site notes".getBytes(StandardCharsets.UTF_8)));
         element("addEntry.description").fill("Web invoice");
-        element("addEntry.amount").fill("900");
+        typeAmount("plus", "900");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "attachments.invalidFileType"));
     }
@@ -508,8 +517,25 @@ public class EntriesTest {
         addingToExcavation(Ledger.withEntries(List.of(), List.of()));
         element("addEntry.file").setInputFiles(new FilePayload("site.png", "image/png", picture));
         element("addEntry.description").fill("Web invoice");
-        element("addEntry.amount").fill("900");
+        typeAmount("plus", "900");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "attachments.imageTooLarge"));
+    }
+
+    @Test(description = "An entry says whether its amount is added or taken out, and none is chosen to begin with", testName = "364166ec-f911-5f02-b257-3c1d5baae260", priority = 99)
+    public void anEntrySaysWhetherItsAmountIsAddedOrTakenOutAndNoneIsChosenToBeginWith() {
+        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        assertThat(element("addEntry.movement.plus.input")).not().isChecked();
+        assertThat(element("addEntry.movement.minus.input")).not().isChecked();
+        element("addEntry.description").fill("Web payment");
+        element("addEntry.amount").fill("100");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.movementNeeded"));
+        assertThat(element("addEntry.amount")).hasValue("100");
+        element("addEntry.movement.minus.input").check();
+        Web.idle();
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("(100.00)");
     }
 }

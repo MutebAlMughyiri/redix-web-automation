@@ -97,7 +97,7 @@ public final class Ledger {
         for (int k = 0; k < amounts.size(); k++) {
             final @NotNull String id = UUID.randomUUID().toString();
             given(Api.as(project.token())).body(Map.of("id", id, "itemId", project.item(), "tableId", project.table(), "date", LocalDate.now().minusDays(Math.min(30, amounts.size() - k)).toString(),
-                    "amount", amounts.get(k), "accountId", project.account(), "paymentMethodId", project.method(), "description", "Payment " + (k + 1), "columnValues", Map.of(),
+                    "amount", amounts.get(k), "movement", "plus", "accountId", project.account(), "paymentMethodId", project.method(), "description", "Payment " + (k + 1),
                     "submit", true)).post(project.path() + "/entries").then().statusCode(201);
             ids.add(id);
         }

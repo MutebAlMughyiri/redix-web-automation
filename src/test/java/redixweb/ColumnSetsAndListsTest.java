@@ -24,6 +24,9 @@ import static redix.support.Web.panelAction;
 
 /** The web's Column sets and Lists (redix-api #193, UC-041), on a new manager's project whose items point at the sets Purchases and Payments. */
 public class ColumnSetsAndListsTest {
+    /** The movement type of every set of projectfiles/tables.json. */
+    private static final @NotNull String MOVEMENT = "نوع الحركة";
+
     /** The page the side menu's item opens, whose title is title, for kept's manager. */
     private static @NotNull Page on(final @NotNull Ledger.Kept kept, final @NotNull String item, final @NotNull String title) {
         final @NotNull Page page = Web.page();
@@ -67,92 +70,100 @@ public class ColumnSetsAndListsTest {
         assertThat(element("choices.title")).containsText(list);
     }
 
-    /** Adds the column named name holding holds; its panel shows it. */
-    private static void newColumn(final @NotNull String name, final @NotNull String holds) {
-        element("columns.add").click();
-        element("column.name").fill(name);
-        element("columns.holds").selectOption(holds);
-        element("column.save").click();
-        assertThat(element("column.title")).hasText(name);
+    /** Adds a column named name of the value holds, its name alone asked; its row shows it. */
+    private static void newColumn(final @NotNull Page page, final @NotNull String name, final @NotNull String holds) {
+        element("columns.add." + holds).click();
+        element("columns.newName").fill(name);
+        element("columns.addSave").click();
+        assertThat(row(page, "columns", name)).isVisible();
     }
 
-    /** Adds the choice named name giving its entry's amount sign; its panel shows it. */
-    private static void newChoice(final @NotNull String name, final @NotNull String sign) {
-        element("choices.add").click();
-        element("choice.name").fill(name);
-        element("choices.sign." + sign + ".input").check();
-        element("choice.save").click();
-        assertThat(element("choice.title")).hasText(name);
+    /** The button that adds a column of the project's list named list. */
+    private static @NotNull Locator listButton(final @NotNull Page page, final @NotNull String list) {
+        return page.locator("button[id^='columns.add.']").filter(new Locator.FilterOptions().setHasText(list));
     }
 
-    @Test(description = "A column is added to a set, edited, and deleted, asked first", testName = "b510a86c-7785-4fb5-8dc2-142493b7383c", priority = 1)
-    public void aColumnIsAddedToASetEditedAndDeletedAskedFirst() {
+    /** The part of the column named name whose id starts with columns and part: its ✕, or one of its switches. */
+    private static @NotNull Locator partOf(final @NotNull Page page, final @NotNull String name, final @NotNull String part) {
+        return row(page, "columns", name).locator("[id^='columns." + part + ".']");
+    }
+
+    /** Deletes the column named name, asked first. */
+    private static void deleted(final @NotNull Page page, final @NotNull String name) {
+        partOf(page, name, "delete").click();
+        assertThat(element("column.deleteQuestion.0")).containsText(name);
+        element("column.deleteConfirm").click();
+        assertThat(row(page, "columns", name)).hasCount(0);
+    }
+
+    /** Adds the list named name with choices, typed in New list; its panel shows it. */
+    private static void newList(final @NotNull String name, final @NotNull List<String> choices) {
+        element("lists.add").click();
+        newListTyped(name, choices);
+    }
+
+    /** Types name and choices in the New list that is open, and saves it; its panel shows it. */
+    private static void newListTyped(final @NotNull String name, final @NotNull List<String> choices) {
+        element("lists.form.name").fill(name);
+        for (int at = 0; at < choices.size(); at++) {
+            element("lists.form.choice." + at).fill(choices.get(at));
+        }
+        element("lists.save").click();
+        assertThat(element("lists.panel.title")).hasText(name);
+    }
+
+    @Test(description = "A column is added to a set, renamed, and deleted, asked first", testName = "b510a86c-7785-4fb5-8dc2-142493b7383c", priority = 1)
+    public void aColumnIsAddedToASetRenamedAndDeletedAskedFirst() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        newColumn("Notes", "text");
-        assertThat(element("column.holds")).containsText(Words.of("ar", "columns.typeText"));
-        panelAction("column", "columns.edit").click();
-        element("column.name").fill("Remarks");
-        element("column.save").click();
-        assertThat(element("column.title")).hasText("Remarks");
-        assertThat(row(page, "columns", "Remarks")).isVisible();
-        panelAction("column", "columns.delete").click();
+        assertThat(element("columns.usedBy")).hasText(Words.of("ar", "columns.usedBy").replace("{0}", "1"));
+        newColumn(page, "Notes", "text");
+        assertThat(partOf(page, "Notes", "details")).hasText(Words.of("ar", "columns.typeText"));
+        partOf(page, "Notes", "name").click();
+        element("columns.name").fill("Remarks");
+        element("columns.nameSave").click();
+        assertThat(row(page, "columns", "Notes")).hasCount(0);
+        partOf(page, "Remarks", "delete").click();
         assertThat(element("column.deleteQuestion.0")).hasText(Words.of("ar", "columns.removeValues").replace("{0}", "Remarks").replace("{1}", "1").replace("{2}", "0"));
         element("column.deleteConfirm").click();
         assertThat(row(page, "columns", "Remarks")).hasCount(0);
     }
 
-    @Test(description = "Every column but the entry's date and amount may be deleted", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2)
-    public void everyColumnButTheEntrysDateAndAmountMayBeDeleted() {
+    @Test(description = "Every column but the four fixed ones may be deleted", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2)
+    public void everyColumnButTheFourFixedOnesMayBeDeleted() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        for (final @NotNull String fixed : List.of("Date", "Amount")) {
-            row(page, "columns", fixed).click();
-            assertThat(element("column.title")).hasText(fixed);
-            assertThat(element("column.fixed")).hasText(Words.of("ar", "columns.fixedColumn"));
-            assertThat(element("columns.delete")).hasCount(0);
+        for (final @NotNull String fixed : List.of("Date", MOVEMENT, "Account", "Amount")) {
+            assertThat(partOf(page, fixed, "chip")).hasText(Words.of("ar", "columns.fixed"));
+            for (final @NotNull String part : List.of("delete", "required", "reports")) {
+                assertThat(partOf(page, fixed, part)).hasCount(0);
+            }
         }
         for (final @NotNull String removed : List.of("Description", "Supplier", "Method", "Invoice")) {
-            row(page, "columns", removed).click();
-            assertThat(element("column.title")).hasText(removed);
-            panelAction("column", "columns.delete").click();
-            assertThat(element("column.deleteQuestion.0")).containsText(removed);
-            element("column.deleteConfirm").click();
-            assertThat(row(page, "columns", removed)).hasCount(0);
+            deleted(page, removed);
         }
-        row(page, "columns", "Account").click();
-        assertThat(element("column.title")).hasText("Account");
-        panelAction("column", "columns.delete").click();
-        assertThat(element("column.deleteQuestion.1")).hasText(Words.of("ar", "columns.removeAccount"));
-        element("column.deleteConfirm").click();
-        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(2);
+        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(4);
     }
 
     @Test(description = "What a set holds already is gray, and offered again once its column is deleted", testName = "eb4ac2c1-8f84-4a2e-bcba-0901d4849fd9", priority = 3)
     public void whatASetHoldsAlreadyIsGrayAndOfferedAgainOnceItsColumnIsDeleted() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        element("columns.add").click();
-        assertThat(element("columns.holdsTaken")).hasText(Words.of("ar", "columns.holdsTaken"));
-        assertThat(element("columns.holdsOption.supplier")).isDisabled();
-        assertThat(element("columns.holdsOption.text")).isEnabled();
-        row(page, "columns", "Supplier").click();
-        panelAction("column", "columns.delete").click();
-        element("column.deleteConfirm").click();
-        assertThat(row(page, "columns", "Supplier")).hasCount(0);
-        newColumn("Seller", "supplier");
-        assertThat(element("column.holds")).containsText(Words.of("ar", "columns.typeSupplier"));
+        assertThat(element("columns.add.supplier")).isDisabled();
+        assertThat(element("columns.add.supplier")).hasAttribute("title", Words.of("ar", "columns.holdsTaken"));
+        assertThat(element("columns.add.text")).isEnabled();
+        deleted(page, "Supplier");
+        element("columns.add.supplier").click();
+        assertThat(row(page, "columns", Words.of("ar", "columns.nameSupplier"))).isVisible();
+        assertThat(element("columns.add.supplier")).isDisabled();
     }
 
     @Test(description = "A column that is not asked is not on Add entry", testName = "ae1e5b85-5a23-47e2-95ea-cf69fc1e5ed4", priority = 4)
     public void aColumnThatIsNotAskedIsNotOnAddEntry() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        row(page, "columns", "Supplier").click();
-        panelAction("column", "columns.delete").click();
-        element("column.deleteConfirm").click();
-        assertThat(row(page, "columns", "Supplier")).hasCount(0);
-        newColumn("Truck", "text");
+        deleted(page, "Supplier");
+        newColumn(page, "Truck", "text");
         element("web.item.entries").click();
         element("entries.new").click();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
@@ -178,14 +189,14 @@ public class ColumnSetsAndListsTest {
     public void aColumnNameIsRequiredItsLongestTheApisAndTakenOnceInASet() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        element("columns.add").click();
-        assertThat(element("column.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
-        assertTrue(Web.refuses("column.name"), "an empty name");
-        element("column.name").fill("Invoice");
-        assertFalse(Web.refuses("column.name"), "a name");
-        element("columns.holds").selectOption("text");
-        element("column.save").click();
-        assertThat(element("column.refusal")).hasText(Words.of("ar", "columns.columnNameTaken"));
+        element("columns.add.text").click();
+        assertThat(element("columns.newName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("columns.newName"), "an empty name");
+        element("columns.newName").fill("Invoice");
+        assertFalse(Web.refuses("columns.newName"), "a name");
+        element("columns.addSave").click();
+        assertThat(element("columns.refusal")).hasText(Words.of("ar", "columns.columnNameTaken"));
+        assertThat(element("columns.newName")).hasValue("Invoice");
     }
 
     @Test(description = "A set is added, renamed, opened and deleted while no item uses it", testName = "a869a929-105e-4f89-8fcd-12fda65cbc31", priority = 7)
@@ -203,7 +214,8 @@ public class ColumnSetsAndListsTest {
         assertThat(element("columnSets.panel.title")).hasText("Site visits");
         assertThat(row(page, "columnSets", "Site visits")).isVisible();
         onColumns(page, "Site visits");
-        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(2);
+        assertThat(page.locator("tr[id^='columns.row.'] [id^='columns.chip.']")).hasCount(4);
+        assertThat(page.locator("tr[id^='columns.row.']")).hasCount(4);
         Web.openItem("columnSets");
         row(page, "columnSets", "Site visits").click();
         assertThat(element("columnSets.panel.title")).hasText("Site visits");
@@ -227,35 +239,32 @@ public class ColumnSetsAndListsTest {
         assertThat(element("columnSets.form.refusal")).hasText(Words.of("ar", "columnSets.setNameTaken"));
     }
 
-    @Test(description = "A list is added with its choices, each giving the amount its sign", testName = "03c4b934-bbc4-4759-9d72-d81a2663c74a", priority = 9)
-    public void aListIsAddedWithItsChoicesEachGivingTheAmountItsSign() {
+    @Test(description = "A list is added with its choices, as many as it needs, and a choice is renamed", testName = "03c4b934-bbc4-4759-9d72-d81a2663c74a", priority = 9)
+    public void aListIsAddedWithItsChoicesAsManyAsItNeedsAndAChoiceIsRenamed() {
         final @NotNull Page page = onLists();
         element("lists.add").click();
         assertTrue(Web.refuses("lists.form.name"), "an empty name");
-        element("lists.form.name").fill("Movement");
-        element("lists.save").click();
-        assertThat(element("lists.panel.title")).hasText("Movement");
-        onChoices(page, "Movement");
-        newChoice("Put in", "plus");
-        assertThat(element("choice.line")).hasText(Words.of("ar", "lists.plus"));
-        newChoice("Taken out", "minus");
-        assertThat(element("choice.line")).hasText(Words.of("ar", "lists.minus"));
+        element("lists.form.another").click();
+        assertThat(element("lists.form.choice.2")).isVisible();
+        newListTyped("Floor", List.of("Ground", "First", "Roof"));
+        onChoices(page, "Floor");
+        assertThat(page.locator("tr[id^='choices.row.']")).hasCount(3);
+        row(page, "choices", "Roof").click();
+        assertThat(element("choice.line")).hasText("");
         panelAction("choice", "choices.edit").click();
-        element("choice.name").fill("Drawn");
+        element("choice.name").fill("Top");
         element("choice.save").click();
-        assertThat(element("choice.title")).hasText("Drawn");
-        assertThat(row(page, "choices", "Drawn")).isVisible();
+        assertThat(element("choice.title")).hasText("Top");
+        assertThat(row(page, "choices", "Top")).isVisible();
     }
 
     @Test(description = "A column takes its choices from a list, and a stopped choice is not offered", testName = "f3a30f19-9208-4b55-b458-7dee5ef8134c", priority = 10)
     public void aColumnTakesItsChoicesFromAListAndAStoppedChoiceIsNotOffered() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        element("columns.add").click();
-        element("column.name").fill("Kind");
-        element("columns.holds").selectOption(new SelectOption().setLabel("Kind"));
-        element("column.save").click();
-        assertThat(element("column.choices")).containsText("Return");
+        listButton(page, "Kind").click();
+        assertThat(row(page, "columns", "Kind")).isVisible();
+        assertThat(listButton(page, "Kind")).isDisabled();
         Web.openItem("lists");
         onChoices(page, "Kind");
         row(page, "choices", "Return").click();
@@ -278,16 +287,10 @@ public class ColumnSetsAndListsTest {
     public void aListAColumnUsesIsNotDeletedAndOneNothingUsesIs() {
         final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        element("columns.add").click();
-        element("column.name").fill("Kind");
-        element("columns.holds").selectOption(new SelectOption().setLabel("Kind"));
-        element("column.save").click();
-        assertThat(element("column.title")).hasText("Kind");
+        listButton(page, "Kind").click();
+        assertThat(row(page, "columns", "Kind")).isVisible();
         Web.openItem("lists");
-        element("lists.add").click();
-        element("lists.form.name").fill("Unused");
-        element("lists.save").click();
-        assertThat(element("lists.panel.title")).hasText("Unused");
+        newList("Unused", List.of());
         panelAction("lists.panel", "lists.delete").click();
         element("lists.deleteConfirm").click();
         assertThat(row(page, "lists", "Unused")).hasCount(0);
@@ -298,28 +301,27 @@ public class ColumnSetsAndListsTest {
         assertThat(element("lists.panel.refusal")).hasText(Words.of("ar", "lists.listInUse"));
     }
 
-    @Test(description = "A set takes one list whose choices give the amount a sign", testName = "86eb71b1-fa9e-4aa0-a851-668b56b9f818", priority = 12)
-    public void aSetTakesOneListWhoseChoicesGiveTheAmountASign() {
-        final @NotNull Page page = onLists();
-        element("lists.add").click();
-        element("lists.form.name").fill("Movement");
-        element("lists.save").click();
-        assertThat(element("lists.panel.title")).hasText("Movement");
-        onChoices(page, "Movement");
-        newChoice("Put in", "plus");
-        newChoice("Taken out", "minus");
-        Web.openItem("columnSets");
+    @Test(description = "A list is made with its choices where its column is added, or nothing is", testName = "86eb71b1-fa9e-4aa0-a851-668b56b9f818", priority = 12)
+    public void aListIsMadeWithItsChoicesWhereItsColumnIsAddedOrNothingIs() {
+        final @NotNull Page page = onSets();
         onColumns(page, "Purchases");
-        element("columns.add").click();
-        element("column.name").fill("Kind");
-        element("columns.holds").selectOption(new SelectOption().setLabel("Kind"));
-        element("column.save").click();
-        assertThat(element("column.title")).hasText("Kind");
-        element("columns.add").click();
-        element("column.name").fill("Movement");
-        element("columns.holds").selectOption(new SelectOption().setLabel("Movement"));
-        element("column.save").click();
-        assertThat(element("column.refusal")).hasText(Words.of("ar", "columns.signedListExists"));
+        element("columns.add.list").click();
+        assertThat(element("columns.list.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        assertTrue(Web.refuses("columns.list.name"), "an empty name");
+        element("columns.list.name").fill("Floor");
+        element("columns.list.choice.0").fill("Ground");
+        element("columns.list.choice.1").fill("Ground");
+        element("columns.listSave").click();
+        assertThat(element("columns.refusal")).hasText(Words.of("ar", "lists.choiceNameTaken"));
+        assertThat(element("columns.list.choice.1")).hasValue("Ground");
+        assertThat(listButton(page, "Floor")).hasCount(0);
+        element("columns.list.choice.1").fill("First");
+        element("columns.listSave").click();
+        assertThat(row(page, "columns", "Floor")).isVisible();
+        assertThat(listButton(page, "Floor")).isDisabled();
+        Web.openItem("lists");
+        onChoices(page, "Floor");
+        assertThat(page.locator("tr[id^='choices.row.']")).hasCount(2);
     }
 
     @Test(description = "A choice name is required, its longest the APIs, and taken once in a list", testName = "300af65b-3dae-481d-9e15-0282e78f1521", priority = 13)
@@ -343,5 +345,32 @@ public class ColumnSetsAndListsTest {
         assertThat(element("home.title")).isVisible();
         assertThat(element("web.item.columnSets")).hasCount(0);
         assertThat(element("web.item.lists")).hasCount(0);
+    }
+
+    @Test(description = "Required and In reports change with one tap, and the printed table follows", testName = "deffc09e-abf4-5b2f-b715-3c004e2ab96f", priority = 15)
+    public void requiredAndInReportsChangeWithOneTapAndThePrintedTableFollows() {
+        final @NotNull Page page = onSets();
+        onColumns(page, "Purchases");
+        assertThat(element("columns.printedHead")).containsText("Supplier");
+        assertThat(element("columns.printedRow.plus")).containsText("100.00");
+        assertThat(element("columns.printedRow.minus")).containsText("(100.00)");
+        partOf(page, "Supplier", "reports").locator("input").uncheck();
+        assertThat(element("columns.printedHead")).not().containsText("Supplier");
+        partOf(page, "Description", "required").locator("input").check();
+        Web.idle();
+        page.reload();
+        assertThat(partOf(page, "Supplier", "reports").locator("input")).not().isChecked();
+        assertThat(partOf(page, "Description", "required").locator("input")).isChecked();
+        assertThat(row(page, "columns", "Description")).isVisible();
+    }
+
+    @Test(description = "A new column goes before the amount", testName = "33cbac07-631a-54b6-88ab-2f7b5ca86c83", priority = 16)
+    public void aNewColumnGoesBeforeTheAmount() {
+        final @NotNull Page page = onSets();
+        onColumns(page, "Purchases");
+        newColumn(page, "Weight", "number");
+        final @NotNull Locator rows = page.locator("tr[id^='columns.row.']");
+        assertThat(rows.last()).containsText("Amount");
+        assertThat(rows.nth(7)).containsText("Weight");
     }
 }
