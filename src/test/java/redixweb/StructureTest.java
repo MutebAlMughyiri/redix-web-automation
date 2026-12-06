@@ -367,6 +367,7 @@ public class StructureTest {
         popupClosed();
         Web.openItem("categories");
         line(page, "Finishing").click();
+        assertThat(element("category.title")).hasText("Finishing");
         element("category.actions").click();
         page.locator("[id^='categories.delete.']").click();
         assertThat(element("category.deleteQuestion.0")).hasText(Words.of("ar", "swipe.question"));
