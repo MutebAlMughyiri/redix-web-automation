@@ -99,7 +99,9 @@ public class ColumnsTest {
     private static void newList(final @NotNull Page page, final @NotNull String name, final @NotNull List<String> choices) {
         askNew(name, "list");
         for (int at = 0; at < choices.size(); at++) {
-            element("column.choices.add").click();
+            if (at > 0) {
+                element("column.choices.add").click();
+            }
             element("column.choice." + at + ".name").fill(choices.get(at));
         }
         element("column.save").click();
@@ -310,7 +312,9 @@ public class ColumnsTest {
         askNew("Kind", "list");
         final @NotNull List<String> choices = List.of("Buy", "", "Return", "Swap");
         for (int at = 0; at < choices.size(); at++) {
-            element("column.choices.add").click();
+            if (at > 0) {
+                element("column.choices.add").click();
+            }
             element("column.choice." + at + ".name").fill(choices.get(at));
         }
         element("column.choice.3.remove").click();
@@ -597,5 +601,21 @@ public class ColumnsTest {
         popupClosed();
         assertThat(row(page, "Truck")).isVisible();
         assertThat(row(page, "Lorry")).hasCount(0);
+    }
+
+    @Test(description = "A new list column opens with one empty choice, and a text column with none", testName = "c7d41e0a-5b62-4f3e-9a81-2e6f0b9d4c53", priority = 31)
+    public void aNewListColumnOpensWithOneEmptyChoiceAndATextColumnWithNone() {
+        final @NotNull Page page = onColumns();
+        askNew("Note", "text");
+        assertThat(element("column.choice.0.name")).hasCount(0);
+        element("column.holds").selectOption("list");
+        Web.idle();
+        assertThat(element("column.choice.0.name")).hasValue("");
+        assertThat(element("column.choice.1.name")).hasCount(0);
+        element("column.choice.0.name").fill("Buy");
+        element("column.save").click();
+        popupClosed();
+        assertThat(row(page, "Note")).isVisible();
+        assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy"});
     }
 }
