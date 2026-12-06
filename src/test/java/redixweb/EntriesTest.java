@@ -135,16 +135,6 @@ public class EntriesTest {
                 .path("find { it.name == '" + name + "' }.id");
     }
 
-    /** Adds to the set of kept's Excavation a column named name holding holds, required or not, and answers its key, which names its field on Add entry. */
-    private static @NotNull String withColumn(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required) {
-        final @NotNull String token = People.token(kept.manager());
-        final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String set = given(Api.as(token)).get(path + "/column-sets").then().statusCode(200).extract().path("find { it.name == 'Purchases' }.id");
-        given(Api.as(token)).body(Map.of("name", name, "holds", holds, "isRequired", required, "showInReports", false)).post(path + "/column-sets/" + set + "/columns")
-                .then().statusCode(200);
-        return given(Api.as(token)).get(path + "/column-sets/" + set + "/columns").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.key");
-    }
-
     /** Adds to kept's project a payment method named name paying from the accounts, and answers its id. */
     private static @NotNull String withMethod(final @NotNull Ledger.Kept kept, final @NotNull String name, final @NotNull List<String> accounts) {
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "accountIds", accounts)).post("/projects/" + kept.projectId() + "/payment-methods")
@@ -443,8 +433,8 @@ public class EntriesTest {
     @Test(description = "A column's value is held to its type", testName = "db9135af-15ce-4705-bc22-bb258b52dd08", priority = 25)
     public void aColumnsValueIsHeldToItsType() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
-        final @NotNull String load = withColumn(kept, "Truck load", "number", false);
-        final @NotNull String plate = withColumn(kept, "Truck number", "text", false);
+        final @NotNull String load = Ledger.withColumn(kept, "Truck load", "number", false);
+        final @NotNull String plate = Ledger.withColumn(kept, "Truck number", "text", false);
         addingToExcavation(kept);
         element("addEntry.column." + load).fill("abc");
         assertTrue(Web.refuses("addEntry.column." + load), "no number");
@@ -456,7 +446,7 @@ public class EntriesTest {
     @Test(description = "A required column is asked before sending but not before a draft", testName = "34232061-445b-493b-8ed1-f3d1daa768e1", priority = 26)
     public void aRequiredColumnIsAskedBeforeSendingButNotBeforeADraft() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
-        final @NotNull String driver = withColumn(kept, "Driver", "text", true);
+        final @NotNull String driver = Ledger.withColumn(kept, "Driver", "text", true);
         addingToExcavation(kept);
         assertTrue(Web.refuses("addEntry.column." + driver), "an empty required column");
         element("addEntry.column." + driver).fill("Driver A");
@@ -467,7 +457,7 @@ public class EntriesTest {
     @Test(description = "A draft missing a required column is refused when sent, with its words", testName = "a824b6dc-0988-4f8c-b16c-5ff6ff2e379a", priority = 27)
     public void aDraftMissingARequiredColumnIsRefusedWhenSentWithItsWords() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
-        withColumn(kept, "Driver", "text", true);
+        Ledger.withColumn(kept, "Driver", "text", true);
         addingToExcavation(kept);
         element("addEntry.description").fill("Web draft");
         typeAmount("plus", "100");

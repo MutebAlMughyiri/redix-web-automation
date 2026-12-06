@@ -32,14 +32,13 @@ public class CapitalTest {
         return page;
     }
 
-    /** The tables of «رأس المال» of kept's project. */
+    /** The tables of «رأس المال» of kept's project, in its panel on Items (redix-api #196 R3). */
     private static @NotNull Locator tablesOf(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = onHome(kept);
-        Web.openItem("categories");
-        page.locator("tr[id^='categories.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL)).click();
-        panelAction("item", "categories.tables").click();
-        assertThat(element("tables.title")).containsText(CAPITAL);
-        return page.locator("tr[id^='tables.row.']");
+        Web.openItem("items");
+        page.locator("[id^='items.name.']").filter(new Locator.FilterOptions().setHasText(CAPITAL)).click();
+        assertThat(element("item.title")).hasText(CAPITAL);
+        return page.locator("button[id^='item.table.'][id$='.open']");
     }
 
     /** Sends amount, put in or taken out as movement says, in the table named table, for approval from Add entry, and approves it. */
@@ -69,18 +68,20 @@ public class CapitalTest {
         assertThat(element("itemReports.total")).hasText("600.00 \u20C1");
     }
 
-    @Test(description = "Add table adds a partner, and one with no money in it is deleted, asked first", testName = "c764702a-cfc1-48c1-9831-d495a69ea3ab", priority = 2)
-    public void addTableAddsAPartnerAndOneWithNoMoneyInItIsDeletedAskedFirst() {
-        final @NotNull Locator rows = tablesOf(Ledger.withCapital("Partner A"));
-        element("tables.add").click();
-        assertThat(element("table.0.contract")).hasCount(0);
-        element("table.0.name").fill("Partner B");
+    @Test(description = "New table adds a partner, and one with no money in it is deleted, asked first", testName = "c764702a-cfc1-48c1-9831-d495a69ea3ab", priority = 2)
+    public void newTableAddsAPartnerAndOneWithNoMoneyInItIsDeletedAskedFirst() {
+        final @NotNull Locator tables = tablesOf(Ledger.withCapital("Partner A"));
+        panelAction("item", "categories.newTable").click();
+        assertThat(element("table.contract")).hasCount(0);
+        element("table.name").fill("Partner B");
         element("table.save").click();
-        assertThat(element("table.title")).hasText("Partner B");
-        assertThat(rows.last()).containsText("Partner B");
-        panelAction("table", "tables.delete").click();
-        element("table.deleteConfirm").click();
-        assertThat(rows).hasCount(1);
+        assertThat(element("web.popup")).isHidden();
+        assertThat(tables).hasText(new String[]{"Partner A", "Partner B"});
+        tables.last().click();
+        element("table.delete").click();
+        element("table.deletion.save").click();
+        assertThat(element("web.popup")).isHidden();
+        assertThat(tables).hasText(new String[]{"Partner A"});
     }
 
     @Test(description = "The report of the item shows the share of each of its tables", testName = "34a54463-dbdf-45d5-ba28-b5c9df491c0d", priority = 3)
@@ -98,13 +99,14 @@ public class CapitalTest {
 
     @Test(description = "A table's name is one no other table of its item has and holds the API's longest name", testName = "19ba4d4d-e789-4e6e-ada8-3c677154c879", priority = 4)
     public void aTablesNameIsOneNoOtherTableOfItsItemHasAndHoldsTheApisLongestName() {
-        final @NotNull Locator rows = tablesOf(Ledger.withCapital("Partner A"));
-        element("tables.add").click();
-        assertThat(element("table.0.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
-        element("table.0.name").fill("Partner A");
+        final @NotNull Locator tables = tablesOf(Ledger.withCapital("Partner A"));
+        panelAction("item", "categories.newTable").click();
+        assertThat(element("table.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
+        element("table.name").fill("Partner A");
         element("table.save").click();
-        assertThat(element("table.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
-        assertThat(rows).hasCount(1);
+        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
+        element("table.cancel").click();
+        assertThat(tables).hasCount(1);
     }
 
     @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5)
@@ -113,6 +115,6 @@ public class CapitalTest {
         assertThat(element("web.item.partners")).hasCount(0);
         Web.openItem("categories");
         assertThat(element("categories.title")).isVisible();
-        assertThat(page.locator("tr[id^='categories.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL))).hasCount(0);
+        assertThat(page.locator("tr[id^='categories.line.']").filter(new Locator.FilterOptions().setHasText(CAPITAL))).hasCount(0);
     }
 }

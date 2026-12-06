@@ -107,41 +107,70 @@ public final class Ledger {
         return new Kept(project.manager(), project.projectId(), ids);
     }
 
-    /** A new manager's approved project with a contract of value to Contractor on its Excavation, and no entries. */
+    /** A new manager's approved project with a contract of value to Contractor on its Excavation, and no entries: a table of the item ticking the
+     *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3). */
     public static @NotNull Kept withContract(final int value) {
         final @NotNull Started project = started();
         final @NotNull String supplier = given(Api.as(project.token())).body(Map.of("name", "Contractor")).post(project.path() + "/suppliers").then().statusCode(201)
                 .extract().path("id");
-        given(Api.as(project.token())).body(Map.of("supplierId", supplier, "itemId", project.item(), "setId", setId(project.token(), project.projectId(), "Payments"), "value", value, "isOpenValue", false))
-                .post(project.path() + "/contracts").then().statusCode(200);
+        given(Api.as(project.token())).body(Map.of("isContract", true, "supplierId", supplier, "value", value, "columns", ticked(project, "agreement", "paymentMethod", "file")))
+                .post(project.path() + "/items/" + project.item() + "/tables").then().statusCode(201);
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 
-    /** A new manager's approved project with «رأس المال», a revenue item standing alone that shows its tables' shares, a table of it for each of partners. */
+    /** A new manager's approved project with «رأس المال», a revenue item standing alone that shows its tables' shares, a table of it for each of partners
+     *  holding the fixed columns alone. */
     public static @NotNull Kept withCapital(final @NotNull String... partners) {
         final @NotNull Started project = started();
-        final @NotNull String set = setId(project.token(), project.projectId(), "أعمدة رأس المال");
         final @NotNull String item = given(Api.as(project.token())).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
-                        Stream.of(partners).map(partner -> Map.of("name", partner, "setId", set)).toList())).post(project.path() + "/items").then().statusCode(201)
+                        Stream.of(partners).map(partner -> Map.of("name", partner)).toList())).post(project.path() + "/items").then().statusCode(201)
                 .extract().path("id");
         given(Api.as(project.token())).body(Map.of("isOn", true)).put(project.path() + "/items/" + item + "/table-percentages").then().statusCode(200);
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 
-    /** The id of the column set of kept's project named name. */
-    public static @NotNull String setId(final @NotNull Kept kept, final @NotNull String name) {
-        return setId(People.token(kept.manager()), kept.projectId(), name);
+    /** The columns of project's that hold holds, each ticked for a table and not required, as a table sends them (redix-api #196 R3). */
+    private static @NotNull List<Map<String, Object>> ticked(final @NotNull Started project, final @NotNull String... holds) {
+        final @NotNull JsonPath columns = given(Api.as(project.token())).get(project.path() + "/columns").then().statusCode(200).extract().jsonPath();
+        return Stream.of(holds).map(kind -> Map.<String, Object>of("columnId", columns.getString("find { it.holds == '" + kind + "' }.id"), "isRequired", false)).toList();
     }
 
-    /** The id of the column set named name of the project whose id is projectId, read with token. */
-    private static @NotNull String setId(final @NotNull String token, final @NotNull String projectId, final @NotNull String name) {
-        return given(Api.as(token)).get("/projects/" + projectId + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
+    /** Adds to kept's project a column named name holding holds, ticked in Excavation's table, required or not, and answers its key, which names its field
+     *  on Add entry and its value on an entry (redix-api #196 R2, R3). */
+    public static @NotNull String withColumn(final @NotNull Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String columnId = given(Api.as(token)).body(Map.of("name", name, "holds", holds, "showInReports", false)).post(path + "/columns").then().statusCode(201)
+                .extract().path("id");
+        final @NotNull String item = excavation(kept);
+        final @NotNull JsonPath table = given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().jsonPath();
+        final @NotNull List<Map<String, Object>> columns = new ArrayList<>();
+        for (final @NotNull Map<String, Object> ticked : table.<Map<String, Object>>getList("[0].columns")) {
+            columns.add(Map.of("columnId", ticked.get("columnId"), "isRequired", ticked.get("isRequired")));
+        }
+        columns.add(Map.of("columnId", columnId, "isRequired", required));
+        given(Api.as(token)).body(Map.of("name", table.getString("[0].name"), "columns", columns)).put(path + "/items/" + item + "/tables/" + table.getString("[0].id"))
+                .then().statusCode(200);
+        return given(Api.as(token)).get(path + "/columns").then().statusCode(200).extract().path("find { it.id == '" + columnId + "' }.key");
     }
 
-    /** Adds to kept's project an expense item named name, standing alone, with one table whose columns are the set named set. */
-    public static void addTable(final @NotNull Kept kept, final @NotNull String name, final @NotNull String set) {
-        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", "expenses", "tables", List.of(Map.of("name", "", "setId", setId(kept, set)))))
-                .post("/projects/" + kept.projectId() + "/items").then().statusCode(201);
+    /** Records in Excavation's table of kept's project, as its manager, a draft of 100 giving values, by their columns' keys, and answers its id. */
+    public static @NotNull String draftWith(final @NotNull Kept kept, final @NotNull Map<String, Object> values) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String item = excavation(kept);
+        final @NotNull String id = UUID.randomUUID().toString();
+        given(Api.as(token)).body(Map.of("id", id, "itemId", item, "tableId", given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().path("[0].id"),
+                "date", LocalDate.now().minusDays(1).toString(), "amount", 100, "movement", "plus", "description", "Cement", "submit", false, "columnValues", values,
+                "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
+                .then().statusCode(201);
+        return id;
+    }
+
+    /** The id of kept's Excavation. */
+    private static @NotNull String excavation(final @NotNull Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()
+                .path("collectMany { it.items }.find { it.name == 'Excavation' }.id");
     }
 
     /** Adds to kept's project a supplier named name. */

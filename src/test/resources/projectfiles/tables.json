@@ -1,167 +1,27 @@
 {
   "format": "redix.project",
-  "version": 4,
+  "version": 5,
   "project": "Project",
-  "lists": [
+  "columns": [
     {
-      "name": "Kind",
-      "choices": [
-        {
-          "name": "Buy"
-        },
-        {
-          "name": "Return"
-        }
-      ]
-    }
-  ],
-  "columnSets": [
-    {
-      "name": "أعمدة رأس المال",
-      "columns": [
-        {
-          "name": "نوع الحركة",
-          "holds": "movement",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "الوصف",
-          "holds": "description",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "التاريخ",
-          "holds": "entryDate",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "الحساب",
-          "holds": "account",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "المرفق",
-          "holds": "file",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "المبلغ",
-          "holds": "entryAmount",
-          "isRequired": true,
-          "showInReports": true
-        }
-      ]
+      "name": "المورد",
+      "holds": "supplier",
+      "showInReports": true
     },
     {
-      "name": "Purchases",
-      "columns": [
-        {
-          "name": "Description",
-          "holds": "description",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Supplier",
-          "holds": "supplier",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Date",
-          "holds": "entryDate",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "نوع الحركة",
-          "holds": "movement",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "Account",
-          "holds": "account",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "Method",
-          "holds": "paymentMethod",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Invoice",
-          "holds": "file",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Amount",
-          "holds": "entryAmount",
-          "isRequired": true,
-          "showInReports": true
-        }
-      ]
+      "name": "طريقة الدفع",
+      "holds": "paymentMethod",
+      "showInReports": true
     },
     {
-      "name": "Payments",
-      "columns": [
-        {
-          "name": "Description",
-          "holds": "description",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Date",
-          "holds": "entryDate",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "نوع الحركة",
-          "holds": "movement",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "Agreement",
-          "holds": "agreement",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Account",
-          "holds": "account",
-          "isRequired": true,
-          "showInReports": true
-        },
-        {
-          "name": "Method",
-          "holds": "paymentMethod",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Invoice",
-          "holds": "file",
-          "isRequired": false,
-          "showInReports": true
-        },
-        {
-          "name": "Amount",
-          "holds": "entryAmount",
-          "isRequired": true,
-          "showInReports": true
-        }
-      ]
+      "name": "الاتفاقية",
+      "holds": "agreement",
+      "showInReports": true
+    },
+    {
+      "name": "المرفق",
+      "holds": "file",
+      "showInReports": true
     }
   ],
   "categories": [
@@ -175,7 +35,17 @@
           "tables": [
             {
               "name": "Excavation",
-              "columnSet": "Purchases",
+              "columns": [
+                {
+                  "name": "المورد"
+                },
+                {
+                  "name": "طريقة الدفع"
+                },
+                {
+                  "name": "المرفق"
+                }
+              ],
               "rows": []
             }
           ]

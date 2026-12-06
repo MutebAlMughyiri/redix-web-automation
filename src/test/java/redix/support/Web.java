@@ -61,6 +61,11 @@ public final class Web {
         return page.getByTestId(id);
     }
 
+    /** The words of name as a pattern matching them alone: the browser runs a locator's pattern and knows no \Q...\E, so each sign is escaped. */
+    public static @NotNull String literal(final @NotNull String name) {
+        return name.replaceAll("[\\\\^$.|?*+()\\[\\]{}]", "\\\\$0");
+    }
+
     /**
      * Whether the browser itself refuses the value of the field whose id is id: it breaks the field's own rule, its maxlength, required, pattern,
      * min or max, so the form holding it is not sent (redix-api #107 D8). Each such rule is the API's, so the person learns it before the API answers.

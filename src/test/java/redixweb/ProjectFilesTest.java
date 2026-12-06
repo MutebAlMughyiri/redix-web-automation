@@ -38,7 +38,7 @@ public class ProjectFilesTest {
 
     /** A project file of no entries holding part, such as "categories":[…]. */
     private static @NotNull FilePayload projectFile(final @NotNull String part) {
-        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":4,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
+        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":5,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
         return new FilePayload("project.json", "application/json", file.getBytes(StandardCharsets.UTF_8));
     }
 
