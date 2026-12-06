@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
 import static redix.support.TablePopup.inTable;
@@ -74,15 +75,6 @@ public class StructureTest {
     /** Excavation's panel on Items of a new manager's project. */
     private static @NotNull Page onExcavation() {
         return onExcavation(Ledger.withEntries(List.of(), List.of()));
-    }
-
-    /** A new manager's project with the suppliers names. */
-    private static @NotNull Ledger.Kept withSuppliers(final @NotNull String... names) {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
-        for (final @NotNull String name : names) {
-            Ledger.addSupplier(kept, name);
-        }
-        return kept;
     }
 
     /** The popup is closed: a form was kept, or left. */
@@ -186,11 +178,11 @@ public class StructureTest {
         popupClosed();
     }
 
-    /** Asks New table for the item in the details panel to be a contract to the supplier named contractor. */
-    private static void askContract(final @NotNull String contractor) {
+    /** Asks New table for the item in the details panel to be a contract named name. */
+    private static void askContract(final @NotNull String name) {
         askNewTable();
+        element("table.name").fill(name);
         element("table.contract.input").check();
-        element("table.contractor").selectOption(new SelectOption().setLabel(contractor));
     }
 
     /** Deletes, asked first, the only table of the item in the panel, refused because it holds entries. */
@@ -424,34 +416,33 @@ public class StructureTest {
         popupClosed();
     }
 
-    @Test(description = "New table ticked a contract asks its contractor and its value", testName = "47d470b2-23bd-4927-a05a-287963ae6a5b", priority = 11)
-    public void newTableTickedAContractAsksItsContractorAndItsValue() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
+    @Test(description = "New table ticked a contract asks its value and no contractor", testName = "47d470b2-23bd-4927-a05a-287963ae6a5b", priority = 11)
+    public void newTableTickedAContractAsksItsValueAndNoContractor() {
+        final @NotNull Page page = onExcavation();
         askNewTable();
-        assertThat(element("table.contractor")).hasCount(0);
-        element("table.name").fill("Typed first");
+        element("table.name").fill("Earthworks");
         element("table.contract.input").check();
-        assertThat(element("table.name")).hasValue("Typed first");
-        element("table.contractor").selectOption(new SelectOption().setLabel("Contractor"));
+        assertThat(element("table.name")).hasValue("Earthworks");
+        assertThat(page.locator("[id^='table.contractor'], [id^='table.openValue']")).hasCount(0);
         element("table.value").fill("5,000");
         element("table.save").click();
         popupClosed();
         element("web.item.contracts").click();
-        final @NotNull Locator row = page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Contractor"));
+        final @NotNull Locator row = page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
         assertThat(row.locator("[id^='contracts.valueOf.']")).hasText("5,000.00");
         assertThat(row).containsText("Excavation");
     }
 
-    @Test(description = "A contract with no contractor or no value is refused with its words, and what was typed stays", testName = "302a32d1-cc79-4939-8e0d-0dfcc7aef3f1",
+    @Test(description = "A contract named as another table of its item is refused with its words, and what was typed stays", testName = "302a32d1-cc79-4939-8e0d-0dfcc7aef3f1",
             priority = 12)
-    public void aContractWithNoContractorOrNoValueIsRefusedWithItsWordsAndWhatWasTypedStays() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
+    public void aContractNamedAsAnotherTableOfItsItemIsRefusedWithItsWordsAndWhatWasTypedStays() {
+        final @NotNull Page page = onExcavation();
         askNewTable();
         element("table.contract.input").check();
-        element("table.value").fill("0");
+        element("table.value").fill("1000");
         element("table.save").click();
-        assertThat(element("table.form.refusal")).isVisible();
-        assertThat(element("table.value")).hasValue("0");
+        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
+        assertThat(element("table.value")).hasValue("1000");
         assertThat(element("table.contract.input")).isChecked();
         element("table.popupClose").click();
         popupClosed();
@@ -548,13 +539,10 @@ public class StructureTest {
 
     @Test(description = "A table holding entries is not deleted and does not become a contract", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22)
     public void aTableHoldingEntriesIsNotDeletedAndDoesNotBecomeAContract() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
-        Ledger.addSupplier(kept, "Contractor");
-        final @NotNull Page page = onExcavation(kept);
+        final @NotNull Page page = onExcavation(Ledger.withEntries(List.of(100), List.of()));
         refusesToGo(page);
         openTable(page, "Excavation");
         element("table.contract.input").check();
-        element("table.contractor").selectOption(new SelectOption().setLabel("Contractor"));
         element("table.value").fill("1000");
         element("table.save").click();
         assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableHasEntries"));
@@ -602,33 +590,32 @@ public class StructureTest {
 
     @Test(description = "A revenue item's table is never a contract", testName = "c8d37a58-1cc6-4bda-893f-a02de2b1a48b", priority = 27)
     public void aRevenueItemsTableIsNeverAContract() {
-        onItems(withSuppliers("Contractor"));
+        onItems();
         newRevenueItem("Rent");
         askNewTable();
         assertThat(element("table.contract")).hasCount(0);
-        assertThat(element("table.contractor")).hasCount(0);
         assertThat(element("table.name")).isVisible();
     }
 
     @Test(description = "New table makes a contract, which says what remains of it", testName = "6771504a-6efe-4062-b6b0-94bddfa1a4f7", priority = 28)
     public void newTableMakesAContractWhichSaysWhatRemainsOfIt() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
-        askContract("Contractor");
+        final @NotNull Page page = onExcavation();
+        askContract("Earthworks");
         element("table.value").fill("5,000");
         element("table.save").click();
         popupClosed();
-        assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Contractor"});
+        assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Earthworks"});
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
         assertThat(said).containsText(Words.of("ar", "tables.isContract"));
         assertThat(said).containsText("5,000.00");
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']").last()).hasClass(Pattern.compile("contract"));
     }
 
-    @Test(description = "A contract of open value asks no value and says what it is", testName = "2d84e1be-26bd-4dc7-982c-ddd5494e2f84", priority = 29)
-    public void aContractOfOpenValueAsksNoValueAndSaysWhatItIs() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
-        askContract("Contractor");
-        element("table.openValue.input").check();
+    @Test(description = "A contract with its value left empty has none and says so", testName = "2d84e1be-26bd-4dc7-982c-ddd5494e2f84", priority = 29)
+    public void aContractWithItsValueLeftEmptyHasNoneAndSaysSo() {
+        final @NotNull Page page = onExcavation();
+        askContract("Earthworks");
+        assertThat(element("table.value")).hasValue("");
         element("table.save").click();
         popupClosed();
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
@@ -636,52 +623,35 @@ public class StructureTest {
         assertThat(said).not().containsText(Words.of("ar", "contracts.remaining"));
     }
 
-    @Test(description = "A contract takes a value above zero with two decimals at most", testName = "6662c124-4235-4d53-b0d3-8e13b49ebe8e", priority = 30)
-    public void aContractTakesAValueAboveZeroWithTwoDecimalsAtMost() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
-        askContract("Contractor");
+    @Test(description = "A contract takes a value not below zero with two decimals at most", testName = "6662c124-4235-4d53-b0d3-8e13b49ebe8e", priority = 30)
+    public void aContractTakesAValueNotBelowZeroWithTwoDecimalsAtMost() {
+        final @NotNull Page page = onExcavation();
+        askContract("Earthworks");
         for (final @NotNull String wrong : List.of("abc", "-5", "1.234")) {
             element("table.value").fill(wrong);
             assertTrue(Web.refuses("table.value"), wrong);
         }
-        for (final @NotNull String wrong : List.of("0", "")) {
-            element("table.value").fill(wrong);
-            element("table.save").click();
-            assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.invalidValue"));
-            Web.idle();
-        }
-        element("table.cancel").click();
-        assertThat(tables(page)).hasCount(1);
-    }
-
-    @Test(description = "A contract with no contractor is refused with its words", testName = "686d5ff5-8b83-4e57-92c3-d6c43ea0db2d", priority = 31)
-    public void aContractWithNoContractorIsRefusedWithItsWords() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
-        askNewTable();
-        element("table.contract.input").check();
-        element("table.value").fill("1000");
+        element("table.value").fill("12.5");
+        assertFalse(Web.refuses("table.value"), "two places at most");
         element("table.save").click();
-        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.unknownSupplier"));
-        assertThat(element("table.value")).hasValue("1000");
-        element("table.cancel").click();
-        assertThat(tables(page)).hasCount(1);
+        popupClosed();
+        assertThat(page.locator("[id^='item.table.'][id$='.line']").last()).containsText("12.50");
     }
 
     @Test(description = "An empty table becomes a contract, and a table again", testName = "c9b2baf9-e446-43b0-9e24-95c36e5876d1", priority = 32)
     public void anEmptyTableBecomesAContractAndATableAgain() {
-        final @NotNull Page page = onExcavation(withSuppliers("Contractor"));
+        final @NotNull Page page = onExcavation();
         newTable("Ground floor");
         openTable(page, "Ground floor");
         element("table.contract.input").check();
-        element("table.contractor").selectOption(new SelectOption().setLabel("Contractor"));
+        assertThat(element("table.name")).hasValue("Ground floor");
         element("table.value").fill("1000");
         element("table.save").click();
         popupClosed();
-        assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Contractor"});
-        openTable(page, "Contractor");
+        assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
+        assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']").last()).hasClass(Pattern.compile("contract"));
+        openTable(page, "Ground floor");
         element("table.contract.input").uncheck();
-        assertThat(element("table.contractor")).hasCount(0);
-        element("table.name").fill("Ground floor");
         element("table.save").click();
         popupClosed();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
@@ -731,18 +701,6 @@ public class StructureTest {
         assertThat(tableNames(page)).hasText(new String[]{"Ground floor", "Excavation"});
     }
 
-    @Test(description = "The search of the contractors narrows them", testName = "9e052c71-478d-452d-9aa3-a9d8ff437267", priority = 36)
-    public void theSearchOfTheContractorsNarrowsThem() {
-        onExcavation(withSuppliers("Contractor", "Builder"));
-        askNewTable();
-        element("table.contract.input").check();
-        assertThat(element("table.contractor")).containsText("Contractor");
-        element("table.contractorSearch").fill("Build");
-        assertThat(element("table.contractor").locator("option")).hasCount(2);
-        assertThat(element("table.contractor")).containsText("Builder");
-        assertThat(element("table.contractor")).not().containsText("Contractor");
-    }
-
     @Test(description = "Whoever may not keep the settings adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37)
     public void whoeverMayNotKeepTheSettingsAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
@@ -756,7 +714,7 @@ public class StructureTest {
         assertThat(element("table.contract")).hasCount(0);
         assertThat(element("table.name")).isVisible();
         element("table.cancel").click();
-        openTable(page, "Contractor");
+        openTable(page, "Earthworks");
         assertThat(element("table.save")).isDisabled();
         assertThat(element("table.delete")).isDisabled();
     }

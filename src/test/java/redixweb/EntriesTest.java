@@ -200,7 +200,7 @@ public class EntriesTest {
     public void aContractPaymentShowsTheContractsValueAndWhatRemainsAfterItAndWarnsPastTheValue() {
         onTheList(Ledger.withContract(1000));
         element("entries.new").click();
-        element("addEntry.table").selectOption(new SelectOption().setLabel("Contractor (Excavation)"));
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
         assertThat(element("addEntry.value")).hasText("1,000.00");
         assertThat(element("addEntry.remaining")).hasText("1,000.00");
         element("addEntry.amount").fill("1200");

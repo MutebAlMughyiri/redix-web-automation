@@ -107,13 +107,11 @@ public final class Ledger {
         return new Kept(project.manager(), project.projectId(), ids);
     }
 
-    /** A new manager's approved project with a contract of value to Contractor on its Excavation, and no entries: a table of the item ticking the
-     *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3). */
+    /** A new manager's approved project with a contract named Earthworks of value on its Excavation, and no entries: a table of the item ticking the
+     *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3, #197). */
     public static @NotNull Kept withContract(final int value) {
         final @NotNull Started project = started();
-        final @NotNull String supplier = given(Api.as(project.token())).body(Map.of("name", "Contractor")).post(project.path() + "/suppliers").then().statusCode(201)
-                .extract().path("id");
-        given(Api.as(project.token())).body(Map.of("isContract", true, "supplierId", supplier, "value", value, "columns", ticked(project, "agreement", "paymentMethod", "file")))
+        given(Api.as(project.token())).body(Map.of("name", "Earthworks", "isContract", true, "value", value, "columns", ticked(project, "agreement", "paymentMethod", "file")))
                 .post(project.path() + "/items/" + project.item() + "/tables").then().statusCode(201);
         return new Kept(project.manager(), project.projectId(), List.of());
     }

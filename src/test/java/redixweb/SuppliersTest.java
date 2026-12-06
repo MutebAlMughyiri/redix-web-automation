@@ -52,11 +52,13 @@ public class SuppliersTest {
 
     @Test(description = "A supplier disabled from its panel stays in Suppliers, said disabled, and Enable brings it back", testName = "c103f30c-fc58-44bc-b8b7-8643b9791acc", priority = 2)
     public void aSupplierDisabledFromItsPanelStaysInSuppliersSaidDisabledAndEnableBringsItBack() {
-        final @NotNull Page page = onSuppliers(Ledger.withContract(100));
-        row(page, "Contractor").click();
-        assertThat(element("supplier.title")).hasText("Contractor");
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        Ledger.addSupplier(kept, "Cement Co");
+        final @NotNull Page page = onSuppliers(kept);
+        row(page, "Cement Co").click();
+        assertThat(element("supplier.title")).hasText("Cement Co");
         panelAction("supplier", "suppliers.disable").click();
-        assertThat(row(page, "Contractor")).containsText(Words.of("ar", "suppliers.disabled"));
+        assertThat(row(page, "Cement Co")).containsText(Words.of("ar", "suppliers.disabled"));
         panelAction("supplier", "suppliers.enable").click();
         assertThat(panelAction("supplier", "suppliers.disable")).isVisible();
     }
