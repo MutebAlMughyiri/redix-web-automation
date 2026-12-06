@@ -65,14 +65,14 @@ public class StructureTest {
         return on(kept, "items", "items.title");
     }
 
-    /** Excavation's panel on Items of kept's project. */
+    /** Excavation's popup on Items of kept's project. */
     private static @NotNull Page onExcavation(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = onItems(kept);
         openItem(page, "Excavation");
         return page;
     }
 
-    /** Excavation's panel on Items of a new manager's project. */
+    /** Excavation's popup on Items of a new manager's project. */
     private static @NotNull Page onExcavation() {
         return onExcavation(Ledger.withEntries(List.of(), List.of()));
     }
@@ -80,6 +80,17 @@ public class StructureTest {
     /** The popup is closed: a form was kept, or left. */
     private static void popupClosed() {
         assertThat(element("web.popup")).isHidden();
+    }
+
+    /** The popup shows an item: its row opened it, or a change to it or to one of its tables was kept (the owner, 7 Dec 2026). */
+    private static void itemShown() {
+        assertThat(element("item.facts")).isVisible();
+    }
+
+    /** Closes the item's popup with its ✕, back to the page. */
+    private static void closeItem() {
+        element("item.close").click();
+        popupClosed();
     }
 
     /** Adds the expense category named name through New main category; its panel shows it. */
@@ -101,33 +112,30 @@ public class StructureTest {
         assertThat(element("category.title")).hasText(name);
     }
 
-    /** Adds, from the category's panel in front, the item named name in it, through New item; its panel shows it. */
+    /** Adds, from the category's panel in front, the item named name in it, through New item; its popup shows it. */
     private static void addItem(final @NotNull Page page, final @NotNull String name) {
         element("category.actions").click();
         page.locator("[id^='categories.addItem.']").click();
         element("item.name").fill(name);
         element("item.save").click();
-        popupClosed();
         assertThat(element("item.title")).hasText(name);
     }
 
-    /** Adds from Items the expense item named name, standing alone; its panel shows it. */
+    /** Adds from Items the expense item named name, standing alone; its popup shows it. */
     private static void newItem(final @NotNull String name) {
         element("items.add").click();
         element("item.name").fill(name);
         element("item.save").click();
-        popupClosed();
         assertThat(element("item.title")).hasText(name);
     }
 
-    /** Adds from Items the revenue item named name, standing alone; its panel shows it. */
+    /** Adds from Items the revenue item named name, standing alone; its popup shows it. */
     private static void newRevenueItem(final @NotNull String name) {
         element("items.add").click();
         element("item.name").fill(name);
         element("categories.side.revenue.input").check();
         assertThat(element("categories.side.revenue.input")).isChecked();
         element("item.save").click();
-        popupClosed();
         assertThat(element("item.title")).hasText(name);
     }
 
@@ -142,73 +150,76 @@ public class StructureTest {
         return page.locator("tr[id^='categories.line.']").filter(new Locator.FilterOptions().setHasText(name));
     }
 
-    /** Opens the item named name in the details panel, from its row on Items. */
+    /** Opens the item named name in its popup, from its row on Items. */
     private static void openItem(final @NotNull Page page, final @NotNull String name) {
         itemRow(page, name).locator("[id^='items.name.']").click();
         assertThat(element("item.title")).hasText(name);
     }
 
-    /** The names of the tables of the item in the details panel, in order. */
+    /** The names of the tables of the item in the popup, in order. */
     private static @NotNull Locator tableNames(final @NotNull Page page) {
         return page.locator("button[id^='item.table.'][id$='.open']");
     }
 
-    /** The tables of the item in the details panel, in order. */
+    /** The tables of the item in the popup, in order. */
     private static @NotNull Locator tables(final @NotNull Page page) {
         return page.locator("[id='item.tables'] > li");
     }
 
-    /** Opens in the popup the table named name of the item in the details panel. */
+    /** Opens the table named name of the item in the popup, in its place. */
     private static void openTable(final @NotNull Page page, final @NotNull String name) {
         tableNames(page).filter(new Locator.FilterOptions().setHasText(name)).click();
         assertThat(element("table.popupTitle")).hasText(Words.of("ar", "tables.edit"));
     }
 
-    /** Opens New table for the item in the details panel. */
+    /** Opens New table from the ⋮ of the item in the popup. */
     private static void askNewTable() {
         panelAction("item", "categories.newTable").click();
         assertThat(element("table.popupTitle")).hasText(Words.of("ar", "tables.new"));
     }
 
-    /** Adds the table named name to the item in the details panel through New table. */
+    /** Adds the table named name to the item in the popup through New table; the popup shows the item again. */
     private static void newTable(final @NotNull String name) {
         askNewTable();
         element("table.name").fill(name);
         element("table.save").click();
-        popupClosed();
+        itemShown();
     }
 
-    /** Asks New table for the item in the details panel to be a contract named name. */
+    /** Asks New table for the item in the popup to be a contract named name. */
     private static void askContract(final @NotNull String name) {
         askNewTable();
         element("table.name").fill(name);
         element("table.contract.input").check();
     }
 
-    /** Deletes, asked first, the only table of the item in the panel, refused because it holds entries. */
+    /** Deletes, asked first, the only table of Excavation in the popup, refused because it holds entries; Cancel closes the popup, and Excavation opens again. */
     private static void refusesToGo(final @NotNull Page page) {
         tableNames(page).first().click();
         element("table.delete").click();
         element("table.deletion.save").click();
         assertThat(element("table.deleteForm.refusal")).hasText(Words.of("ar", "categories.tableHasEntries"));
         element("table.deletion.cancel").click();
+        popupClosed();
+        openItem(page, "Excavation");
         assertThat(tables(page)).hasCount(1);
     }
 
-    /** Asks for Excavation, in the panel, to be of the revenue, taken out of its main category first. */
+    /** Asks for Excavation, in the popup, to be of the revenue, taken out of its main category first. */
     private static void asksForRevenue() {
         panelAction("item", "categories.item.category").click();
         element("categories.itemCategory").selectOption("");
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.category")).hasText(Words.of("ar", "categories.standsAlone"));
         panelAction("item", "categories.item.side").click();
         element("categories.side.revenue.input").check();
         element("item.save").click();
     }
 
-    @Test(description = "New main category, New item in it and Rename work in the popup, which each closes", testName = "a7e2c9d4-1b3f-4e6a-9c8d-2f5b7e0a1c36", priority = 1)
-    public void newMainCategoryNewItemInItAndRenameWorkInThePopupWhichEachCloses() {
+    @Test(description = "New main category closes the popup once kept, and New item in it and Rename show the item there", testName = "a7e2c9d4-1b3f-4e6a-9c8d-2f5b7e0a1c36",
+            priority = 1)
+    public void newMainCategoryClosesThePopupOnceKeptAndNewItemInItAndRenameShowTheItemThere() {
         final @NotNull Page page = onCategories();
         newCategory("Finishing");
         addItem(page, "Paint");
@@ -218,9 +229,10 @@ public class StructureTest {
         assertThat(element("item.name")).hasValue("Paint");
         element("item.name").fill("Painting");
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.title")).hasText("Painting");
         assertThat(line(page, "Finishing")).containsText("1");
+        closeItem();
         Web.openItem("items");
         assertThat(itemRow(page, "Painting")).isVisible();
     }
@@ -232,7 +244,8 @@ public class StructureTest {
         element("item.name").fill("Tiles");
         element("categories.itemCategory").selectOption(new SelectOption().setLabel("Works"));
         element("item.save").click();
-        popupClosed();
+        itemShown();
+        closeItem();
         final @NotNull Locator works = page.locator("tbody[id^='items.group.']").filter(new Locator.FilterOptions().setHasText("Works")).locator("[id^='items.name.']");
         assertThat(works).hasText(new String[]{"Excavation", "Tiles"});
         itemRow(page, "Excavation").focus();
@@ -247,8 +260,8 @@ public class StructureTest {
         assertThat(works).hasText(new String[]{"Excavation", "Tiles"});
     }
 
-    @Test(description = "New table, a table's Edit, a table moved with Alt+Up, and Delete asked first, from an item's panel", testName = "3c7a9e15-8b2d-4f6c-a1e9-5d0b7f2c4e83", priority = 3)
-    public void newTableATablesEditATableMovedWithAltUpAndDeleteAskedFirstFromAnItemsPanel() {
+    @Test(description = "New table, a table's Edit, a table moved with Alt+Up, and Delete asked first, from an item's popup", testName = "3c7a9e15-8b2d-4f6c-a1e9-5d0b7f2c4e83", priority = 3)
+    public void newTableATablesEditATableMovedWithAltUpAndDeleteAskedFirstFromAnItemsPopup() {
         final @NotNull Page page = onExcavation();
         newTable("Ground floor");
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
@@ -256,13 +269,14 @@ public class StructureTest {
         assertThat(element("table.name")).hasValue("Ground floor");
         element("table.name").fill("Basement");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Basement"});
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).hasText(new String[]{"Excavation", "Basement"});
         tableNames(page).last().focus();
         page.keyboard().press("Alt+ArrowUp");
         assertThat(tableNames(page)).hasText(new String[]{"Basement", "Excavation"});
         Web.idle();
+        closeItem();
         page.waitForResponse(listed -> listed.url().contains("/tab/items"), () -> Web.openItem("items"));
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).hasText(new String[]{"Basement", "Excavation"});
         openItem(page, "Excavation");
@@ -270,7 +284,7 @@ public class StructureTest {
         element("table.delete").click();
         assertThat(element("table.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
         element("table.deletion.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation"});
     }
 
@@ -302,6 +316,7 @@ public class StructureTest {
         newItem("Safety");
         assertThat(element("item.category")).hasText(Words.of("ar", "categories.standsAlone"));
         assertThat(element("items.group.alone.expenses")).containsText("Safety");
+        closeItem();
         Web.openItem("categories");
         assertThat(line(page, "Safety")).containsText(Words.of("ar", "categories.standsAlone"));
         assertThat(line(page, "Works")).containsText("1");
@@ -310,14 +325,14 @@ public class StructureTest {
         panelAction("item", "categories.item.category").click();
         element("categories.itemCategory").selectOption(new SelectOption().setLabel("Works"));
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.category")).hasText("Works");
         assertThat(line(page, "Safety")).hasCount(0);
         assertThat(line(page, "Works")).containsText("2");
         panelAction("item", "categories.item.category").click();
         element("categories.itemCategory").selectOption("");
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.category")).hasText(Words.of("ar", "categories.standsAlone"));
         assertThat(line(page, "Safety")).isVisible();
     }
@@ -333,8 +348,9 @@ public class StructureTest {
         assertThat(element("categories.itemCategory").locator("option:checked")).hasText("Sales");
         element("item.name").fill("Villa sales");
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideRevenue"));
+        closeItem();
         Web.openItem("items");
         assertThat(element("items.table.revenue")).containsText("Villa sales");
         assertThat(element("items.table.expenses")).not().containsText("Villa sales");
@@ -345,6 +361,7 @@ public class StructureTest {
         final @NotNull Page page = onCategories();
         newCategory("Finishing");
         addItem(page, "Paint");
+        closeItem();
         line(page, "Finishing").click();
         assertThat(element("category.title")).hasText("Finishing");
         element("category.actions").click();
@@ -356,7 +373,8 @@ public class StructureTest {
         panelAction("item", "categories.item.category").click();
         element("categories.itemCategory").selectOption("");
         element("item.save").click();
-        popupClosed();
+        itemShown();
+        closeItem();
         Web.openItem("categories");
         line(page, "Finishing").click();
         Web.idle();
@@ -385,7 +403,7 @@ public class StructureTest {
         required(page, "الوصف").check();
         element("table.name").fill("Visits");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         openTable(page, "Visits");
         assertThat(inTable(page, "التاريخ")).isChecked();
         assertThat(required(page, "الوصف")).isChecked();
@@ -402,7 +420,7 @@ public class StructureTest {
             assertThat(inTable(page, fixed)).isChecked();
         }
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Plumbing"});
     }
 
@@ -426,7 +444,8 @@ public class StructureTest {
         assertThat(page.locator("[id^='table.contractor'], [id^='table.openValue']")).hasCount(0);
         element("table.value").fill("5,000");
         element("table.save").click();
-        popupClosed();
+        itemShown();
+        closeItem();
         element("web.item.contracts").click();
         final @NotNull Locator row = page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
         assertThat(row.locator("[id^='contracts.valueOf.']")).hasText("5,000.00");
@@ -446,7 +465,7 @@ public class StructureTest {
         assertThat(element("table.contract.input")).isChecked();
         element("table.popupClose").click();
         popupClosed();
-        assertThat(tables(page)).hasCount(1);
+        assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).hasCount(1);
     }
 
     @Test(description = "An item's side changes while nothing is entered in it", testName = "71a73b21-c8db-4da5-a7c1-419a9880f074", priority = 13)
@@ -456,7 +475,7 @@ public class StructureTest {
         panelAction("item", "categories.item.side").click();
         element("categories.side.revenue.input").check();
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.side")).hasText(Words.of("ar", "categories.sideRevenue"));
         assertThat(element("items.table.revenue")).containsText("Rent");
     }
@@ -476,13 +495,14 @@ public class StructureTest {
         assertThat(element("table.warning.1")).hasCount(0);
         assertThat(inTable(page, "Truck")).not().isChecked();
         element("table.popupClose").click();
+        openItem(page, "Excavation");
         openTable(page, "Excavation");
         assertThat(inTable(page, "Truck")).isChecked();
         inTable(page, "Truck").uncheck();
         element("table.save").click();
         assertThat(element("table.warning.0")).isVisible();
         element("table.save").click();
-        popupClosed();
+        itemShown();
         openTable(page, "Excavation");
         assertThat(inTable(page, "Truck")).not().isChecked();
     }
@@ -496,7 +516,7 @@ public class StructureTest {
         panelAction("item", "categories.item.rename").click();
         element("item.name").fill("Pipes");
         element("item.save").click();
-        popupClosed();
+        itemShown();
         assertThat(element("item.title")).hasText("Pipes");
         assertThat(tableNames(page)).hasText(new String[]{"Pipes"});
         assertThat(itemRow(page, "Pipes").locator("[id^='items.chip.']")).hasText(new String[]{"Pipes"});
@@ -512,6 +532,7 @@ public class StructureTest {
             assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
             element("table.cancel").click();
             popupClosed();
+            openItem(page, "Excavation");
         }
         assertThat(tables(page)).hasCount(1);
     }
@@ -525,7 +546,8 @@ public class StructureTest {
         element("table.save").click();
         assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
         element("table.cancel").click();
-        assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
+        popupClosed();
+        assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).hasText(new String[]{"Excavation", "Ground floor"});
     }
 
     @Test(description = "A table name with signs is shown as it was typed", testName = "c5326ed5-76b0-4666-9fa1-ca6c202dab1f", priority = 21)
@@ -545,7 +567,7 @@ public class StructureTest {
         element("table.contract.input").check();
         element("table.value").fill("1000");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
         assertThat(said).containsText(Words.of("ar", "tables.isContract"));
         assertThat(said).containsText("900.00");
@@ -605,7 +627,7 @@ public class StructureTest {
         askContract("Earthworks");
         element("table.value").fill("5,000");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Earthworks"});
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
         assertThat(said).containsText(Words.of("ar", "tables.isContract"));
@@ -619,7 +641,7 @@ public class StructureTest {
         askContract("Earthworks");
         assertThat(element("table.value")).hasValue("");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
         assertThat(said).containsText(Words.of("ar", "contracts.openValue"));
         assertThat(said).not().containsText(Words.of("ar", "contracts.remaining"));
@@ -636,7 +658,7 @@ public class StructureTest {
         element("table.value").fill("12.5");
         assertFalse(Web.refuses("table.value"), "two places at most");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(page.locator("[id^='item.table.'][id$='.line']").last()).containsText("12.50");
     }
 
@@ -649,14 +671,15 @@ public class StructureTest {
         assertThat(element("table.name")).hasValue("Ground floor");
         element("table.value").fill("1000");
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']").last()).hasClass(Pattern.compile("contract"));
         openTable(page, "Ground floor");
         element("table.contract.input").uncheck();
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(tableNames(page)).hasText(new String[]{"Excavation", "Ground floor"});
+        closeItem();
         element("web.item.contracts").click();
         assertThat(element("contracts.title")).isVisible();
         assertThat(page.locator("[id^='contracts.row.']")).hasCount(0);
@@ -670,7 +693,7 @@ public class StructureTest {
         element("table.delete").click();
         element("table.deletion.cancel").click();
         popupClosed();
-        assertThat(tables(page)).hasCount(2);
+        assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).hasCount(2);
     }
 
     @Test(description = "The search finds an item by its name or its main category's, and says when none matches", testName = "3e610dac-dd4e-4da6-9789-a7fd39606ba5",
@@ -678,6 +701,7 @@ public class StructureTest {
     public void theSearchFindsAnItemByItsNameOrItsMainCategorysAndSaysWhenNoneMatches() {
         final @NotNull Page page = onItems();
         newItem("Safety");
+        closeItem();
         Web.openSearch("items");
         element("items.search").fill("Exca");
         assertThat(itemRow(page, "Excavation")).isVisible();
@@ -716,6 +740,7 @@ public class StructureTest {
         assertThat(element("table.contract")).hasCount(0);
         assertThat(element("table.name")).isVisible();
         element("table.cancel").click();
+        openItem(page, "Excavation");
         openTable(page, "Earthworks");
         assertThat(element("table.save")).isDisabled();
         assertThat(element("table.delete")).isDisabled();
@@ -730,7 +755,8 @@ public class StructureTest {
         assertThat(inTable(page, "الاتفاقية")).not().isChecked();
         inTable(page, "الاتفاقية").check();
         element("table.save").click();
-        popupClosed();
+        itemShown();
+        closeItem();
         newRevenueItem("Rent");
         askNewTable();
         assertThat(inTable(page, "المورد")).not().isChecked();
@@ -743,13 +769,16 @@ public class StructureTest {
 
     @Test(description = "Escape closes the popup and leaves the details panel, then closes the panel", testName = "8ade6a5e-c709-4a82-8bd7-ea7f6ac14ad4", priority = 39)
     public void escapeClosesThePopupAndLeavesTheDetailsPanelThenClosesThePanel() {
-        final @NotNull Page page = onExcavation();
-        openTable(page, "Excavation");
+        final @NotNull Page page = onCategories();
+        line(page, "Works").click();
+        element("category.actions").click();
+        page.locator("[id^='categories.rename.']").click();
+        assertThat(element("category.popupTitle")).isVisible();
         page.keyboard().press("Escape");
         popupClosed();
-        assertThat(element("item.title")).isVisible();
+        assertThat(element("category.title")).isVisible();
         page.keyboard().press("Escape");
-        assertThat(element("item.title")).isHidden();
+        assertThat(element("category.title")).isHidden();
     }
 
     @Test(description = "An item is added with no table, and one is added to it after from its row", testName = "1fb6929f-b27c-439b-9569-9ecfcc25187f", priority = 43)
@@ -758,10 +787,11 @@ public class StructureTest {
         newItem("Plumbing");
         assertThat(tables(page)).hasCount(0);
         assertThat(itemRow(page, "Plumbing").locator("[id^='items.chip.']")).hasCount(0);
+        closeItem();
         itemRow(page, "Plumbing").locator("[id^='items.newTable.']").click();
         assertThat(element("table.popupTitle")).hasText(Words.of("ar", "tables.new"));
         element("table.save").click();
-        popupClosed();
+        itemShown();
         assertThat(itemRow(page, "Plumbing").locator("[id^='items.chip.']")).hasText(new String[]{"Plumbing"});
         assertThat(tableNames(page)).hasText(new String[]{"Plumbing"});
     }
@@ -778,5 +808,21 @@ public class StructureTest {
         assertThat(page.locator("tr[id^='items.item.'][draggable=true]")).hasCount(0);
         assertThat(page.locator("[id^='items.newTable.']")).hasCount(0);
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']")).isDisabled();
+    }
+
+    @Test(description = "An item opens in a popup, never the details panel, and a table kept from it shows the item again", testName = "e6a07581-ca51-42ea-a0ed-5110e5bd583f",
+            priority = 45)
+    public void anItemOpensInAPopupNeverTheDetailsPanelAndATableKeptFromItShowsTheItemAgain() {
+        final @NotNull Page page = onExcavation();
+        assertThat(element("web.popup").locator("[id='item.title']")).hasText("Excavation");
+        assertThat(element("web.details")).isEmpty();
+        openTable(page, "Excavation");
+        element("table.save").click();
+        itemShown();
+        assertThat(element("item.title")).hasText("Excavation");
+        assertThat(element("web.details")).isEmpty();
+        page.keyboard().press("Escape");
+        popupClosed();
+        assertThat(element("web.details")).isEmpty();
     }
 }

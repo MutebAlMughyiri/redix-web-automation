@@ -32,7 +32,7 @@ public class CapitalTest {
         return page;
     }
 
-    /** The tables of «رأس المال» of kept's project, in its panel on Items (redix-api #196 R3). */
+    /** The tables of «رأس المال» of kept's project, in its popup on Items (redix-api #196 R3; the owner, 7 Dec 2026). */
     private static @NotNull Locator tablesOf(final @NotNull Ledger.Kept kept) {
         final @NotNull Page page = onHome(kept);
         Web.openItem("items");
@@ -75,12 +75,12 @@ public class CapitalTest {
         assertThat(element("table.contract")).hasCount(0);
         element("table.name").fill("Partner B");
         element("table.save").click();
-        assertThat(element("web.popup")).isHidden();
+        assertThat(element("item.facts")).isVisible();
         assertThat(tables).hasText(new String[]{"Partner A", "Partner B"});
         tables.last().click();
         element("table.delete").click();
         element("table.deletion.save").click();
-        assertThat(element("web.popup")).isHidden();
+        assertThat(element("item.facts")).isVisible();
         assertThat(tables).hasText(new String[]{"Partner A"});
     }
 
@@ -99,14 +99,16 @@ public class CapitalTest {
 
     @Test(description = "A table's name is one no other table of its item has and holds the API's longest name", testName = "19ba4d4d-e789-4e6e-ada8-3c677154c879", priority = 4)
     public void aTablesNameIsOneNoOtherTableOfItsItemHasAndHoldsTheApisLongestName() {
-        final @NotNull Locator tables = tablesOf(Ledger.withCapital("Partner A"));
+        tablesOf(Ledger.withCapital("Partner A"));
         panelAction("item", "categories.newTable").click();
         assertThat(element("table.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
         element("table.name").fill("Partner A");
         element("table.save").click();
         assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableNameTaken"));
         element("table.cancel").click();
-        assertThat(tables).hasCount(1);
+        assertThat(element("web.popup")).isHidden();
+        assertThat(element("items.table.revenue").locator("tr[id^='items.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL)).locator("[id^='items.chip.']"))
+                .hasCount(1);
     }
 
     @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5)

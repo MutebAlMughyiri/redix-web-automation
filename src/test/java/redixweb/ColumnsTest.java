@@ -134,6 +134,7 @@ public class ColumnsTest {
             required(page, name).check();
         }
         element("table.save").click();
+        element("item.close").click();
         popupClosed();
         Web.openItem("columns");
     }
