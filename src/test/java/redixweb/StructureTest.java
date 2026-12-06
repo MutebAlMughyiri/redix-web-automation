@@ -537,17 +537,19 @@ public class StructureTest {
         assertThat(itemRow(page, "Excavation").locator("[id^='items.chip.']").last()).hasText("<b>Bold</b> & \"quoted\"");
     }
 
-    @Test(description = "A table holding entries is not deleted and does not become a contract", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22)
-    public void aTableHoldingEntriesIsNotDeletedAndDoesNotBecomeAContract() {
+    @Test(description = "A table holding entries becomes a contract its entries paid into but is not deleted", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22)
+    public void aTableHoldingEntriesBecomesAContractItsEntriesPaidIntoButIsNotDeleted() {
         final @NotNull Page page = onExcavation(Ledger.withEntries(List.of(100), List.of()));
         refusesToGo(page);
         openTable(page, "Excavation");
         element("table.contract.input").check();
         element("table.value").fill("1000");
         element("table.save").click();
-        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.tableHasEntries"));
-        element("table.cancel").click();
-        assertThat(tableNames(page)).hasText(new String[]{"Excavation"});
+        popupClosed();
+        final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
+        assertThat(said).containsText(Words.of("ar", "tables.isContract"));
+        assertThat(said).containsText("900.00");
+        refusesToGo(page);
     }
 
     @Test(description = "A table with an entry waiting for approval is not deleted", testName = "50ae5c7e-21a5-4171-812b-651ba2050f33", priority = 23)
