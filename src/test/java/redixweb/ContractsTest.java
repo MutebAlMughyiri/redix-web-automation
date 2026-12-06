@@ -104,8 +104,8 @@ public class ContractsTest {
         element("contracts.value").fill("");
         assertFalse(Web.refuses("contracts.value"), "an empty value");
         element("contract.save").click();
-        assertThat(element("contract.standing")).hasText(Words.of("ar", "contracts.openValue"));
-        assertThat(earthworks(page).locator("[id^='contracts.valueOf.']")).hasText(Words.of("ar", "contracts.open"));
+        assertThat(element("contract.standing")).hasText(Words.of("ar", "contracts.noValue"));
+        assertThat(earthworks(page).locator("[id^='contracts.valueOf.']")).hasText(Words.of("ar", "contracts.valueNotSet"));
     }
 
     @Test(description = "A contract's unit price is never below zero nor more than two decimals", testName = "70c238d0-da9b-473d-88a5-ec102e060649", priority = 6)

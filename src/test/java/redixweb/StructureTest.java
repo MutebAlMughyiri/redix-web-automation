@@ -643,7 +643,7 @@ public class StructureTest {
         element("table.save").click();
         itemShown();
         final @NotNull Locator said = page.locator("[id^='item.table.'][id$='.line']").last();
-        assertThat(said).containsText(Words.of("ar", "contracts.openValue"));
+        assertThat(said).containsText(Words.of("ar", "contracts.noValue"));
         assertThat(said).not().containsText(Words.of("ar", "contracts.remaining"));
     }
 
