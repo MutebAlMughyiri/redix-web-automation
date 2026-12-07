@@ -9,7 +9,6 @@ import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.People.Person;
@@ -17,10 +16,8 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
-import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 
 /**
@@ -129,15 +126,6 @@ public class ProjectsAndTheHomeTest {
         return page;
     }
 
-    /** Adds to kept's Works, as its manager, an expenses sheet called name with no table, and answers its id. */
-    private static @NotNull String addSheetToWorks(final @NotNull Ledger.Kept kept, final @NotNull String name) {
-        final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String works = given(Api.as(People.token(kept.manager()))).get(path + "/entry-tables").then().statusCode(200).extract()
-                .path("find { it.name == 'Works' }.id");
-        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", "expenses", "categoryId", works, "tables", List.of()))
-                .post(path + "/items").then().statusCode(201).extract().path("id");
-    }
-
     /** The line of the summary's category or item standing alone called name. */
     private static @NotNull Locator lineOf(final @NotNull Page page, final @NotNull String name) {
         return page.locator("[id^='summary.category.'][id$='.line']").filter(new Locator.FilterOptions().setHasText(name));
@@ -147,7 +135,7 @@ public class ProjectsAndTheHomeTest {
             priority = 7)
     public void aCategoryOfSeveralSheetsUnfoldsOnThemAndASheetOpensItsReport() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
-        final @NotNull String concrete = addSheetToWorks(kept, "Concrete");
+        final @NotNull String concrete = Ledger.addSheetToWorks(kept, "Concrete");
         final @NotNull Page page = atHomeOf(kept, kept.manager());
         final @NotNull String excavation = Ledger.excavation(kept);
         assertThat(element("summary.item." + excavation + ".open")).isHidden();
@@ -177,7 +165,7 @@ public class ProjectsAndTheHomeTest {
         final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
         final @NotNull Page page = atHomeOf(kept, kept.manager());
         lineOf(page, "رأس المال").click();
-        assertThat(element("itemReport.title")).hasText("رأس المال");
+        assertThat(element("itemReport.path.item")).hasText("رأس المال");
     }
 
     @Test(description = "A line of the summary opens nothing for whoever may not see reports", testName = "df15abad-1cad-4867-84c3-2718e3088c51", priority = 9)

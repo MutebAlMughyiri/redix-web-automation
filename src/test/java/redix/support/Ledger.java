@@ -165,6 +165,22 @@ public final class Ledger {
         return id;
     }
 
+    /** Adds to kept's Works, as its manager, an expenses sheet called name with no table, and answers its id. */
+    public static @NotNull String addSheetToWorks(final @NotNull Kept kept, final @NotNull String name) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String works = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract().path("find { it.name == 'Works' }.id");
+        return given(Api.as(token)).body(Map.of("name", name, "type", "expenses", "categoryId", works, "tables", List.of())).post(path + "/items").then()
+                .statusCode(201).extract().path("id");
+    }
+
+    /** Adds to kept's Excavation, as its manager, a contract called name of value with no payment, last among its tables, ticking no column of its own:
+     *  a second table its report shows, since a contract with a value shows before any entry does. */
+    public static void addContractToExcavation(final @NotNull Kept kept, final @NotNull String name, final int value) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "columns", List.of(), "isContract", true, "value", value))
+                .post("/projects/" + kept.projectId() + "/items/" + excavation(kept) + "/tables").then().statusCode(201);
+    }
+
     /** The id of kept's Excavation. */
     public static @NotNull String excavation(final @NotNull Kept kept) {
         return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()

@@ -43,22 +43,45 @@ public class ReportsTest {
         assertThat(element("reports.issue")).containsText("2");
     }
 
-    @Test(description = "Expenses, from the side menu, folds its categories open onto their items; an item lists its tables, and a table opens alone with its payments",
-            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 2)
-    public void expensesFoldsOpenOntoItemsAnItemListsItsTablesAndATableOpensAloneWithItsPayments() {
+    @Test(description = "An item holding one table opens on it at once, and the way back names neither its lone category nor the table", testName = "7b9e8311-1644-4299-867d-4f9a0eff8d47",
+            priority = 2)
+    public void anItemOfOneTableOpensOnItAndTheWayBackNamesNeitherCategoryNorTable() {
         final @NotNull Page page = onReports(Ledger.withEntries(List.of(100), List.of()));
+        openExcavation(page);
+        assertThat(page.locator("tr[id^='itemReport.row.']").filter(new Locator.FilterOptions().setHasText("Payment 1")).first()).isVisible();
+        assertThat(page.locator("tr[id^='itemReport.table.']")).hasCount(0);
+        assertThat(element("itemReport.path.category")).hasCount(0);
+        assertThat(element("itemReport.path.here")).hasCount(0);
+        assertThat(page.locator("span[id='itemReport.path.item']")).hasText("Excavation");
+    }
+
+    @Test(description = "Expenses, from the side menu, folds its categories open onto their items; an item of several tables lists them under its category, and a table opens alone with its payments",
+            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 2)
+    public void anItemOfSeveralTablesListsThemAndATableOpensAloneUnderItsCategory() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Ledger.addContractToExcavation(kept, "Finishing", 500);
+        Ledger.addSheetToWorks(kept, "Concrete");
+        final @NotNull Page page = onReports(kept);
+        openExcavation(page);
+        assertThat(element("web.tab.itemReport.title")).hasText("Excavation");
+        assertThat(page.locator("tr[id^='itemReport.table.']")).hasCount(2);
+        assertThat(element("itemReport.path.category")).hasText("Works");
+        page.locator("tr[id^='itemReport.table.']").first().click();
+        assertThat(element("itemReport.path.item")).hasText("Excavation");
+        assertThat(element("itemReport.path.here")).hasText("Excavation");
+        assertThat(page.locator("tr[id^='itemReport.row.']").filter(new Locator.FilterOptions().setHasText("Payment 1")).first()).isVisible();
+        element("itemReport.path.item").click();
+        assertThat(page.locator("tr[id^='itemReport.table.']")).hasCount(2);
+    }
+
+    /** Expenses, opened from the side menu with its total, Works folded open, and Excavation's report. */
+    private static void openExcavation(final @NotNull Page page) {
         Web.openItem("expenses");
         assertThat(element("itemReports.total")).hasText("100.00 \u20C1");
         final @NotNull Locator excavation = page.locator("[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first();
         assertThat(excavation).isHidden();
         page.locator("[id^='itemReports.category.'][id$='.body']").filter(new Locator.FilterOptions().setHasText("Works")).click();
         excavation.click();
-        assertThat(element("itemReport.title")).hasText("Excavation");
-        assertThat(element("web.tab.itemReport.title")).hasText("Excavation");
-        page.locator("tr[id^='itemReport.table.']").first().click();
-        assertThat(element("itemReport.path.item")).hasText("Excavation");
-        assertThat(page.locator("tr[id^='itemReport.row.']").filter(new Locator.FilterOptions().setHasText("Payment 1")).first()).isVisible();
-        element("itemReport.path.item").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 

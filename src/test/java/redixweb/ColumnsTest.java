@@ -156,7 +156,6 @@ public class ColumnsTest {
         page.locator("tr[id^='itemReports.category.'][id$='.body']").click();
         page.locator("tr[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first().click();
         assertThat(element("itemReport.title")).hasText("Excavation");
-        page.locator("tr[id^='itemReport.table.']").first().click();
     }
 
     @Test(description = "A column is added, edited and removed, asked first, from its panel, each in the popup", testName = "b510a86c-7785-4fb5-8dc2-142493b7383c", priority = 1)
