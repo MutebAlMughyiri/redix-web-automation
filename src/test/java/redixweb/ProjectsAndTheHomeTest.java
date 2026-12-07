@@ -9,6 +9,7 @@ import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.People.Person;
@@ -16,8 +17,10 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 
 /**
@@ -126,26 +129,46 @@ public class ProjectsAndTheHomeTest {
         return page;
     }
 
+    /** Adds to kept's Works, as its manager, an expenses sheet called name with no table, and answers its id. */
+    private static @NotNull String addSheetToWorks(final @NotNull Ledger.Kept kept, final @NotNull String name) {
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String works = given(Api.as(People.token(kept.manager()))).get(path + "/entry-tables").then().statusCode(200).extract()
+                .path("find { it.name == 'Works' }.id");
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", "expenses", "categoryId", works, "tables", List.of()))
+                .post(path + "/items").then().statusCode(201).extract().path("id");
+    }
+
     /** The line of the summary's category or item standing alone called name. */
     private static @NotNull Locator lineOf(final @NotNull Page page, final @NotNull String name) {
         return page.locator("[id^='summary.category.'][id$='.line']").filter(new Locator.FilterOptions().setHasText(name));
     }
 
-    @Test(description = "A category of the summary unfolds on its items, with no arrow, and an item opens its report", testName = "ad339adc-6e97-45c0-a02c-c865c6b60237",
+    @Test(description = "A category of several sheets unfolds on them, with no arrow, and a sheet opens its report", testName = "ad339adc-6e97-45c0-a02c-c865c6b60237",
             priority = 7)
-    public void aCategoryOfTheSummaryUnfoldsOnItsItemsAndAnItemOpensItsReport() {
+    public void aCategoryOfSeveralSheetsUnfoldsOnThemAndASheetOpensItsReport() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String concrete = addSheetToWorks(kept, "Concrete");
         final @NotNull Page page = atHomeOf(kept, kept.manager());
         final @NotNull String excavation = Ledger.excavation(kept);
         assertThat(element("summary.item." + excavation + ".open")).isHidden();
         lineOf(page, "Works").click();
         assertThat(element("summary.item." + excavation + ".name")).hasText("Excavation");
         assertThat(element("summary.item." + excavation + ".figure")).containsText("100");
+        assertThat(element("summary.item." + concrete + ".name")).hasText("Concrete");
         assertThat(element("summary.card").locator(".arrow")).hasCount(0);
         lineOf(page, "Works").click();
         assertThat(element("summary.item." + excavation + ".open")).isHidden();
         lineOf(page, "Works").click();
         element("summary.item." + excavation + ".open").click();
+        assertThat(element("itemReport.title")).hasText("Excavation");
+    }
+
+    @Test(description = "A category holding one sheet opens that sheet's report at once, unfolding nothing", testName = "c19e1894-6701-4875-8cfc-c7ee590077a6", priority = 7)
+    public void aCategoryHoldingOneSheetOpensItsReportAtOnce() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = atHomeOf(kept, kept.manager());
+        assertThat(element("summary.card").locator("details")).hasCount(0);
+        lineOf(page, "Works").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
