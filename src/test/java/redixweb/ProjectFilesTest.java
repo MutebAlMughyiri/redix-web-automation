@@ -97,14 +97,14 @@ public class ProjectFilesTest {
         Web.openItem("loadFile");
         element("loadFile.file").setInputFiles(file);
         assertThat(element("loadFile.question")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
-        Web.openItem("categories");
-        assertThat(page.locator("[id='categories.table.expenses']")).not().containsText("Finishing");
+        Web.openItem("items");
+        assertThat(page.locator("[id='items.table.expenses']")).not().containsText("Finishing");
         Web.openItem("loadFile");
         element("loadFile.file").setInputFiles(file);
         element("loadFile.confirm").click();
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
-        Web.openItem("categories");
-        assertThat(page.locator("[id='categories.table.expenses']")).containsText("Finishing");
+        Web.openItem("items");
+        assertThat(page.locator("[id='items.table.expenses']")).containsText("Finishing");
     }
 
     @Test(description = "Export tables hands over a file another project imports", testName = "b83c7f6f-55fb-4d79-bf47-fd01aabaf72e", priority = 6)
@@ -123,8 +123,8 @@ public class ProjectFilesTest {
         element("loadFile.file").setInputFiles(kept);
         element("loadFile.confirm").click();
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
-        Web.openItem("categories");
-        assertThat(other.locator("[id='categories.table.expenses']")).containsText("Finishing");
+        Web.openItem("items");
+        assertThat(other.locator("[id='items.table.expenses']")).containsText("Finishing");
     }
 
     @Test(description = "A file that breaks a rule of the structure is refused with its words", testName = "cc93712f-0fd8-4947-9b97-a8b28e0f0a19", priority = 7)

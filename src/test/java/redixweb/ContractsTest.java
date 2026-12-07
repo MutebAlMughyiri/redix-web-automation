@@ -4,14 +4,18 @@
 package redixweb;
 
 import static io.restassured.RestAssured.given;
+import io.restassured.path.json.JsonPath;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import redix.support.Api;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.SelectOption;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
@@ -20,6 +24,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -140,5 +145,26 @@ public class ContractsTest {
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         assertThat(element("contracts.notes")).hasAttribute("maxlength", Limits.of("contractNotesMaxLength"));
+    }
+
+    @Test(description = "A contract with a payment still offers its item, and moves to another with it", testName = "5db88bde-f36d-45ed-978c-a55f7ff506e5", priority = 9)
+    public void aContractWithAPaymentStillOffersItsItemAndMovesToAnotherWithIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
+        given(Api.as(token)).body(Map.of("id", UUID.randomUUID().toString(), "itemId", contracts.getString("[0].itemId"), "tableId", contracts.getString("[0].id"),
+                "date", LocalDate.now().minusDays(1).toString(), "amount", 40, "movement", "plus", "description", "Cement", "submit", false,
+                "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
+                .then().statusCode(201);
+        given(Api.as(token)).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post(path + "/items").then().statusCode(201);
+        final @NotNull Page page = onContracts(kept);
+        earthworks(page).click();
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.item").selectOption(new SelectOption().setLabel("Plumbing"));
+        element("contract.save").click();
+        assertThat(element("contract.item")).hasText("Plumbing");
+        assertThat(earthworks(page).locator("[id^='contracts.item.']")).hasText("Plumbing");
+        given(Api.as(token)).get(path + "/contracts").then().statusCode(200).body("[0].hasPayments", equalTo(true));
     }
 }

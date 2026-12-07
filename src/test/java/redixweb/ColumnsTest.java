@@ -124,17 +124,20 @@ public class ColumnsTest {
         assertThat(row(page, name)).hasCount(0);
     }
 
+    /** The chip of Excavation's table on Items, which opens its popup. */
+    private static @NotNull Locator excavationTable(final @NotNull Page page) {
+        return page.locator("tr[id^='items.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).locator("[id^='items.chip.']").first();
+    }
+
     /** Ticks, in Excavation's table popup on Items, the column named name, required or not, and comes back to Columns. */
     private static void tickInExcavation(final @NotNull Page page, final @NotNull String name, final boolean isRequired) {
         Web.openItem("items");
-        page.locator("[id^='items.name.']").filter(new Locator.FilterOptions().setHasText("Excavation")).click();
-        page.locator("button[id^='item.table.'][id$='.open']").first().click();
+        excavationTable(page).click();
         inTable(page, name).check();
         if (isRequired) {
             required(page, name).check();
         }
         element("table.save").click();
-        element("item.close").click();
         popupClosed();
         Web.openItem("columns");
     }
@@ -326,14 +329,13 @@ public class ColumnsTest {
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy", "Return"});
     }
 
-    @Test(description = "Whoever may not shape the structure sees neither Main categories, nor Items, nor Columns", testName = "a68a2475-45f7-4ec4-9167-8d342a653715",
-            priority = 12)
-    public void whoeverMayNotShapeTheStructureSeesNeitherMainCategoriesNorItemsNorColumns() {
+    @Test(description = "Whoever may not shape the structure sees neither Items nor Columns", testName = "a68a2475-45f7-4ec4-9167-8d342a653715", priority = 12)
+    public void whoeverMayNotShapeTheStructureSeesNeitherItemsNorColumns() {
         Web.page();
         Web.signIn(People.inAProject());
         Web.current().locator("[id^='projects.card.']").first().click();
         assertThat(element("home.title")).isVisible();
-        for (final @NotNull String item : List.of("categories", "items", "columns")) {
+        for (final @NotNull String item : List.of("items", "columns")) {
             assertThat(element("web.item." + item)).hasCount(0);
         }
     }
@@ -346,7 +348,7 @@ public class ColumnsTest {
         Web.signIn(People.in(kept, "seeReports"));
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
-        for (final @NotNull String address : List.of("/tab/columns", "/tab/items", "/tab/categories", "/popup/column/new", "/popup/structure/item/new",
+        for (final @NotNull String address : List.of("/tab/columns", "/tab/items", "/popup/column/new", "/popup/structure/item/new",
                 "/popup/structure/category/new")) {
             final @NotNull String shown = page.request().get(Web.URL + address).text();
             assertFalse(shown.contains("columns.row.") || shown.contains("Excavation") || shown.contains("column.form")
@@ -477,8 +479,7 @@ public class ColumnsTest {
         element("column.save").click();
         popupClosed();
         Web.openItem("items");
-        page.locator("[id^='items.name.']").filter(new Locator.FilterOptions().setHasText("Excavation")).click();
-        page.locator("button[id^='item.table.'][id$='.open']").first().click();
+        excavationTable(page).click();
         assertThat(inTable(page, "Vendor")).isChecked();
         assertThat(inTable(page, "المورد")).hasCount(0);
     }
@@ -618,5 +619,17 @@ public class ColumnsTest {
         popupClosed();
         assertThat(row(page, "Note")).isVisible();
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy"});
+    }
+
+    @Test(description = "Escape closes the popup and leaves the details panel, then closes the panel", testName = "8ade6a5e-c709-4a82-8bd7-ea7f6ac14ad4", priority = 32)
+    public void escapeClosesThePopupAndLeavesTheDetailsPanelThenClosesThePanel() {
+        final @NotNull Page page = onColumns();
+        open(page, "المورد");
+        edit();
+        page.keyboard().press("Escape");
+        popupClosed();
+        assertThat(element("column.title")).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(element("column.title")).isHidden();
     }
 }
