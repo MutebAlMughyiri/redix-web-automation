@@ -166,7 +166,7 @@ public final class Ledger {
     }
 
     /** The id of kept's Excavation. */
-    private static @NotNull String excavation(final @NotNull Kept kept) {
+    public static @NotNull String excavation(final @NotNull Kept kept) {
         return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()
                 .path("collectMany { it.items }.find { it.name == 'Excavation' }.id");
     }

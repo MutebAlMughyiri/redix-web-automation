@@ -69,8 +69,8 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.pending")).hasCount(0);
     }
 
-    @Test(description = "Revenue and Expenses show their categories side by side, and nothing folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3)
-    public void revenueAndExpensesShowTheirCategoriesSideBySideAndNothingFolds() {
+    @Test(description = "Revenue and Expenses show their categories side by side, and neither side folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3)
+    public void revenueAndExpensesShowTheirCategoriesSideBySideAndNeitherSideFolds() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.page();
         Web.signIn(kept.manager());
@@ -80,7 +80,6 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.expenses.shares")).containsText("Works");
         element("summary.revenue.body").click();
         assertThat(element("summary.expenses.shares")).isVisible();
-        assertThat(element("summary.card").locator("details")).hasCount(0);
         final @NotNull BoundingBox page = element("home.page").boundingBox(), content = element("web.content").boundingBox();
         Assert.assertTrue(Math.abs((page.x + page.width / 2) - (content.x + content.width / 2)) < 20, "the home stands in the middle of the page");
     }
@@ -116,5 +115,55 @@ public class ProjectsAndTheHomeTest {
         element("web.projects." + id).click();
         assertThat(element("home.title")).isVisible();
         assertThat(element("home.addEntry." + id)).isVisible();
+    }
+
+    /** The home of kept's project, signed in as person. */
+    private static @NotNull Page atHomeOf(final @NotNull Ledger.Kept kept, final @NotNull Person person) {
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("projects.card." + kept.projectId()).click();
+        assertThat(element("home.title")).isVisible();
+        return page;
+    }
+
+    /** The line of the summary's category or item standing alone called name. */
+    private static @NotNull Locator lineOf(final @NotNull Page page, final @NotNull String name) {
+        return page.locator("[id^='summary.category.'][id$='.line']").filter(new Locator.FilterOptions().setHasText(name));
+    }
+
+    @Test(description = "A category of the summary unfolds on its items, with no arrow, and an item opens its report", testName = "ad339adc-6e97-45c0-a02c-c865c6b60237",
+            priority = 7)
+    public void aCategoryOfTheSummaryUnfoldsOnItsItemsAndAnItemOpensItsReport() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = atHomeOf(kept, kept.manager());
+        final @NotNull String excavation = Ledger.excavation(kept);
+        assertThat(element("summary.item." + excavation + ".open")).isHidden();
+        lineOf(page, "Works").click();
+        assertThat(element("summary.item." + excavation + ".name")).hasText("Excavation");
+        assertThat(element("summary.item." + excavation + ".figure")).containsText("100");
+        assertThat(element("summary.card").locator(".arrow")).hasCount(0);
+        lineOf(page, "Works").click();
+        assertThat(element("summary.item." + excavation + ".open")).isHidden();
+        lineOf(page, "Works").click();
+        element("summary.item." + excavation + ".open").click();
+        assertThat(element("itemReport.title")).hasText("Excavation");
+    }
+
+    @Test(description = "An item standing alone in the summary opens its report", testName = "4526063f-397a-4808-a254-a63b4943d936", priority = 8)
+    public void anItemStandingAloneInTheSummaryOpensItsReport() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull Page page = atHomeOf(kept, kept.manager());
+        lineOf(page, "رأس المال").click();
+        assertThat(element("itemReport.title")).hasText("رأس المال");
+    }
+
+    @Test(description = "A line of the summary opens nothing for whoever may not see reports", testName = "df15abad-1cad-4867-84c3-2718e3088c51", priority = 9)
+    public void aLineOfTheSummaryOpensNothingForWhoeverMayNotSeeReports() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = atHomeOf(kept, People.in(kept));
+        assertThat(element("summary.card").locator("details, a")).hasCount(0);
+        lineOf(page, "Works").click();
+        assertThat(element("home.title")).isVisible();
+        assertThat(element("summary.item." + Ledger.excavation(kept) + ".open")).hasCount(0);
     }
 }
