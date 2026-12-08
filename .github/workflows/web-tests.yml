@@ -1,4 +1,4 @@
-# Every web test against a fresh Go server built from redix-api's branch of the same name (main on main and nightly, code-193 on code-193): Dev, an
+# Every web test against a fresh Go server built from redix-api's branch of the same name (main on main and nightly): Dev, an
 # empty database, the admin named below, its web on 5020. On every
 # push, nightly, and from Actions' Run workflow. The Extent report is kept as the run's artifact. Never qa (redix-api #161).
 name: Web tests
