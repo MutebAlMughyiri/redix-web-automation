@@ -36,6 +36,12 @@ public class ProjectFilesTest {
         return page;
     }
 
+    /** Presses action, one of the project's files in More info: exportTables, importFile, archive or retrieve (the owner, 8 Dec 2026). */
+    private static void fromMoreInfo(final @NotNull String action) {
+        Web.openItem("projectInfo");
+        element("projectInfo." + action).click();
+    }
+
     /** A project file of no entries holding part, such as "categories":[…]. */
     private static @NotNull FilePayload projectFile(final @NotNull String part) {
         final @NotNull String file = "{\"format\":\"redix.project\",\"version\":5,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
@@ -45,7 +51,7 @@ public class ProjectFilesTest {
     @Test(description = "Import a file lists every row it was refused for, and says when there is nothing to add", testName = "9a4c2e7b-1f5d-4b8a-a3e6-5d0c8b2f7e14", priority = 1)
     public void importAFileListsEveryRowItWasRefusedForAndSaysWhenThereIsNothingToAdd() {
         onHome(Ledger.withEntries(List.of(), List.of()));
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         assertThat(element("loadFile.what")).hasText(Words.of("ar", "projects.loadFileWhat"));
         element("loadFile.file").setInputFiles(projectFile("\"accounts\":[{\"name\":\"No such account\",\"type\":\"cashCustody\",\"actualBalance\":10}]"));
         assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.rowsRefused"));
@@ -60,11 +66,11 @@ public class ProjectFilesTest {
             priority = 2)
     public void archiveHandsTheProjectsFileOverAndRetrievePreviewsItThenRetrievesIt() throws Exception {
         final @NotNull Page page = onHome(Ledger.withEntries(List.of(100), List.of()));
-        final @NotNull Download archive = page.waitForDownload(() -> Web.openItem("archive"));
+        final @NotNull Download archive = page.waitForDownload(() -> fromMoreInfo("archive"));
         Assert.assertTrue(archive.suggestedFilename().endsWith(".json"), archive.suggestedFilename());
         final @NotNull Path kept = Files.createTempFile("archive", ".json");
         archive.saveAs(kept);
-        Web.openItem("retrieve");
+        fromMoreInfo("retrieve");
         element("retrieve.file").setInputFiles(kept);
         assertThat(element("retrieve.takenBy")).isVisible();
         assertThat(element("retrieve.part.entries")).containsText(Words.of("ar", "projects.retrieve.part.entries"));
@@ -75,7 +81,7 @@ public class ProjectFilesTest {
     @Test(description = "Load file takes a JSON file and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3)
     public void loadFileTakesAJsonFileAndRefusesOneThatIsNoProjectFileWithItsWords() {
         onHome(Ledger.withEntries(List.of(), List.of()));
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         assertThat(element("loadFile.file")).hasAttribute("accept", ".json");
         element("loadFile.file").setInputFiles(new FilePayload("other.json", "application/json", "{\"format\":\"other\"}".getBytes(StandardCharsets.UTF_8)));
         assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.notAProjectFile"));
@@ -84,7 +90,7 @@ public class ProjectFilesTest {
     @Test(description = "Retrieve takes a JSON file and refuses one that is no archive with its words", testName = "1d71187a-bec6-4be5-b004-958e37077a2f", priority = 4)
     public void retrieveTakesAJsonFileAndRefusesOneThatIsNoArchiveWithItsWords() {
         onHome(Ledger.withEntries(List.of(), List.of()));
-        Web.openItem("retrieve");
+        fromMoreInfo("retrieve");
         assertThat(element("retrieve.file")).hasAttribute("accept", ".json");
         element("retrieve.file").setInputFiles(projectFile(""));
         assertThat(element("retrieve.refusal")).hasText(Words.of("ar", "projects.retrieve.notAnArchive"));
@@ -94,12 +100,12 @@ public class ProjectFilesTest {
     public void aFileIsImportedOnceItsPreviewIsConfirmedAndAddsNothingTheSecondTime() {
         final @NotNull Page page = onHome(Ledger.withEntries(List.of(), List.of()));
         final @NotNull FilePayload file = projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[]}]");
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(file);
         assertThat(element("loadFile.question")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
         Web.openItem("items");
         assertThat(page.locator("[id='items.table.expenses']")).not().containsText("Finishing");
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(file);
         element("loadFile.confirm").click();
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
@@ -113,13 +119,13 @@ public class ProjectFilesTest {
         given(Api.as(People.token(from.manager()))).body(Map.of("name", "Finishing", "isRevenue", false)).post("/projects/" + from.projectId() + "/categories").then()
                 .statusCode(201);
         final @NotNull Page page = onHome(from);
-        final @NotNull Download exported = page.waitForDownload(() -> Web.openItem("exportTables"));
+        final @NotNull Download exported = page.waitForDownload(() -> fromMoreInfo("exportTables"));
         Assert.assertTrue(exported.suggestedFilename().endsWith(".json"), exported.suggestedFilename());
         final @NotNull Path kept = Files.createTempFile("tables", ".json");
         exported.saveAs(kept);
         Assert.assertFalse(Files.readString(kept, StandardCharsets.UTF_8).contains("Payment 1"), "the tables file holds an entry");
         final @NotNull Page other = onHome(Ledger.withEntries(List.of(), List.of()));
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(kept);
         element("loadFile.confirm").click();
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
@@ -130,9 +136,36 @@ public class ProjectFilesTest {
     @Test(description = "A file that breaks a rule of the structure is refused with its words", testName = "cc93712f-0fd8-4947-9b97-a8b28e0f0a19", priority = 7)
     public void aFileThatBreaksARuleOfTheStructureIsRefusedWithItsWords() {
         onHome(Ledger.withEntries(List.of(), List.of()));
-        Web.openItem("loadFile");
+        fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[{\"name\":\"Villa sales\",\"side\":\"revenue\",\"tables\":[]}]}]"));
         assertThat(element("loadFile.place.0")).containsText("Villa sales");
         assertThat(element("loadFile.reason.0")).hasText(Words.of("ar", "categories.itemOfOtherSide"));
+    }
+
+    @Test(description = "More info offers the project's files to whoever handles them, Import and Retrieve gray once it is finished, and the side menu lists none",
+            testName = "584f1cea-6316-43ee-b4e1-551c77631b40", priority = 8)
+    public void moreInfoOffersTheProjectsFilesToWhoeverHandlesThemImportAndRetrieveGrayOnceItIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull People.Person member = People.in(kept);
+        onHome(kept);
+        for (final @NotNull String action : List.of("exportTables", "loadFile", "archive", "retrieve")) {
+            assertThat(element("web.item." + action)).hasCount(0);
+        }
+        Web.openItem("projectInfo");
+        assertThat(element("projectInfo.importFile")).isEnabled();
+        assertThat(element("projectInfo.retrieve")).isEnabled();
+        Ledger.close(kept);
+        onHome(kept);
+        Web.openItem("projectInfo");
+        assertThat(element("projectInfo.exportTables")).isVisible();
+        assertThat(element("projectInfo.archive")).isVisible();
+        assertThat(element("projectInfo.importFile")).isDisabled();
+        assertThat(element("projectInfo.retrieve")).isDisabled();
+        Web.page();
+        Web.signIn(member);
+        element("projects.card." + kept.projectId()).click();
+        Web.openItem("projectInfo");
+        assertThat(element("projectInfo.title")).isVisible();
+        assertThat(element("projectInfo.fileActions")).hasCount(0);
     }
 }
