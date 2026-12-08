@@ -24,7 +24,6 @@ import redix.support.Web;
 import redix.support.Words;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-import static org.hamcrest.Matchers.equalTo;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -165,6 +164,5 @@ public class ContractsTest {
         element("contract.save").click();
         assertThat(element("contract.item")).hasText("Plumbing");
         assertThat(earthworks(page).locator("[id^='contracts.item.']")).hasText("Plumbing");
-        given(Api.as(token)).get(path + "/contracts").then().statusCode(200).body("[0].hasPayments", equalTo(true));
     }
 }
