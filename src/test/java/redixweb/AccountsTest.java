@@ -207,4 +207,20 @@ public class AccountsTest {
         assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
         assertThat(element("transfer.notes")).hasAttribute("maxlength", Limits.of("transferNotesMaxLength"));
     }
+
+    @Test(description = "A transfer saved after the project was finished says the project is finished", testName = "47b085c1-a11d-4e9d-b8d3-6999a4d7232e", priority = 14)
+    public void aTransferSavedAfterTheProjectWasFinishedSaysTheProjectIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        onAccounts(kept);
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+        element("transfer.amount").fill("100");
+        Ledger.close(kept);
+        element("transfer.save").click();
+        assertThat(element("transfer.refusal")).hasText(Words.of("ar", "transfers.projectFinished"));
+    }
 }
