@@ -7,6 +7,7 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
@@ -129,5 +130,13 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.send")).isEnabled();
         element("permissionRequest.generateReports.input").check();
         assertThat(element("permissionRequest.send")).isDisabled();
+    }
+
+    @Test(description = "My permissions keeps the tables' heading over their ticks", testName = "88cacb77-eee1-4c79-82be-591d2fc41635", priority = 9)
+    public void myPermissionsKeepsTheTablesHeadingOverTheirTicks() {
+        onMyPermissions(Ledger.withEntries(List.of(1200), List.of()));
+        final @NotNull BoundingBox heading = element("tables.heading").boundingBox(), ticks = element("tables.ticks").boundingBox();
+        assertTrue(ticks.y >= heading.y + heading.height && ticks.y < heading.y + heading.height + 40, "the ticks start under the heading");
+        assertTrue(ticks.x < heading.x + heading.width && heading.x < ticks.x + ticks.width, "the ticks stand in the heading's column");
     }
 }
