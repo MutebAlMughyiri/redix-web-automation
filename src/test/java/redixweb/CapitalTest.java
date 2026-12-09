@@ -13,8 +13,6 @@ import redix.support.Limits;
 import redix.support.Web;
 import redix.support.Words;
 
-import java.util.List;
-
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
@@ -109,7 +107,7 @@ public class CapitalTest {
 
     @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5)
     public void aNewProjectHasNoCapitalAndNothingOfTheOldPartnersPage() {
-        final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
         assertThat(element("web.item.partners")).hasCount(0);
         Web.openItem("items");
         assertThat(element("items.title")).isVisible();

@@ -41,7 +41,7 @@ public class ProjectFilesTest {
 
     @Test(description = "Import a file lists every row it was refused for, and says when there is nothing to add", testName = "9a4c2e7b-1f5d-4b8a-a3e6-5d0c8b2f7e14", priority = 1)
     public void importAFileListsEveryRowItWasRefusedForAndSaysWhenThereIsNothingToAdd() {
-        Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
         assertThat(element("loadFile.what")).hasText(Words.of("ar", "projects.loadFileWhat"));
         element("loadFile.file").setInputFiles(projectFile("\"accounts\":[{\"name\":\"No such account\",\"type\":\"cashCustody\",\"actualBalance\":10}]"));
@@ -71,7 +71,7 @@ public class ProjectFilesTest {
 
     @Test(description = "Load file takes a JSON file and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3)
     public void loadFileTakesAJsonFileAndRefusesOneThatIsNoProjectFileWithItsWords() {
-        Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
         assertThat(element("loadFile.file")).hasAttribute("accept", ".json");
         element("loadFile.file").setInputFiles(new FilePayload("other.json", "application/json", "{\"format\":\"other\"}".getBytes(StandardCharsets.UTF_8)));
@@ -80,7 +80,7 @@ public class ProjectFilesTest {
 
     @Test(description = "Retrieve takes a JSON file and refuses one that is no archive with its words", testName = "1d71187a-bec6-4be5-b004-958e37077a2f", priority = 4)
     public void retrieveTakesAJsonFileAndRefusesOneThatIsNoArchiveWithItsWords() {
-        Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("retrieve");
         assertThat(element("retrieve.file")).hasAttribute("accept", ".json");
         element("retrieve.file").setInputFiles(projectFile(""));
@@ -89,7 +89,7 @@ public class ProjectFilesTest {
 
     @Test(description = "A file is imported once its preview is confirmed, and adds nothing the second time", testName = "4db7803d-95a2-4950-a4c1-ee20174a57d3", priority = 5)
     public void aFileIsImportedOnceItsPreviewIsConfirmedAndAddsNothingTheSecondTime() {
-        final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
         final @NotNull FilePayload file = projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[]}]");
         fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(file);
@@ -115,7 +115,7 @@ public class ProjectFilesTest {
         final @NotNull Path kept = Files.createTempFile("tables", ".json");
         exported.saveAs(kept);
         Assert.assertFalse(Files.readString(kept, StandardCharsets.UTF_8).contains("Payment 1"), "the tables file holds an entry");
-        final @NotNull Page other = Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page other = Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(kept);
         element("loadFile.confirm").click();
@@ -126,7 +126,7 @@ public class ProjectFilesTest {
 
     @Test(description = "A file that breaks a rule of the structure is refused with its words", testName = "cc93712f-0fd8-4947-9b97-a8b28e0f0a19", priority = 7)
     public void aFileThatBreaksARuleOfTheStructureIsRefusedWithItsWords() {
-        Web.atHome(Ledger.withEntries(List.of(), List.of()));
+        Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(projectFile("\"categories\":[{\"name\":\"Finishing\",\"isRevenue\":false,\"items\":[{\"name\":\"Villa sales\",\"side\":\"revenue\",\"tables\":[]}]}]"));
         assertThat(element("loadFile.place.0")).containsText("Villa sales");
@@ -136,7 +136,7 @@ public class ProjectFilesTest {
     @Test(description = "More info offers the project's files to whoever handles them, Import and Retrieve gray once it is finished, and the side menu lists none",
             testName = "584f1cea-6316-43ee-b4e1-551c77631b40", priority = 8)
     public void moreInfoOffersTheProjectsFilesToWhoeverHandlesThemImportAndRetrieveGrayOnceItIsFinished() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull People.Person member = People.in(kept);
         Web.atHome(kept);
         for (final @NotNull String action : List.of("exportTables", "loadFile", "archive", "retrieve")) {

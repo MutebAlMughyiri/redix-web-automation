@@ -24,7 +24,7 @@ import static redix.support.Web.element;
 public class ProjectInfoTest {
     /** More info of a new manager's project, signed in as its manager. */
     private static @NotNull Page onProjectInfo() {
-        return Web.on(Ledger.withEntries(List.of(), List.of()), "projectInfo");
+        return Web.on(Ledger.withNoEntries(), "projectInfo");
     }
 
     /** A map link no place answers, which a project's location may hold. */
@@ -60,7 +60,7 @@ public class ProjectInfoTest {
 
     @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3)
     public void aProjectsTimeZoneIsChosenAmongTheApisOwn() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
@@ -102,7 +102,7 @@ public class ProjectInfoTest {
 
     @Test(description = "A member reads the location with its change button gray", testName = "c82869de-ba1c-45c0-a579-79ce88642981", priority = 6)
     public void aMemberReadsTheLocationWithItsChangeButtonGray() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         given(Api.as(People.token(kept.manager()))).body(Map.of("location", MAP_LINK)).put("/projects/" + kept.projectId() + "/location").then().statusCode(200);
         Web.page();
         Web.signIn(People.in(kept));

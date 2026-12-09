@@ -145,7 +145,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry sends a purchase for approval, and the new entry shows in the panel", testName = "883bacdf-d1ee-4e83-a84b-99e3475d97ae", priority = 6)
     public void addEntrySendsAPurchaseForApprovalAndTheNewEntryShowsInThePanel() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         element("addEntry.description").fill("Web payment");
         typeAmount("plus", "1,500");
         element("addEntry.send").click();
@@ -158,7 +158,7 @@ public class EntriesTest {
     @Test(description = "Add entry stops an amount that is no number in the browser, says why an amount of zero cannot be saved, and keeps what was typed",
             testName = "584cf050-39d9-464a-932a-373858b7bc75", priority = 7)
     public void addEntryStopsAnAmountThatIsNoNumberAndSaysWhyZeroCannotBeSaved() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         element("addEntry.description").fill("Web payment");
         typeAmount("plus", "abc");
         element("addEntry.send").click();
@@ -219,7 +219,7 @@ public class EntriesTest {
     @Test(description = "Add entry keeps the invoice chosen, through a change of table, and the entry's panel hands it over",
             testName = "7b3e9a1c-6d4f-4e2b-a8c5-0f1d7e9b3a62", priority = 11)
     public void addEntryKeepsTheInvoiceChosenThroughAChangeOfTableAndTheEntrysPanelHandsItOver() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "entries");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "entries");
         element("entries.new").click();
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.file").setInputFiles(new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
@@ -272,7 +272,7 @@ public class EntriesTest {
     @Test(description = "Quick add adds a missing supplier from Add entry and picks it, a VAT number another supplier holds as well",
             testName = "17794bd1-4561-4b21-b906-2d5766bb1790", priority = 14)
     public void quickAddAddsAMissingSupplierFromAddEntryAndPicksItAVatNumberAnotherHoldsAsWell() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         element("addEntry.supplierSearch").fill("Web supplier");
         element("addEntry.quickAddOpen").click();
         assertThat(element("addEntry.quickAddName")).hasValue("Web supplier");
@@ -326,7 +326,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry's tables are the ones offered to the person", testName = "7134a403-007c-40a7-b795-7779fdab8bfb", priority = 17)
     public void addEntrysTablesAreTheOnesOfferedToThePerson() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200)
                 .extract().jsonPath().getList("collectMany { it.items }.collectMany { it.tables }.id");
         Web.on(kept, "entries");
@@ -336,7 +336,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry offers the active payment methods only", testName = "8d95cd74-bb90-47a9-a895-38e11f7fe416", priority = 18)
     public void addEntryOffersTheActivePaymentMethodsOnly() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String cheque = withMethod(kept, "Cheque", List.of(idOf(kept, "/accounts", "Bank")));
         final @NotNull String token = People.token(kept.manager());
         given(Api.as(token)).post("/projects/" + kept.projectId() + "/payment-methods/" + cheque + "/disable").then().statusCode(200);
@@ -353,7 +353,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry never offers a disabled account", testName = "4eb4eb74-d9ae-4474-8ea1-56fc4096576d", priority = 19)
     public void addEntryNeverOffersADisabledAccount() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String bank = idOf(kept, "/accounts", "Bank");
         final @NotNull String oldSafe = withAccount(kept, "Old safe");
         final @NotNull String cheque = withMethod(kept, "Cheque", List.of(bank, oldSafe));
@@ -366,7 +366,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry's accounts follow the payment method chosen", testName = "4687ed58-6562-4071-97d9-1ad41be89ae5", priority = 20)
     public void addEntrysAccountsFollowThePaymentMethodChosen() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String bank = idOf(kept, "/accounts", "Bank");
         final @NotNull String siteSafe = withAccount(kept, "Site safe");
         final @NotNull String cheque = withMethod(kept, "Cheque", List.of(siteSafe));
@@ -378,13 +378,13 @@ public class EntriesTest {
 
     @Test(description = "An entry's description holds the API's longest description", testName = "f2ec7486-bd90-4270-b614-0bca699e81a1", priority = 21)
     public void anEntrysDescriptionHoldsTheApisLongestDescription() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         assertThat(element("addEntry.description")).hasAttribute("maxlength", Limits.of("entryDescriptionMaxLength"));
     }
 
     @Test(description = "A deduction with no description is refused with its words", testName = "b0217b2a-a140-4a47-a757-f899da4d17f1", priority = 22)
     public void aDeductionWithNoDescriptionIsRefusedWithItsWords() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         typeAmount("minus", "-100");
         assertTrue(Web.refuses("addEntry.amount"), "an amount below zero");
         element("addEntry.amount").fill("100");
@@ -395,7 +395,7 @@ public class EntriesTest {
 
     @Test(description = "An entry's date lies between the project's start and today", testName = "3933b479-7d4a-4dbf-a6d6-23004eee9f4a", priority = 23)
     public void anEntrysDateLiesBetweenTheProjectsStartAndToday() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Ledger.Days days = Ledger.daysOf(kept);
         addingToExcavation(kept);
         element("addEntry.date").fill(days.today().plusDays(1).toString());
@@ -408,7 +408,7 @@ public class EntriesTest {
 
     @Test(description = "Add entry offers the active suppliers only", testName = "a3f87d6b-455e-43a0-b398-fe5f65a7d324", priority = 24)
     public void addEntryOffersTheActiveSuppliersOnly() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String suppliers = "/projects/" + kept.projectId() + "/suppliers";
         final @NotNull String disabled = given(Api.as(token)).body(Map.of("name", "Disabled Co")).post(suppliers).then().statusCode(201).extract().path("id");
@@ -421,7 +421,7 @@ public class EntriesTest {
 
     @Test(description = "A column's value is held to its type", testName = "db9135af-15ce-4705-bc22-bb258b52dd08", priority = 25)
     public void aColumnsValueIsHeldToItsType() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String load = Ledger.withColumn(kept, "Truck load", "number", false);
         final @NotNull String plate = Ledger.withColumn(kept, "Truck number", "text", false);
         addingToExcavation(kept);
@@ -434,7 +434,7 @@ public class EntriesTest {
 
     @Test(description = "A required column is asked before sending but not before a draft", testName = "34232061-445b-493b-8ed1-f3d1daa768e1", priority = 26)
     public void aRequiredColumnIsAskedBeforeSendingButNotBeforeADraft() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String driver = Ledger.withColumn(kept, "Driver", "text", true);
         addingToExcavation(kept);
         assertTrue(Web.refuses("addEntry.column." + driver), "an empty required column");
@@ -445,7 +445,7 @@ public class EntriesTest {
 
     @Test(description = "A draft missing a required column is refused when sent, with its words", testName = "a824b6dc-0988-4f8c-b16c-5ff6ff2e379a", priority = 27)
     public void aDraftMissingARequiredColumnIsRefusedWhenSentWithItsWords() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.withColumn(kept, "Driver", "text", true);
         addingToExcavation(kept);
         element("addEntry.description").fill("Web draft");
@@ -480,7 +480,7 @@ public class EntriesTest {
 
     @Test(description = "A file neither a picture nor a PDF is refused with its words", testName = "35dee33e-9742-41f7-bc7b-f9828be7b142", priority = 30)
     public void aFileNeitherAPictureNorAPdfIsRefusedWithItsWords() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         assertThat(element("addEntry.file")).hasAttribute("accept", "image/jpeg,image/png,application/pdf");
         element("addEntry.file").setInputFiles(new FilePayload("notes.txt", "text/plain", "site notes".getBytes(StandardCharsets.UTF_8)));
         element("addEntry.description").fill("Web invoice");
@@ -493,7 +493,7 @@ public class EntriesTest {
     public void aPictureOfTheApisPictureLimitOrMoreIsRefusedWithItsWords() {
         final byte @NotNull [] picture = new byte[Integer.parseInt(Limits.of("pictureLimitBytes"))];
         System.arraycopy(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47}, 0, picture, 0, 4);
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         element("addEntry.file").setInputFiles(new FilePayload("site.png", "image/png", picture));
         element("addEntry.description").fill("Web invoice");
         typeAmount("plus", "900");
@@ -503,7 +503,7 @@ public class EntriesTest {
 
     @Test(description = "An entry says whether its amount is added or taken out, and none is chosen to begin with", testName = "364166ec-f911-5f02-b257-3c1d5baae260", priority = 99)
     public void anEntrySaysWhetherItsAmountIsAddedOrTakenOutAndNoneIsChosenToBeginWith() {
-        addingToExcavation(Ledger.withEntries(List.of(), List.of()));
+        addingToExcavation(Ledger.withNoEntries());
         assertThat(element("addEntry.movement.plus.input")).not().isChecked();
         assertThat(element("addEntry.movement.minus.input")).not().isChecked();
         element("addEntry.description").fill("Web payment");

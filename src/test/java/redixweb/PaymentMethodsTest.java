@@ -37,7 +37,7 @@ public class PaymentMethodsTest {
 
     @Test(description = "New payment method, Rename, Disable and Enable, as the app's dialog and menu", testName = "6d3f9b2a-7e1c-4a8d-b5f4-0c2e8a6d9b13", priority = 1)
     public void newPaymentMethodRenameDisableAndEnableAsTheAppsDialogAndMenu() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "paymentMethods");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");
         assertThat(element("paymentMethod.paysFrom")).containsText(Words.of("ar", "paymentMethods.paysFrom"));
         panelAction("paymentMethod", "paymentMethods.rename").click();
@@ -70,7 +70,7 @@ public class PaymentMethodsTest {
 
     @Test(description = "A payment method's name is required and holds the API's longest name", testName = "dec36daf-4140-4a16-8bf0-1476d856a44f", priority = 3)
     public void aPaymentMethodsNameIsRequiredAndHoldsTheApisLongestName() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "paymentMethods");
+        Web.on(Ledger.withNoEntries(), "paymentMethods");
         element("paymentMethods.add").click();
         assertThat(element("paymentMethod.name")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
         assertTrue(Web.refuses("paymentMethod.name"), "an empty name");
@@ -80,7 +80,7 @@ public class PaymentMethodsTest {
 
     @Test(description = "A payment method left paying from no account is refused with its words", testName = "5d5e765f-87b4-4abf-872b-6ad9c2567be8", priority = 4)
     public void aPaymentMethodLeftPayingFromNoAccountIsRefusedWithItsWords() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "paymentMethods");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");
         panelAction("paymentMethod", "paymentMethods.rename").click();
         final @NotNull Locator ticks = page.locator("[id^='paymentMethods.accountTick.'][id$='.input']");
@@ -94,7 +94,7 @@ public class PaymentMethodsTest {
 
     @Test(description = "A payment method's accounts are the project's own and no other", testName = "b3b4218e-e29a-4bd3-87e5-08a0d4518de0", priority = 5)
     public void aPaymentMethodsAccountsAreTheProjectsOwnAndNoOther() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "paymentMethods");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");
         panelAction("paymentMethod", "paymentMethods.rename").click();
         assertThat(page.locator("[id^='paymentMethods.accountTick.'][id$='.input']")).hasCount(1);

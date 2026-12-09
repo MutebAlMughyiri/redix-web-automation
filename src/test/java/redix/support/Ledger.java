@@ -87,6 +87,11 @@ public final class Ledger {
         }
     }
 
+    /** A new manager's approved project with its tables and no entries yet. */
+    public static @NotNull Kept withNoEntries() {
+        return withEntries(List.of(), List.of());
+    }
+
     /** A new manager's approved project with approved entries of the amounts approved, then entries of the amounts waiting, sent for approval, each a day
      *  after the one before and none before the project's start, thirty days ago. */
     public static @NotNull Kept withEntries(final @NotNull List<Integer> approved, final @NotNull List<Integer> waiting) {

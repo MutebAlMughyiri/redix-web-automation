@@ -36,7 +36,7 @@ public class StructureTest {
 
     /** Items of a new manager's project. */
     private static @NotNull Page onItems() {
-        return Web.on(Ledger.withEntries(List.of(), List.of()), "items");
+        return Web.on(Ledger.withNoEntries(), "items");
     }
 
     /** The popup is closed: a form was kept, or left. */
@@ -491,7 +491,7 @@ public class StructureTest {
     @Test(description = "Unticking a column whose values entries hold asks first, then takes the values from that table alone", testName = "0d0ead63-b3b1-4d0d-8f63-8063d5393e17",
             priority = 14)
     public void untickingAColumnWhoseValuesEntriesHoldAsksFirstThenTakesTheValuesFromThatTableAlone() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String truck = Ledger.withColumn(kept, "Truck", "text", false);
         Ledger.draftWith(kept, Map.of(truck, "T-1"));
         final @NotNull Page page = Web.on(kept, "items");
@@ -779,7 +779,7 @@ public class StructureTest {
 
     @Test(description = "A finished project keeps its categories, items and tables as they are", testName = "b77c4d7a-cb19-4ec7-8f87-ed63c5841484", priority = 44)
     public void aFinishedProjectKeepsItsCategoriesItemsAndTablesAsTheyAre() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.close(kept);
         final @NotNull Page page = Web.on(kept, "items");
         assertThat(element("categories.add")).isDisabled();

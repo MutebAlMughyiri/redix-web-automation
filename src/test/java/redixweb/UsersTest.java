@@ -42,7 +42,7 @@ public class UsersTest {
     @Test(description = "New user with the email of someone who has an account puts them in the project, and Edit gives them a role name", testName = "2e884186-95a1-4dd0-8ad3-8236211ddbeb", priority = 1)
     public void newUserWithTheEmailOfSomeoneWhoHasAnAccountPutsThemInTheProjectAndEditGivesThemARoleName() {
         final @NotNull People.Person someone = People.newcomer();
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "users");
         added(someone);
         element("web.item.users").click();
         assertThat(row(page, someone.email())).isVisible();
@@ -56,7 +56,7 @@ public class UsersTest {
     @Test(description = "A person disabled, asked first, is said disabled, and Enable brings them back", testName = "ef741da9-2a53-4df5-ba9e-583cc9e825e4", priority = 2)
     public void aPersonDisabledAskedFirstIsSaidDisabledAndEnableBringsThemBack() {
         final @NotNull People.Person someone = People.newcomer();
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "users");
         added(someone);
         element("web.item.users").click();
         row(page, someone.email()).click();
@@ -71,7 +71,7 @@ public class UsersTest {
             testName = "e72faae1-c43e-442d-a30f-9c5207a4d186", priority = 3)
     public void newUserAddsThePersonWithThePermissionsTickedAndTheDetailsPanelShowsThem() {
         final @NotNull String tag = People.tag();
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         for (final @NotNull String id : List.of("newUser.username", "newUser.password", "users.addExisting")) {
             assertThat(element(id)).hasCount(0);
@@ -105,7 +105,7 @@ public class UsersTest {
     @Test(description = "Each tick on a person's Permissions is kept at once, and their panel counts it", testName = "5b0c3f0e-8f8e-4c4c-9a55-2f4b8f1d6a21", priority = 5)
     public void eachTickOnAPersonsPermissionsIsKeptAtOnceAndTheirPanelCountsIt() {
         final @NotNull People.Person someone = People.newcomer();
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         added(someone);
         panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.name")).hasText(someone.displayName());
@@ -121,7 +121,7 @@ public class UsersTest {
     @Test(description = "The project's only manager of users cannot disable themselves, and the app's words say why", testName = "1664867e-b5b5-45f1-8bd5-b8996e41ff35",
             priority = 6)
     public void theProjectsOnlyManagerOfUsersCannotDisableThemselvesAndTheAppsWordsSayWhy() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "users");
         row(page, kept.manager().email()).click();
         assertThat(element("user.title")).hasText(kept.manager().displayName());
@@ -133,7 +133,7 @@ public class UsersTest {
 
     @Test(description = "A person's name is optional and holds the API's longest name", testName = "133348b5-514f-4574-8116-c3bbc779e672", priority = 7)
     public void aPersonsNameIsOptionalAndHoldsTheApisLongestName() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         assertThat(element("newUser.name")).isVisible();
         assertThat(element("newUser.name")).hasAttribute("maxlength", Limits.of("personNameMaxLength"));
@@ -142,7 +142,7 @@ public class UsersTest {
 
     @Test(description = "A person's mobile takes digits after one plus at most up to the API's length", testName = "b7a35a1c-1cef-4383-9cec-82c17d24d965", priority = 8)
     public void aPersonsMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         assertThat(element("newUser.name")).isVisible();
         assertThat(element("newUser.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
@@ -154,7 +154,7 @@ public class UsersTest {
 
     @Test(description = "A person's email is an address the API's length at most", testName = "854c601f-e5f6-417a-9371-a4c32d18e2fc", priority = 9)
     public void aPersonsEmailIsAnAddressTheApisLengthAtMost() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         assertThat(element("newUser.name")).isVisible();
         assertThat(element("newUser.email")).hasAttribute("maxlength", Limits.of("emailMaxLength"));
@@ -169,7 +169,7 @@ public class UsersTest {
     public void anEmailAnotherAccountHoldsIsRefusedWithItsWords() {
         final @NotNull People.Person taken = People.newcomer();
         final @NotNull People.Person someone = People.newcomer();
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         added(someone);
         panelAction("user", "users.edit").click();
         element("users.editEmail").fill(taken.email());
@@ -180,7 +180,7 @@ public class UsersTest {
 
     @Test(description = "A role name holds the API's longest role name", testName = "12a625ce-c10a-4840-99f6-5e548834fe4a", priority = 11)
     public void aRoleNameHoldsTheApisLongestRoleName() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         assertThat(element("newUser.name")).isVisible();
         assertThat(element("newUser.roleName")).hasAttribute("maxlength", Limits.of("roleNameMaxLength"));
@@ -189,7 +189,7 @@ public class UsersTest {
 
     @Test(description = "A person's tables are ticked among the project's own", testName = "44039b64-0d30-4ac6-bae3-3bf48040b4ff", priority = 12)
     public void aPersonsTablesAreTickedAmongTheProjectsOwn() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/tables").then().statusCode(200)
                 .extract().jsonPath().getList("collectMany { it.items }.collectMany { it.tables }.id");
         final @NotNull Page page = Web.on(kept, "users");
@@ -204,7 +204,7 @@ public class UsersTest {
     @Test(description = "Someone added with no name goes by their email", testName = "b99b4d06-1643-48b0-8cc2-f82f81eaa685", priority = 13)
     public void someoneAddedWithNoNameGoesByTheirEmail() {
         final @NotNull String email = "unnamed" + People.tag() + "@redix.test";
-        Web.on(Ledger.withEntries(List.of(), List.of()), "users");
+        Web.on(Ledger.withNoEntries(), "users");
         element("users.new").click();
         element("newUser.email").fill(email);
         element("newUser.submit").click();

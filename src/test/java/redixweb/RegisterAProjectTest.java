@@ -119,7 +119,7 @@ public class RegisterAProjectTest {
 
     @Test(description = "Signed in, the project menu registers a project the person manages", testName = "a78f3037-9347-4ca3-974f-500e77a0fac4", priority = 4)
     public void signedInTheProjectMenuRegistersAProjectThePersonManages() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
         element("projects.card." + kept.projectId()).click();

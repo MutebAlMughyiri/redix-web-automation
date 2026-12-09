@@ -11,8 +11,6 @@ import redix.support.Ledger;
 import redix.support.Web;
 import redix.support.Words;
 
-import java.util.List;
-
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 
@@ -21,7 +19,7 @@ public class NotificationsTest {
     @Test(description = "A project's approval shows in Notifications, counted in the top bar, and opening it brings the project's Home in front",
             testName = "7e3a1c5b-9d4f-4b2e-a6c8-2d0f5b9e3a71", priority = 1)
     public void aProjectsApprovalShowsInNotificationsCountedInTheTopBarAndOpeningItBringsTheProjectsHomeInFront() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
         assertThat(element("web.notifications.count")).hasText("1");

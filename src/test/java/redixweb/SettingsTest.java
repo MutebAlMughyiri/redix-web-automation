@@ -15,8 +15,6 @@ import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
-import java.util.List;
-
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 
@@ -25,7 +23,7 @@ public class SettingsTest {
     @Test(description = "Settings keeps the appearance chosen, and has no count of the home's entries", testName = "2d9f6b1e-8a3c-4f5d-b7e2-6c4a0e8d1f95",
             priority = 1)
     public void settingsKeepsTheAppearanceChosenAndHasNoCountOfTheHomesEntries() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
         Web.openSettings();
@@ -42,7 +40,7 @@ public class SettingsTest {
     @Test(description = "My email asks for the code sent to the new email, and a wrong code is refused with the app's words", testName = "8b4e1d7a-2c9f-4a6e-b3d5-7f0c2a9e6b48",
             priority = 2)
     public void myEmailAsksForTheCodeSentToTheNewEmailAndAWrongCodeIsRefusedWithTheAppsWords() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
         Web.signIn(kept.manager());
         Web.openSettings();
@@ -61,7 +59,7 @@ public class SettingsTest {
 
     @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 3)
     public void myEmailTakesAnAddressAndHoldsTheApisLongestEmail() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
         Web.signIn(kept.manager());
         Web.openSettings();

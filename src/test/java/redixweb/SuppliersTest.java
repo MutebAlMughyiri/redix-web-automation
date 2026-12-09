@@ -14,8 +14,6 @@ import redix.support.Ledger;
 import redix.support.Web;
 import redix.support.Words;
 
-import java.util.List;
-
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
@@ -29,7 +27,7 @@ public class SuppliersTest {
 
     @Test(description = "Suppliers lists the general cash supplier, and New supplier adds one with its VAT number", testName = "9fef25bd-7fbe-43b0-bcb4-6b05932c2173", priority = 1)
     public void suppliersListsTheGeneralCashSupplierAndNewSupplierAddsOneWithItsVatNumber() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "suppliers");
         assertThat(row(page, "مورد نقدي عام")).isVisible();
         element("suppliers.add").click();
         element("suppliers.supplierName").fill("Supplier B");
@@ -41,7 +39,7 @@ public class SuppliersTest {
 
     @Test(description = "A supplier disabled from its panel stays in Suppliers, said disabled, and Enable brings it back", testName = "c103f30c-fc58-44bc-b8b7-8643b9791acc", priority = 2)
     public void aSupplierDisabledFromItsPanelStaysInSuppliersSaidDisabledAndEnableBringsItBack() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.addSupplier(kept, "Cement Co");
         final @NotNull Page page = Web.on(kept, "suppliers");
         row(page, "Cement Co").click();
@@ -54,7 +52,7 @@ public class SuppliersTest {
 
     @Test(description = "A supplier's name is required and holds the API's longest name", testName = "b72d23c5-1e20-48ab-8d82-16c51aec3857", priority = 3)
     public void aSuppliersNameIsRequiredAndHoldsTheApisLongestName() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
+        Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.supplierName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
         assertTrue(Web.refuses("suppliers.supplierName"), "an empty name");
@@ -66,7 +64,7 @@ public class SuppliersTest {
 
     @Test(description = "A VAT number takes only digits up to the API's length", testName = "933cbd81-ee9b-40a5-98ef-272703db3214", priority = 4)
     public void aVatNumberTakesOnlyDigitsUpToTheApisLength() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
+        Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.vatNumber")).hasAttribute("maxlength", Limits.of("vatNumberMaxLength"));
         element("suppliers.supplierName").fill("Supplier B");
@@ -80,7 +78,7 @@ public class SuppliersTest {
 
     @Test(description = "A supplier's mobile takes digits after one plus at most up to the API's length", testName = "c48d2f1e-0377-415a-bb91-65a82b9be4da", priority = 5)
     public void aSuppliersMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
+        Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
         element("suppliers.mobile").fill("05-123");

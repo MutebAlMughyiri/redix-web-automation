@@ -44,7 +44,7 @@ public class ColumnsTest {
 
     /** Columns of a new manager's project. */
     private static @NotNull Page onColumns() {
-        return Web.on(Ledger.withEntries(List.of(), List.of()), "columns");
+        return Web.on(Ledger.withNoEntries(), "columns");
     }
 
     /** The popup is closed: a form was kept, or left. */
@@ -334,7 +334,7 @@ public class ColumnsTest {
     @Test(description = "Whoever does not see the structure gets none of its pages by their addresses, and changes nothing", testName = "0262490e-59a9-4299-bfbd-eb6b50ee7d01",
             priority = 13)
     public void whoeverDoesNotSeeTheStructureGetsNoneOfItsPagesByTheirAddressesAndChangesNothing() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(People.in(kept, "seeReports"));
         element("projects.card." + kept.projectId()).click();
@@ -351,7 +351,7 @@ public class ColumnsTest {
 
     @Test(description = "The columns page speaks English in English", testName = "6d249cd3-1ea0-4a56-ae92-628dd75e6814", priority = 14)
     public void theColumnsPageSpeaksEnglishInEnglish() {
-        final @NotNull Page page = on(Ledger.withEntries(List.of(), List.of()), "columns", "columns.title", "en");
+        final @NotNull Page page = on(Ledger.withNoEntries(), "columns", "columns.title", "en");
         assertThat(element("columns.title")).hasText("Columns");
         assertThat(element("columns.add")).hasText("New column");
         assertThat(element("columns.head.reports")).hasText("In reports");
@@ -363,7 +363,7 @@ public class ColumnsTest {
 
     @Test(description = "A finished project keeps its columns as they are", testName = "b4dbb44b-1bb9-4a31-94e6-79323c4d9370", priority = 15)
     public void aFinishedProjectKeepsItsColumnsAsTheyAre() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.close(kept);
         final @NotNull Page page = Web.on(kept, "columns");
         assertThat(element("columns.add")).isDisabled();
@@ -409,7 +409,7 @@ public class ColumnsTest {
 
     @Test(description = "Add entry asks the columns in their order", testName = "9766b8b9-59e6-4712-ad65-56fc3f38be97", priority = 18)
     public void addEntryAsksTheColumnsInTheirOrder() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.withColumn(kept, "Truck", "text", false);
         Ledger.withColumn(kept, "Driver", "text", false);
         final @NotNull Page page = Web.on(kept, "columns");

@@ -35,7 +35,7 @@ public class PermissionRequestsTest {
     @Test(description = "Ask for permissions sends a request, My permissions says it waits, and Withdraw takes it back", testName = "8d2c7b51-3e4a-4f6b-9c1d-7a5e2f8b0c63",
             priority = 1)
     public void askForPermissionsSendsARequestMyPermissionsSaysItWaitsAndWithdrawTakesItBack() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.generateReports.input")).isChecked();
         askToGiveUpGeneratingReports("Reports are someone else's");
         assertThat(element("myPermissions.request")).containsText(Words.of("ar", "permissionRequests.waiting"));
@@ -48,7 +48,7 @@ public class PermissionRequestsTest {
     @Test(description = "A request rejected with its reason is said rejected; one approved changes the permissions", testName = "4f9e1a27-6b3c-4d8e-a5f2-0c7b9d3e6a14",
             priority = 2)
     public void aRequestRejectedWithItsReasonIsSaidRejectedOneApprovedChangesThePermissions() {
-        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "myPermissions");
         askToGiveUpGeneratingReports("Reports are someone else's");
         Web.openItem("requests");
         page.locator("[id^='permissionRequests.reject.']").click();
@@ -67,7 +67,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request never asks for approving projects nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3)
     public void aRequestNeverAsksForApprovingProjectsNorForReadingTheProject() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
         assertThat(element("permissionRequest.generateReports.input")).isVisible();
         assertThat(element("permissionRequest.approveProjects.input")).hasCount(0);
@@ -76,7 +76,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request starts from what the person holds so it asks only for what they lack", testName = "43576d5a-8f56-4f3b-836a-b558e0e68440", priority = 4)
     public void aRequestStartsFromWhatThePersonHoldsSoItAsksOnlyForWhatTheyLack() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.generateReports.input")).isChecked();
         element("myPermissions.ask").click();
         assertThat(element("permissionRequest.generateReports.input")).isChecked();
@@ -84,7 +84,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request gives up only a permission the person holds", testName = "638e8ee2-c7fb-4dd1-b0fc-e571e14f091e", priority = 5)
     public void aRequestGivesUpOnlyAPermissionThePersonHolds() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.removeApprovedEntries.input")).not().isChecked();
         element("myPermissions.ask").click();
         assertThat(element("permissionRequest.removeApprovedEntries.input")).not().isChecked();
@@ -92,7 +92,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request asks for a reason", testName = "3a1aa4b6-dfd9-432e-9675-17d6db7a39db", priority = 6)
     public void aRequestAsksForAReason() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
         element("permissionRequest.generateReports.input").uncheck();
         element("permissionRequest.send").click();
@@ -103,7 +103,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request's reason holds the API's longest reason", testName = "8903fe52-956f-4de6-9938-47c6759e0382", priority = 7)
     public void aRequestsReasonHoldsTheApisLongestReason() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
         element("permissionRequest.generateReports.input").uncheck();
         element("permissionRequest.send").click();
@@ -112,7 +112,7 @@ public class PermissionRequestsTest {
 
     @Test(description = "A request that changes nothing cannot be sent", testName = "ee6dbef5-2e5d-4718-bc5f-6d2e6e06df84", priority = 8)
     public void aRequestThatChangesNothingCannotBeSent() {
-        Web.on(Ledger.withEntries(List.of(), List.of()), "myPermissions");
+        Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
         assertThat(element("permissionRequest.send")).isDisabled();
         element("permissionRequest.generateReports.input").uncheck();
