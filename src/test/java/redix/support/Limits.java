@@ -12,20 +12,19 @@ import static io.restassured.RestAssured.given;
 
 /** The limits the API's checks hold to, as its GET /config answers them (redix-api #107 R8): a case checks a field against the API's own number. */
 public final class Limits {
-    private static Map<String, String> config;
-
     private Limits() {
     }
 
-    /** The API's number under key, such as nameMaxLength, read once. */
-    public static synchronized @NotNull String of(final @NotNull String key) {
-        if (config == null) {
-            config = given(Api.anonymous()).get("/config").then().statusCode(200).extract().as(new TypeRef<Map<String, String>>() {});
-        }
-        final String value = config.get(key);
-        if (value == null) {
+    /** The API's number under key, such as nameMaxLength. */
+    public static @NotNull String of(final @NotNull String key) {
+        if (!Config.VALUES.containsKey(key)) {
             throw new AssertionError("GET /config names no " + key);
         }
-        return value;
+        return Config.VALUES.get(key);
+    }
+
+    /** GET /config, read the first time a limit is asked for. */
+    private static final class Config {
+        private static final @NotNull Map<String, String> VALUES = given(Api.anonymous()).get("/config").then().statusCode(200).extract().as(new TypeRef<Map<String, String>>() {});
     }
 }
