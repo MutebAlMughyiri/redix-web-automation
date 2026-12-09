@@ -22,17 +22,6 @@ import static redix.support.Web.panelAction;
 
 /** The web's Suppliers and a supplier in the details panel (redix-api #170, UC-017), on a new manager's project made through the API. */
 public class SuppliersTest {
-    /** Suppliers of kept's project, signed in as its manager. */
-    private static @NotNull Page onSuppliers(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        element("web.item.suppliers").click();
-        assertThat(element("suppliers.title")).isVisible();
-        return page;
-    }
-
     /** The row of the supplier named name. */
     private static @NotNull Locator row(final @NotNull Page page, final @NotNull String name) {
         return page.locator("[id^='suppliers.row.']").filter(new Locator.FilterOptions().setHasText(name));
@@ -40,7 +29,7 @@ public class SuppliersTest {
 
     @Test(description = "Suppliers lists the general cash supplier, and New supplier adds one with its VAT number", testName = "9fef25bd-7fbe-43b0-bcb4-6b05932c2173", priority = 1)
     public void suppliersListsTheGeneralCashSupplierAndNewSupplierAddsOneWithItsVatNumber() {
-        final @NotNull Page page = onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
         assertThat(row(page, "مورد نقدي عام")).isVisible();
         element("suppliers.add").click();
         element("suppliers.supplierName").fill("Supplier B");
@@ -54,7 +43,7 @@ public class SuppliersTest {
     public void aSupplierDisabledFromItsPanelStaysInSuppliersSaidDisabledAndEnableBringsItBack() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Ledger.addSupplier(kept, "Cement Co");
-        final @NotNull Page page = onSuppliers(kept);
+        final @NotNull Page page = Web.on(kept, "suppliers");
         row(page, "Cement Co").click();
         assertThat(element("supplier.title")).hasText("Cement Co");
         panelAction("supplier", "suppliers.disable").click();
@@ -65,7 +54,7 @@ public class SuppliersTest {
 
     @Test(description = "A supplier's name is required and holds the API's longest name", testName = "b72d23c5-1e20-48ab-8d82-16c51aec3857", priority = 3)
     public void aSuppliersNameIsRequiredAndHoldsTheApisLongestName() {
-        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.supplierName")).hasAttribute("maxlength", Limits.of("nameMaxLength"));
         assertTrue(Web.refuses("suppliers.supplierName"), "an empty name");
@@ -77,7 +66,7 @@ public class SuppliersTest {
 
     @Test(description = "A VAT number takes only digits up to the API's length", testName = "933cbd81-ee9b-40a5-98ef-272703db3214", priority = 4)
     public void aVatNumberTakesOnlyDigitsUpToTheApisLength() {
-        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.vatNumber")).hasAttribute("maxlength", Limits.of("vatNumberMaxLength"));
         element("suppliers.supplierName").fill("Supplier B");
@@ -91,7 +80,7 @@ public class SuppliersTest {
 
     @Test(description = "A supplier's mobile takes digits after one plus at most up to the API's length", testName = "c48d2f1e-0377-415a-bb91-65a82b9be4da", priority = 5)
     public void aSuppliersMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
-        onSuppliers(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "suppliers");
         element("suppliers.add").click();
         assertThat(element("suppliers.mobile")).hasAttribute("maxlength", Limits.of("mobileMaxLength"));
         element("suppliers.mobile").fill("05-123");

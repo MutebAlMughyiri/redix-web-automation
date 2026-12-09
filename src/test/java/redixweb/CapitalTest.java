@@ -23,15 +23,6 @@ import static redix.support.Web.panelAction;
 public class CapitalTest {
     private static final @NotNull String CAPITAL = "رأس المال", PUT_IN = "plus", TAKE_OUT = "minus";
 
-    /** The home of kept's project, signed in as its manager. */
-    private static @NotNull Page onHome(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        return page;
-    }
-
     /** Opens New table from the ⋮ of the row of an item (the owner, 7 Dec 2026). */
     private static void newTableOf(final @NotNull Locator row) {
         Web.idle();
@@ -41,7 +32,7 @@ public class CapitalTest {
 
     /** The row of «رأس المال» on Items of kept's project (redix-api #196 R3; the owner, 7 Dec 2026). */
     private static @NotNull Locator capitalOn(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = onHome(kept);
+        final @NotNull Page page = Web.atHome(kept);
         Web.openItem("items");
         return page.locator("tr[id^='items.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL));
     }
@@ -64,7 +55,7 @@ public class CapitalTest {
 
     @Test(description = "Money put in and taken out are entered from Add entry, and each is named by its table", testName = "4d8151a3-e15b-4e97-864e-3c05ebfa7633", priority = 1)
     public void moneyPutInAndTakenOutAreEnteredFromAddEntryAndEachIsNamedByItsTable() {
-        final @NotNull Page page = onHome(Ledger.withCapital("Partner A", "Partner B"));
+        final @NotNull Page page = Web.atHome(Ledger.withCapital("Partner A", "Partner B"));
         moved("Partner A", PUT_IN, "900");
         moved("Partner A", TAKE_OUT, "300");
         element("web.item.entries").click();
@@ -92,7 +83,7 @@ public class CapitalTest {
 
     @Test(description = "The report of the item shows the share of each of its tables", testName = "34a54463-dbdf-45d5-ba28-b5c9df491c0d", priority = 3)
     public void theReportOfTheItemShowsTheShareOfEachOfItsTables() {
-        final @NotNull Page page = onHome(Ledger.withCapital("Partner A", "Partner B"));
+        final @NotNull Page page = Web.atHome(Ledger.withCapital("Partner A", "Partner B"));
         moved("Partner A", PUT_IN, "600");
         moved("Partner B", PUT_IN, "300");
         Web.openItem("revenue");
@@ -118,7 +109,7 @@ public class CapitalTest {
 
     @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5)
     public void aNewProjectHasNoCapitalAndNothingOfTheOldPartnersPage() {
-        final @NotNull Page page = onHome(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(), List.of()));
         assertThat(element("web.item.partners")).hasCount(0);
         Web.openItem("items");
         assertThat(element("items.title")).isVisible();

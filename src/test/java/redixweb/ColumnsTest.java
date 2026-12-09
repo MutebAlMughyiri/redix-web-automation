@@ -36,23 +36,15 @@ import static redix.support.Web.panelAction;
 public class ColumnsTest {
     /** The page the side menu's item opens, whose title is title, for kept's manager, in language. */
     private static @NotNull Page on(final @NotNull Ledger.Kept kept, final @NotNull String item, final @NotNull String title, final @NotNull String language) {
-        final @NotNull Page page = Web.page(language);
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
+        final @NotNull Page page = Web.atHome(kept, language);
         Web.openItem(item);
         assertThat(element(title)).isVisible();
         return page;
     }
 
-    /** Columns of kept's project. */
-    private static @NotNull Page onColumns(final @NotNull Ledger.Kept kept) {
-        return on(kept, "columns", "columns.title", "ar");
-    }
-
     /** Columns of a new manager's project. */
     private static @NotNull Page onColumns() {
-        return onColumns(Ledger.withEntries(List.of(), List.of()));
+        return Web.on(Ledger.withEntries(List.of(), List.of()), "columns");
     }
 
     /** The popup is closed: a form was kept, or left. */
@@ -373,7 +365,7 @@ public class ColumnsTest {
     public void aFinishedProjectKeepsItsColumnsAsTheyAre() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Ledger.close(kept);
-        final @NotNull Page page = onColumns(kept);
+        final @NotNull Page page = Web.on(kept, "columns");
         assertThat(element("columns.add")).isDisabled();
         assertThat(element("columns.table").locator("[draggable=true]")).hasCount(0);
         open(page, "المورد");
@@ -420,7 +412,7 @@ public class ColumnsTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Ledger.withColumn(kept, "Truck", "text", false);
         Ledger.withColumn(kept, "Driver", "text", false);
-        final @NotNull Page page = onColumns(kept);
+        final @NotNull Page page = Web.on(kept, "columns");
         addingToExcavation();
         final @NotNull Locator asked = page.locator("label[id^='addEntry.column.']");
         assertThat(asked).hasText(new String[]{"Truck", "Driver"});
@@ -489,7 +481,7 @@ public class ColumnsTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull String truck = Ledger.withColumn(kept, "Truck", "text", false);
         Ledger.draftWith(kept, Map.of(truck, "T-1"));
-        final @NotNull Page page = onColumns(kept);
+        final @NotNull Page page = Web.on(kept, "columns");
         open(page, "Truck");
         panelAction("column", "column.remove").click();
         assertThat(element("column.removeQuestion.0")).hasText(Words.of("ar", "columns.removeValues").replace("{0}", "Truck").replace("{1}", "1").replace("{2}", "1"));

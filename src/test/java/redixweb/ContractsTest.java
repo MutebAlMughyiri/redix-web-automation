@@ -29,17 +29,6 @@ import static redix.support.Web.panelAction;
 
 /** The web's Contracts and a contract in the details panel (redix-api #170, UC-020), on a new manager's project made through the API. */
 public class ContractsTest {
-    /** Contracts of kept's project, signed in as its manager. */
-    private static @NotNull Page onContracts(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        element("web.item.contracts").click();
-        assertThat(element("contracts.title")).isVisible();
-        return page;
-    }
-
     /** The row of the contract named Earthworks, the only one the ledger makes. */
     private static @NotNull Locator earthworks(final @NotNull Page page) {
         return page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
@@ -47,7 +36,7 @@ public class ContractsTest {
 
     @Test(description = "Contracts lists a contract with its value, paid and remaining, and its panel says it has not started", testName = "c235adad-421a-47a6-b19e-887ded11c894", priority = 1)
     public void contractsListsAContractWithItsValuePaidAndRemainingAndItsPanelSaysItHasNotStarted() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         final @NotNull Locator row = earthworks(page);
         assertThat(row.locator("[id^='contracts.valueOf.']")).hasText("100.00");
         assertThat(row.locator("[id^='contracts.paid.']")).hasText("0.00");
@@ -59,7 +48,7 @@ public class ContractsTest {
 
     @Test(description = "A contract disabled from its panel stays in Contracts, said disabled, and Enable brings it back", testName = "426e87ca-83b7-4db0-8fc7-8e42b49fe307", priority = 2)
     public void aContractDisabledFromItsPanelStaysInContractsSaidDisabledAndEnableBringsItBack() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.disable").click();
         assertThat(earthworks(page)).containsText(Words.of("ar", "contracts.disabled"));
@@ -70,7 +59,7 @@ public class ContractsTest {
     @Test(description = "A contract's form asks its name and no contractor, and a name another table of its item has is refused with its words",
             testName = "e0303063-8067-4d9c-a070-b4329c7b779d", priority = 3)
     public void aContractsFormAsksItsNameAndNoContractorAndANameAnotherTableOfItsItemHasIsRefusedWithItsWords() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         assertThat(element("contracts.tableName")).hasValue("Earthworks");
@@ -90,7 +79,7 @@ public class ContractsTest {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "type", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
-        final @NotNull Page page = onContracts(kept);
+        final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         assertThat(element("contracts.item")).isVisible();
@@ -100,7 +89,7 @@ public class ContractsTest {
 
     @Test(description = "A contract's value takes two decimals at most and left empty the contract has none", testName = "f9d506a5-d20b-4c9b-bc82-04327fa7f99a", priority = 5)
     public void aContractsValueTakesTwoDecimalsAtMostAndLeftEmptyTheContractHasNone() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         element("contracts.value").fill("1.234");
@@ -114,7 +103,7 @@ public class ContractsTest {
 
     @Test(description = "A contract's unit price is never below zero nor more than two decimals", testName = "70c238d0-da9b-473d-88a5-ec102e060649", priority = 6)
     public void aContractsUnitPriceIsNeverBelowZeroNorMoreThanTwoDecimals() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         element("contracts.unitPrice").fill("-5");
@@ -127,7 +116,7 @@ public class ContractsTest {
 
     @Test(description = "A contract's quantity is never below zero nor more than two decimals", testName = "3b8c8ce2-6cdb-4d90-9f0b-3fac25f08874", priority = 7)
     public void aContractsQuantityIsNeverBelowZeroNorMoreThanTwoDecimals() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         element("contracts.quantity").fill("-1");
@@ -140,7 +129,7 @@ public class ContractsTest {
 
     @Test(description = "A contract's notes hold the API's longest notes", testName = "5d59af93-db61-40fd-bac5-5a0d08857ff7", priority = 8)
     public void aContractsNotesHoldTheApisLongestNotes() {
-        final @NotNull Page page = onContracts(Ledger.withContract(100));
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         assertThat(element("contracts.notes")).hasAttribute("maxlength", Limits.of("contractNotesMaxLength"));
@@ -157,7 +146,7 @@ public class ContractsTest {
                 "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
                 .then().statusCode(201);
         given(Api.as(token)).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post(path + "/items").then().statusCode(201);
-        final @NotNull Page page = onContracts(kept);
+        final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
         element("contracts.item").selectOption(new SelectOption().setLabel("Plumbing"));

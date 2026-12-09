@@ -24,14 +24,7 @@ import static redix.support.Web.element;
 public class ProjectInfoTest {
     /** More info of a new manager's project, signed in as its manager. */
     private static @NotNull Page onProjectInfo() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        Web.openItem("projectInfo");
-        assertThat(element("projectInfo.title")).isVisible();
-        return page;
+        return Web.on(Ledger.withEntries(List.of(), List.of()), "projectInfo");
     }
 
     /** A map link no place answers, which a project's location may hold. */

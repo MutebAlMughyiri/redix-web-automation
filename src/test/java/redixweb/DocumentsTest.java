@@ -37,17 +37,6 @@ public class DocumentsTest {
     private static final byte @NotNull [] PDF = ("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj "
             + "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF").getBytes(StandardCharsets.US_ASCII);
 
-    /** Documents of kept's project, signed in as its manager. */
-    private static @NotNull Page onDocuments(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        Web.openItem("documents");
-        assertThat(element("documents.title")).isVisible();
-        return page;
-    }
-
     /** Keeps the picture called fileName through Add document, named name in group; its panel says it was saved. */
     private static void addDocument(final @NotNull String name, final @NotNull String group, final @NotNull String fileName) {
         element("documents.add").click();
@@ -66,7 +55,7 @@ public class DocumentsTest {
     @Test(description = "Add document keeps a picture under its name and group, shows it, and hands its file over", testName = "3f8a1d6c-9b2e-4c7a-a5d1-6e0b4f8c2a93",
             priority = 1)
     public void addDocumentKeepsAPictureUnderItsNameAndGroupShowsItAndHandsItsFileOver() {
-        final @NotNull Page page = onDocuments(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         assertThat(element("documents.empty")).hasText(Words.of("ar", "documents.none"));
         addDocument("Ground floor plan", "Plans", "plan.png");
         assertThat(element("document.title")).hasText("Ground floor plan");
@@ -80,7 +69,7 @@ public class DocumentsTest {
     @Test(description = "Remove is asked first, and Add document without a file is stopped by the browser, the name kept", testName = "c4e7b2a9-5d1f-4e8b-9a3c-7b6d0f2e5c18",
             priority = 2)
     public void removeIsAskedFirstAndAddDocumentWithoutAFileSaysToChooseOne() {
-        final @NotNull Page page = onDocuments(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         element("documents.add").click();
         element("documentForm.name").fill("Permit");
         element("documentForm.save").click();
@@ -100,7 +89,7 @@ public class DocumentsTest {
     @Test(description = "A PDF document shows in a small frame in its panel, and its file is handed over", testName = "186cb968-ae7f-4813-8417-c294a7e4f269",
             priority = 3)
     public void aPdfDocumentShowsInASmallFrameInItsPanelAndItsFileIsHandedOver() {
-        final @NotNull Page page = onDocuments(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         element("documents.add").click();
         element("documentForm.name").fill("Contractor's contract");
         element("documentForm.file").setInputFiles(new FilePayload("contract.pdf", "application/pdf", PDF));
@@ -136,7 +125,7 @@ public class DocumentsTest {
     @Test(description = "The details panel's line drags it wider and narrower within its limits, and a reload keeps its width",
             testName = "3f3e58ef-68d0-4f54-b198-c6447b8cc404", priority = 4)
     public void theDetailsPanelsLineDragsItWiderAndNarrowerWithinItsLimitsAndAReloadKeepsItsWidth() {
-        final @NotNull Page page = onDocuments(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         addDocument("Ground floor plan", "Plans", "plan.png");
         final int before = detailsWidth();
         dragTheDetailsLine(page, 100);
@@ -155,7 +144,7 @@ public class DocumentsTest {
 
     @Test(description = "A document's name is required and holds the API's longest name", testName = "a6a59358-5494-4b72-8976-591fcd272562", priority = 5)
     public void aDocumentsNameIsRequiredAndHoldsTheApisLongestName() {
-        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         element("documents.add").click();
         assertThat(element("documentForm.name")).hasAttribute("maxlength", Limits.of("documentNameMaxLength"));
         assertTrue(Web.refuses("documentForm.name"), "an empty name");
@@ -165,7 +154,7 @@ public class DocumentsTest {
 
     @Test(description = "A document's group holds the API's longest group", testName = "7d46f827-6c03-45fe-a284-6f0aa4e84e74", priority = 6)
     public void aDocumentsGroupHoldsTheApisLongestGroup() {
-        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         element("documents.add").click();
         assertThat(element("documentForm.group")).hasAttribute("maxlength", Limits.of("documentGroupMaxLength"));
         assertFalse(Web.refuses("documentForm.group"), "no group");
@@ -173,7 +162,7 @@ public class DocumentsTest {
 
     @Test(description = "A file over the API's largest is refused with its words and nothing is kept", testName = "baed9686-4b82-4b35-84c2-ab14bdedeabc", priority = 7)
     public void aFileOverTheApisLargestIsRefusedWithItsWordsAndNothingIsKept() {
-        onDocuments(Ledger.withEntries(List.of(), List.of()));
+        Web.on(Ledger.withEntries(List.of(), List.of()), "documents");
         element("documents.add").click();
         element("documentForm.name").fill("Too large");
         element("documentForm.file").setInputFiles(new FilePayload("large.pdf", "application/pdf", new byte[Integer.parseInt(Limits.of("fileLimitBytes")) + 1]));

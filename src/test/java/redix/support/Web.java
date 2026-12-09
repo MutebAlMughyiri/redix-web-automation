@@ -99,6 +99,28 @@ public final class Web {
     /**
      * Opens the side menu's item called name, opening More first when the item is folded under it and More is closed (redix-api findings row 307).
      */
+    /** The home of kept's project, signed in as its manager, in language. */
+    public static @NotNull Page atHome(final @NotNull Ledger.Kept kept, final @NotNull String language) {
+        final @NotNull Page page = page(language);
+        signIn(kept.manager());
+        element("projects.card." + kept.projectId()).click();
+        assertThat(element("home.title")).isVisible();
+        return page;
+    }
+
+    /** The home of kept's project, signed in as its manager. */
+    public static @NotNull Page atHome(final @NotNull Ledger.Kept kept) {
+        return atHome(kept, "ar");
+    }
+
+    /** The page of kept's project the side menu's item opens, signed in as its manager, once its title, item's own, shows. */
+    public static @NotNull Page on(final @NotNull Ledger.Kept kept, final @NotNull String item) {
+        final @NotNull Page page = atHome(kept);
+        openItem(item);
+        assertThat(element(item + ".title")).isVisible();
+        return page;
+    }
+
     public static void openItem(final @NotNull String name) {
         final @NotNull Locator more = element("web.more");
         if (more.getByTestId("web.item." + name).count() > 0 && more.getAttribute("open") == null) {
@@ -121,13 +143,13 @@ public final class Web {
         return action;
     }
 
-    /** Opens the search of the page whose ids start with page, folded until asked for, and waits for its field (redix-api #180). */
     /** Waits until htmx has no request, swap or settle under way on the page in front, so the next step acts on what an answer drew and not on the
      *  rows it is about to replace: an answer that has arrived may not be on the page yet. */
     public static void idle() {
         current().waitForFunction("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')");
     }
 
+    /** Opens the search of the page whose ids start with page, folded until asked for, and waits for its field (redix-api #180). */
     public static void openSearch(final @NotNull String page) {
         element(page + ".searchToggle").click();
         assertThat(element(page + ".search")).isFocused();

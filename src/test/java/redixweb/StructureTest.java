@@ -34,20 +34,9 @@ public class StructureTest {
     /** The five columns every table ticks, as a new project names them (R7). */
     private static final @NotNull List<String> FIXED = List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ");
 
-    /** Items of kept's project, for its manager. */
-    private static @NotNull Page onItems(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        Web.openItem("items");
-        assertThat(element("items.title")).isVisible();
-        return page;
-    }
-
     /** Items of a new manager's project. */
     private static @NotNull Page onItems() {
-        return onItems(Ledger.withEntries(List.of(), List.of()));
+        return Web.on(Ledger.withEntries(List.of(), List.of()), "items");
     }
 
     /** The popup is closed: a form was kept, or left. */
@@ -434,7 +423,7 @@ public class StructureTest {
 
     @Test(description = "A new project's first table holds the five fixed columns alone", testName = "27a60cdb-5b14-411a-837b-78e528000c3a", priority = 9)
     public void aNewProjectsFirstTableHoldsTheFiveFixedColumnsAlone() {
-        final @NotNull Page page = onItems(Ledger.empty());
+        final @NotNull Page page = Web.on(Ledger.empty(), "items");
         assertThat(element("items.empty.expenses")).isVisible();
         newItem(page, "Plumbing");
         askNewTable(page, "Plumbing");
@@ -505,7 +494,7 @@ public class StructureTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull String truck = Ledger.withColumn(kept, "Truck", "text", false);
         Ledger.draftWith(kept, Map.of(truck, "T-1"));
-        final @NotNull Page page = onItems(kept);
+        final @NotNull Page page = Web.on(kept, "items");
         openTable(page, "Excavation", "Excavation");
         inTable(page, "Truck").uncheck();
         inTable(page, "طريقة الدفع").uncheck();
@@ -576,7 +565,7 @@ public class StructureTest {
 
     @Test(description = "A table holding entries becomes a contract its entries paid into but is not deleted", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22)
     public void aTableHoldingEntriesBecomesAContractItsEntriesPaidIntoButIsNotDeleted() {
-        final @NotNull Page page = onItems(Ledger.withEntries(List.of(100), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "items");
         refusesToGo(page);
         openTable(page, "Excavation", "Excavation");
         element("table.contract.input").check();
@@ -593,14 +582,14 @@ public class StructureTest {
 
     @Test(description = "A table with an entry waiting for approval is not deleted", testName = "50ae5c7e-21a5-4171-812b-651ba2050f33", priority = 23)
     public void aTableWithAnEntryWaitingForApprovalIsNotDeleted() {
-        refusesToGo(onItems(Ledger.withEntries(List.of(), List.of(100))));
+        refusesToGo(Web.on(Ledger.withEntries(List.of(), List.of(100)), "items"));
     }
 
     @Test(description = "A table whose entry was removed after its approval is not deleted, and the message says why", testName = "a417c914-6d9f-4d2a-a370-7f8743ab58dd", priority = 24)
     public void aTableWhoseEntryWasRemovedAfterItsApprovalIsNotDeletedAndTheMessageSaysWhy() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.removeApproved(kept, kept.entryIds().getFirst());
-        final @NotNull Page page = onItems(kept);
+        final @NotNull Page page = Web.on(kept, "items");
         assertThat(lineOf(page, "Excavation")).containsText(Words.of("ar", "reports.entriesCount").replace("{0}", "0"));
         element("table.delete").click();
         element("table.deletion.save").click();
@@ -614,7 +603,7 @@ public class StructureTest {
             if (isRemoved) {
                 Ledger.removeApproved(kept, kept.entryIds().getFirst());
             }
-            asksForRevenue(onItems(kept));
+            asksForRevenue(Web.on(kept, "items"));
             assertThat(element("item.form.refusal")).hasText(Words.of("ar", "categories.itemHasEntries"));
             assertThat(element("item.form.refusal")).containsText("حُذفت بعد اعتمادها");
         }
@@ -622,7 +611,7 @@ public class StructureTest {
 
     @Test(description = "An item holding a contract does not change its side", testName = "dcba2887-baf3-4e19-aa0f-67a79f568811", priority = 26)
     public void anItemHoldingAContractDoesNotChangeItsSide() {
-        asksForRevenue(onItems(Ledger.withContract(1000)));
+        asksForRevenue(Web.on(Ledger.withContract(1000), "items"));
         assertThat(element("item.form.refusal")).hasText(Words.of("ar", "categories.itemHasContract"));
     }
 
@@ -792,7 +781,7 @@ public class StructureTest {
     public void aFinishedProjectKeepsItsCategoriesItemsAndTablesAsTheyAre() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         Ledger.close(kept);
-        final @NotNull Page page = onItems(kept);
+        final @NotNull Page page = Web.on(kept, "items");
         assertThat(element("categories.add")).isDisabled();
         assertThat(element("items.add")).isDisabled();
         assertThat(element("items.hint")).hasCount(0);
@@ -806,7 +795,7 @@ public class StructureTest {
     @Test(description = "A table's Edit moves it with its entries to the item chosen in «البند», which offers the enabled items of its side alone",
             testName = "88e5c4fb-5259-4f04-91b6-96bf5d34c41d", priority = 48)
     public void aTablesEditMovesItWithItsEntriesToTheItemChosenWhichOffersTheEnabledItemsOfItsSideAlone() {
-        final @NotNull Page page = onItems(Ledger.withEntries(List.of(100), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "items");
         newItem(page, "Plumbing");
         newRevenueItem("Rent");
         openTable(page, "Excavation", "Excavation");

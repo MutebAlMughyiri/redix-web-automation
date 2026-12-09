@@ -32,17 +32,6 @@ import static redix.support.Web.panelAction;
 
 /** The web's Entries tab and its details panel (redix-api #166, UC-028), on a new manager's project of entries made through the API. */
 public class EntriesTest {
-    /** The Entries tab of kept's project, signed in as its manager. */
-    private static @NotNull Page onTheList(final @NotNull Ledger.Kept kept) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        element("web.item.entries").click();
-        assertThat(element("entries.title")).isVisible();
-        return page;
-    }
-
     private static @NotNull Locator rows(final @NotNull Page page) {
         return page.locator("[id^='entries.row.']");
     }
@@ -50,7 +39,7 @@ public class EntriesTest {
     @Test(description = "The Entries tab lists the project's entries, newest first, with their status", testName = "5adf966c-7eca-4597-84aa-a4790d73ad7b", priority = 1)
     public void theEntriesTabListsTheProjectsEntriesNewestFirstWithTheirStatus() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 200), List.of(300));
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         assertThat(rows(page)).hasCount(3);
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(2));
         assertThat(element("entries.row." + kept.entryIds().get(2))).containsText(Words.of("ar", "entries.pendingApproval"));
@@ -60,7 +49,7 @@ public class EntriesTest {
 
     @Test(description = "A status filter narrows the list, and Clear brings it all back", testName = "802b5170-7c44-44c9-974f-a8f1c8150770", priority = 2)
     public void aStatusFilterNarrowsTheListAndClearBringsItAllBack() {
-        final @NotNull Page page = onTheList(Ledger.withEntries(List.of(100, 200), List.of(300)));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100, 200), List.of(300)), "entries");
         Web.openSearch("entries");
         element("entries.filter").click();
         element("entries.statusChoice.label").click();
@@ -79,7 +68,7 @@ public class EntriesTest {
     @Test(description = "A row opens its entry in the details panel, the arrows move it, and Esc hides it", testName = "0e022588-fe31-45e4-be14-43e0055801e2", priority = 3)
     public void aRowOpensItsEntryInTheDetailsPanelTheArrowsMoveItAndEscHidesIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 200), List.of(300));
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(2)).click();
         assertThat(element("entry.amount")).hasText("300.00");
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.pendingApproval"));
@@ -94,7 +83,7 @@ public class EntriesTest {
     @Test(description = "The search finds an entry by its amount", testName = "4c2089c2-4059-4063-9def-12ccc4938883", priority = 4)
     public void theSearchFindsAnEntryByItsAmount() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 4875), List.of(300));
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         Web.openSearch("entries");
         element("entries.search").fill("4,875");
         assertThat(rows(page)).hasCount(1);
@@ -104,7 +93,7 @@ public class EntriesTest {
     @Test(description = "The manager approves a waiting entry from the panel, and its row follows", testName = "018988e4-a613-491b-bb5a-5edae4905477", priority = 5)
     public void theManagerApprovesAWaitingEntryFromThePanelAndItsRowFollows() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of(300));
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(1)).click();
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.pendingApproval"));
         panelAction("entry", "entry.approve").click();
@@ -115,7 +104,7 @@ public class EntriesTest {
 
     /** Add entry opened from the Entries tab of kept's project, its Excavation table chosen and the form drawn again for it. */
     private static void addingToExcavation(final @NotNull Ledger.Kept kept) {
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.new").click();
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
@@ -185,7 +174,7 @@ public class EntriesTest {
     @Test(description = "Change fills the form with a waiting entry, and saving changes its amount", testName = "642a5dde-a0f4-4855-8ca9-a75a979363c3", priority = 8)
     public void changeFillsTheFormWithAWaitingEntryAndSavingChangesItsAmount() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(0)).click();
         panelAction("entry", "entry.change").click();
         assertThat(element("addEntry.title")).hasText(Words.of("ar", "entries.edit"));
@@ -198,7 +187,7 @@ public class EntriesTest {
 
     @Test(description = "A contract payment shows the contract's value and what remains after it, and warns past the value", testName = "e5b8ddf3-8c2b-460b-974a-630253b626a7", priority = 9)
     public void aContractPaymentShowsTheContractsValueAndWhatRemainsAfterItAndWarnsPastTheValue() {
-        onTheList(Ledger.withContract(1000));
+        Web.on(Ledger.withContract(1000), "entries");
         element("entries.new").click();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
         assertThat(element("addEntry.value")).hasText("1,000.00");
@@ -212,7 +201,7 @@ public class EntriesTest {
     @Test(description = "The details panel follows the tab in front: each tab brings back what it selected", testName = "f3d82fe5-d344-4323-9c8e-71c07a7f2e1d", priority = 10)
     public void theDetailsPanelFollowsTheTabInFrontEachTabBringsBackWhatItSelected() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 200), List.of());
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(0)).click();
         assertThat(element("entry.amount")).hasText("100.00");
         element("web.item.accounts").click();
@@ -230,7 +219,7 @@ public class EntriesTest {
     @Test(description = "Add entry keeps the invoice chosen, through a change of table, and the entry's panel hands it over",
             testName = "7b3e9a1c-6d4f-4e2b-a8c5-0f1d7e9b3a62", priority = 11)
     public void addEntryKeepsTheInvoiceChosenThroughAChangeOfTableAndTheEntrysPanelHandsItOver() {
-        final @NotNull Page page = onTheList(Ledger.withEntries(List.of(), List.of()));
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(), List.of()), "entries");
         element("entries.new").click();
         assertThat(element("addEntry.title")).isVisible();
         element("addEntry.file").setInputFiles(new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
@@ -249,7 +238,7 @@ public class EntriesTest {
             testName = "fa664b3d-b281-4687-9310-fd58bcea39b5", priority = 12)
     public void theSearchIsFoldedUntilAskedForTypingKeepsItOpenAndClosingClearsItsFilter() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 4875), List.of(300));
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         assertThat(element("entries.search")).hasCount(0);
         assertThat(element("entries.searchToggle")).hasAttribute("aria-expanded", "false");
         page.keyboard().press("/");
@@ -266,7 +255,7 @@ public class EntriesTest {
             testName = "d9594a88-ff02-4cbb-8f46-56ba250187dc", priority = 13)
     public void theDetailsPanelFollowsTheSelectedRowUntilItIsClosed() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 4875), List.of(300));
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(1)).click();
         assertThat(element("entry.title")).isVisible();
         Web.openSearch("entries");
@@ -303,7 +292,7 @@ public class EntriesTest {
             testName = "7df0d524-a2b2-40b0-b638-f2eca9808b3e", priority = 15)
     public void entriesShowWhenEachEntryWasEnteredAndColumnsHidesAColumnKeptWhenThePageOpensAgain() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         final @NotNull String entry = kept.entryIds().get(0);
         assertThat(element("entries.enteredAt." + entry)).hasText(Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}$"));
         element("entries.row." + entry).click();
@@ -325,7 +314,7 @@ public class EntriesTest {
     @Test(description = "Show more adds the page after the last row under the rows, and goes once no older entry is left", testName = "0cd1a799-b173-4cf7-ac98-0653117eb155", priority = 16)
     public void showMoreAddsThePageAfterTheLastRowAndGoesOnceNoOlderEntryIsLeft() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), java.util.stream.IntStream.rangeClosed(1, 31).boxed().toList());
-        final @NotNull Page page = onTheList(kept);
+        final @NotNull Page page = Web.on(kept, "entries");
         assertThat(rows(page)).hasCount(30);
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(30));
         element("entries.more").click();
@@ -340,7 +329,7 @@ public class EntriesTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull List<String> tables = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200)
                 .extract().jsonPath().getList("collectMany { it.items }.collectMany { it.tables }.id");
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.new").click();
         assertThat(element("addEntry.table").locator("option")).hasCount(tables.size());
     }
@@ -470,7 +459,7 @@ public class EntriesTest {
     @Test(description = "Rejecting an entry with no reason is refused with its words", testName = "2aeb0135-0f86-4942-b11a-592960d872b3", priority = 28)
     public void rejectingAnEntryWithNoReasonIsRefusedWithItsWords() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(0)).click();
         panelAction("entry", "entry.reject").click();
         assertThat(element("reasonSheet.reason")).isVisible();
@@ -482,7 +471,7 @@ public class EntriesTest {
     @Test(description = "A rejection's reason holds the API's longest reason", testName = "df5b46dc-f9f3-48ce-a2dc-e385529f9544", priority = 29)
     public void anEntryRejectionsReasonHoldsTheApisLongestReason() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
-        onTheList(kept);
+        Web.on(kept, "entries");
         element("entries.row." + kept.entryIds().get(0)).click();
         panelAction("entry", "entry.reject").click();
         assertThat(element("reasonSheet.reason")).isVisible();
