@@ -328,20 +328,20 @@ public class ColumnsTest {
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy", "Return"});
     }
 
-    @Test(description = "Whoever may not shape the structure sees neither Items nor Columns", testName = "a68a2475-45f7-4ec4-9167-8d342a653715", priority = 12)
-    public void whoeverMayNotShapeTheStructureSeesNeitherItemsNorColumns() {
+    @Test(description = "Whoever does not see the structure finds Items and Columns gray", testName = "a68a2475-45f7-4ec4-9167-8d342a653715", priority = 12)
+    public void whoeverDoesNotSeeTheStructureFindsItemsAndColumnsGray() {
         Web.page();
         Web.signIn(People.inAProject());
         Web.current().locator("[id^='projects.card.']").first().click();
         assertThat(element("home.title")).isVisible();
         for (final @NotNull String item : List.of("items", "columns")) {
-            assertThat(element("web.item." + item)).hasCount(0);
+            assertThat(element("web.item." + item)).hasAttribute("aria-disabled", "true");
         }
     }
 
-    @Test(description = "Whoever may not shape the structure gets none of its pages by their addresses, and changes nothing", testName = "0262490e-59a9-4299-bfbd-eb6b50ee7d01",
+    @Test(description = "Whoever does not see the structure gets none of its pages by their addresses, and changes nothing", testName = "0262490e-59a9-4299-bfbd-eb6b50ee7d01",
             priority = 13)
-    public void whoeverMayNotShapeTheStructureGetsNoneOfItsPagesByTheirAddressesAndChangesNothing() {
+    public void whoeverDoesNotSeeTheStructureGetsNoneOfItsPagesByTheirAddressesAndChangesNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         final @NotNull Page page = Web.page();
         Web.signIn(People.in(kept, "seeReports"));
@@ -377,8 +377,8 @@ public class ColumnsTest {
         assertThat(element("columns.add")).isDisabled();
         assertThat(element("columns.table").locator("[draggable=true]")).hasCount(0);
         open(page, "المورد");
-        assertThat(element("column.edit")).hasCount(0);
-        assertThat(element("column.remove")).hasCount(0);
+        assertThat(element("column.edit")).isDisabled();
+        assertThat(element("column.remove")).isDisabled();
     }
 
     @Test(description = "A column ticked required in its table is asked on Add entry", testName = "ffad070e-c4c4-476d-ba81-16f83d530b38", priority = 16)

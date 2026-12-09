@@ -78,7 +78,8 @@ public class UsersTest {
         assertThat(panelAction("user", "users.disable")).isVisible();
     }
 
-    @Test(description = "New user adds the person with the permissions ticked, and the details panel shows them", testName = "e72faae1-c43e-442d-a30f-9c5207a4d186", priority = 3)
+    @Test(description = "New user adds the person with the permissions ticked, the seven every member holds among them, and the details panel shows them",
+            testName = "e72faae1-c43e-442d-a30f-9c5207a4d186", priority = 3)
     public void newUserAddsThePersonWithThePermissionsTickedAndTheDetailsPanelShowsThem() {
         final @NotNull String tag = People.tag();
         final @NotNull Page page = onUsers(Ledger.withEntries(List.of(), List.of()));
@@ -91,11 +92,12 @@ public class UsersTest {
         element("newUser.mobile").fill("05" + tag);
         element("newUser.email").fill("person" + tag + "@redix.test");
         assertThat(element("newUser.readProject.input")).isChecked();
+        assertThat(element("newUser.seeSummary.input")).isChecked();
         element("newUser.recordEntries.input").check();
         element("newUser.submit").click();
         assertThat(element("user.title")).hasText("Person " + tag);
         assertThat(element("user.roleName")).hasText("Accountant");
-        assertThat(element("user.permissionsLine")).containsText("2");
+        assertThat(element("user.permissionsLine")).containsText("9");
         assertThat(element("newUser.name")).isEmpty();
         element("web.item.users").click();
         assertThat(row(page, "person" + tag)).isVisible();
@@ -120,9 +122,9 @@ public class UsersTest {
         assertThat(element("userPermissions.name")).hasText(someone.displayName());
         assertThat(element("userPermissions.readProject.input")).isChecked();
         element("userPermissions.recordEntries.input").check();
-        assertThat(element("user.permissionsLine")).containsText("2");
+        assertThat(element("user.permissionsLine")).containsText("9");
         element("userPermissions.recordEntries.input").uncheck();
-        assertThat(element("user.permissionsLine")).containsText("1");
+        assertThat(element("user.permissionsLine")).containsText("8");
         panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.recordEntries.input")).not().isChecked();
     }

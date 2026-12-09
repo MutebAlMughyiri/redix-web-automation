@@ -61,8 +61,8 @@ public class ProjectInfoTest {
         assertThat(element("projectInfo.question")).hasText(Words.of("ar", "projects.closeQuestion"));
         element("projectInfo.formSave").click();
         assertThat(element("projectInfo.details")).containsText(Words.of("ar", "projects.readOnly"));
-        assertThat(element("projectInfo.rename")).isHidden();
-        assertThat(element("projectInfo.close")).isHidden();
+        assertThat(element("projectInfo.rename")).isDisabled();
+        assertThat(element("projectInfo.close")).isDisabled();
     }
 
     @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3)
@@ -107,8 +107,8 @@ public class ProjectInfoTest {
         assertThat(element("projectInfo.noLocation")).isVisible();
     }
 
-    @Test(description = "A member reads the location with no button to change it", testName = "c82869de-ba1c-45c0-a579-79ce88642981", priority = 6)
-    public void aMemberReadsTheLocationWithNoButtonToChangeIt() {
+    @Test(description = "A member reads the location with its change button gray", testName = "c82869de-ba1c-45c0-a579-79ce88642981", priority = 6)
+    public void aMemberReadsTheLocationWithItsChangeButtonGray() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of());
         given(Api.as(People.token(kept.manager()))).body(Map.of("location", MAP_LINK)).put("/projects/" + kept.projectId() + "/location").then().statusCode(200);
         Web.page();
@@ -116,6 +116,6 @@ public class ProjectInfoTest {
         element("projects.card." + kept.projectId()).click();
         Web.openItem("projectInfo");
         assertThat(element("projectInfo.openLocation")).hasAttribute("href", MAP_LINK);
-        assertThat(element("projectInfo.changeLocation")).hasCount(0);
+        assertThat(element("projectInfo.changeLocation")).isDisabled();
     }
 }

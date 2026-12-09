@@ -166,6 +166,8 @@ public class ProjectFilesTest {
         element("projects.card." + kept.projectId()).click();
         Web.openItem("projectInfo");
         assertThat(element("projectInfo.title")).isVisible();
-        assertThat(element("projectInfo.fileActions")).hasCount(0);
+        for (final @NotNull String action : List.of("exportTables", "importFile", "archive", "retrieve")) {
+            assertThat(element("projectInfo." + action)).isDisabled();
+        }
     }
 }

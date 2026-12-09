@@ -97,7 +97,7 @@ public class JoinAProjectTest {
         Web.signIn(member);
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
-        assertThat(element("web.item.joinRequests")).hasCount(0);
+        assertThat(element("web.item.joinRequests")).hasAttribute("aria-disabled", "true");
     }
 
     @Test(description = "Approving with ticks lets the person in holding what was ticked", testName = "b4035e4a-daac-4159-8191-14198be65da2", priority = 3)

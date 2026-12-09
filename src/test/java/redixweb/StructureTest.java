@@ -740,16 +740,16 @@ public class StructureTest {
         assertThat(chips(page, "Excavation")).hasText(new String[]{"Ground floor", "Excavation"});
     }
 
-    @Test(description = "Whoever may not keep the settings adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37)
-    public void whoeverMayNotKeepTheSettingsAddsNoContractAndChangesNone() {
+    @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37)
+    public void whoeverHoldsNoContractPermissionAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
         final @NotNull Page page = Web.page();
-        Web.signIn(People.in(kept, "manageStructure"));
+        Web.signIn(People.in(kept, "seeStructure", "addTables", "editTables", "deleteTables"));
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         Web.openItem("items");
         askNewTable(page, "Excavation");
-        assertThat(element("table.contract")).hasCount(0);
+        assertThat(element("table.contract.input")).isDisabled();
         assertThat(element("table.name")).isVisible();
         element("table.cancel").click();
         popupClosed();
@@ -797,10 +797,10 @@ public class StructureTest {
         assertThat(element("items.add")).isDisabled();
         assertThat(element("items.hint")).hasCount(0);
         assertThat(page.locator("[id='items.table.expenses'] [draggable=true]")).hasCount(0);
-        assertThat(page.locator("[id^='items.newTable.']")).hasCount(0);
+        for (final @NotNull Locator choice : page.locator("[id$='.actionsMenu'] button, [id$='.actionsMenu'] input").all()) {
+            assertThat(choice).isDisabled();
+        }
         assertThat(chips(page, "Excavation")).isDisabled();
-        assertThat(itemRow(page, "Excavation").locator("[id$='.actions']")).isHidden();
-        assertThat(category(page, "Works").locator("[id$='.actions']").first()).isHidden();
     }
 
     @Test(description = "A table's Edit moves it with its entries to the item chosen in «البند», which offers the enabled items of its side alone",

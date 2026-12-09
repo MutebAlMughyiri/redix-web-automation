@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 
@@ -34,21 +35,26 @@ public final class People {
         return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
     }
 
-    /** A person in a project of their own, reading it and no more. */
+    /** A person in a project of their own, reading it and holding what every member holds, no more. */
     public static @NotNull Person inAProject() {
-        return in(project(), Api.asAdmin(), List.of());
+        return in(project(), Api.asAdmin());
     }
 
-    /** A new person in kept's project, reading it and holding permissions. */
+    /** A new person in kept's project, reading it and holding what every member holds and permissions. */
     public static @NotNull Person in(final @NotNull Ledger.Kept kept, final @NotNull String... permissions) {
-        return in(kept.projectId(), Api.as(token(kept.manager())), List.of(permissions));
+        return in(kept.projectId(), Api.as(token(kept.manager())), permissions);
     }
 
-    /** A new person in the project whose id is projectId, added by whoever asks asking, reading it and holding permissions. */
-    private static @NotNull Person in(final @NotNull String projectId, final @NotNull RequestSpecification asking, final @NotNull List<String> permissions) {
+    /**
+     * A new person in the project whose id is projectId, added by whoever asks asking, reading it and holding the seven every member holds, which
+     * the form adding a person ticks, and permissions (redix-api #208 R5).
+     */
+    private static @NotNull Person in(final @NotNull String projectId, final @NotNull RequestSpecification asking, final @NotNull String... permissions) {
         final @NotNull String tag = tag();
         final @NotNull Person person = new Person("person" + tag + "@redix.test", "05" + tag, "Person " + tag);
-        given(asking).body(Map.of("displayName", person.displayName(), "mobile", person.mobile(), "email", person.email(), "permissions", permissions,
+        final @NotNull List<String> held = Stream.concat(Stream.of("seeSummary", "seeOthersEntries", "seeAccounts", "seeAccountHistory", "seeSuppliers",
+                "seeContracts", "seeDocuments"), Stream.of(permissions)).toList();
+        given(asking).body(Map.of("displayName", person.displayName(), "mobile", person.mobile(), "email", person.email(), "permissions", held,
                         "roleName", "")).post("/projects/" + projectId + "/users").then().statusCode(201);
         return person;
     }

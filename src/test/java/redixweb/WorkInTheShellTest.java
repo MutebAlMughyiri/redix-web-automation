@@ -45,8 +45,8 @@ public class WorkInTheShellTest {
         page.mouse().up();
     }
 
-    @Test(description = "Settings opens as a list beside My account, with no tab, and no side-menu item stands gray but VAT refund", testName = "03cdbc0f-a1f7-4872-b54b-0d962f91913f",
-            priority = 1)
+    @Test(description = "Settings opens as a list beside My account, with no tab, and before a project is chosen no side-menu item stands gray but VAT refund",
+            testName = "03cdbc0f-a1f7-4872-b54b-0d962f91913f", priority = 1)
     public void settingsOpensInATabFromMyAccountAndNoSideMenuItemStandsGray() {
         final @NotNull Page page = signedIn();
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
