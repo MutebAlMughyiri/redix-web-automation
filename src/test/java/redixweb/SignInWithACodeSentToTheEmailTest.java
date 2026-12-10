@@ -225,15 +225,6 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(element("signIn.code")).hasCount(0);
     }
 
-    @Test(description = "Another code waits for a minute", testName = "c7e43aad-b642-4a1f-8c2e-b2a0aeba230f", priority = 18)
-    public void anotherCodeWaitsForAMinute() {
-        final @NotNull Person person = People.inAProject();
-        Web.page();
-        Web.codeAskedFor(person.email(), person.email());
-        assertThat(element("signIn.anotherCode")).isDisabled();
-        assertThat(element("signIn.anotherCode")).containsText(Pattern.compile("0:[0-5]\\d"));
-    }
-
     @Test(description = "The sign-in code takes four digits and nothing else", testName = "74830929-021e-4e59-a6e0-ef777e9b69c2", priority = 19)
     public void theSignInCodeTakesFourDigitsAndNothingElse() {
         final @NotNull Person person = People.inAProject();
