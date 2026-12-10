@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
@@ -124,5 +125,43 @@ public class ReportsTest {
         assertThat(element("itemReports.total")).isVisible();
         element("web.tab.itemReport.title").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
+    }
+
+    @Test(description = "Reports, Issue and a report's files each ask their own permission, gray with its reason without it",
+            testName = "3bf0bf72-3fee-46de-97c3-b0d3b6f5bfdb", priority = 7)
+    public void reportsIssueAndAReportsFilesEachAskTheirOwnPermissionGrayWithItsReasonWithoutIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        onReportsAs(kept, People.in(kept, "seeReports"));
+        assertThat(element("reports.issue")).isDisabled();
+        assertThat(element("reports.issue")).hasAttribute("title", needs("generateReports"));
+        onReportsAs(kept, People.in(kept, "seeReports", "generateReports"));
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        element("reports.periodic.1").click();
+        assertThat(element("periodicReport.file.pdf")).isDisabled();
+        assertThat(element("periodicReport.file.pdf")).hasAttribute("title", needs("downloadReports"));
+        final @NotNull Page page = onReportsAs(kept, People.in(kept, "seeReports", "downloadReports"));
+        element("reports.periodic.1").click();
+        Assert.assertEquals(page.waitForDownload(() -> element("periodicReport.file.pdf").click()).suggestedFilename(), "report-1.pdf");
+        Web.page();
+        Web.signIn(People.in(kept));
+        element("projects.card." + kept.projectId()).click();
+        assertThat(element("web.item.reports")).hasAttribute("aria-disabled", "true");
+        assertThat(element("web.item.reports")).hasAttribute("title", needs("seeReports"));
+    }
+
+    /** The reason a control is gray for whoever lacks permission: «يحتاج» and its name (redix-api #208 R1). */
+    private static @NotNull String needs(final @NotNull String permission) {
+        return Words.of("ar", "permissions.needs") + " «" + Words.of("ar", "permissions." + permission) + "»";
+    }
+
+    /** A fresh page on which person signed in and opened the Reports of kept's project. */
+    private static @NotNull Page onReportsAs(final @NotNull Ledger.Kept kept, final @NotNull People.Person person) {
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("projects.card." + kept.projectId()).click();
+        Web.openItem("reports");
+        assertThat(element("reports.title")).isVisible();
+        return page;
     }
 }
