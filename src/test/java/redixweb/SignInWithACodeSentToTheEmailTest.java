@@ -225,6 +225,27 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(element("signIn.code")).hasCount(0);
     }
 
+    @Test(description = "The code form counts its 2 minutes down, then says the code has expired and grays Sign in", testName = "5aaf47a7-224f-494d-ae35-d21e31c12523", priority = 18)
+    public void theCodeFormCountsItsTwoMinutesDownThenSaysTheCodeHasExpiredAndGraysSignIn() {
+        final @NotNull Person person = People.inAProject();
+        final @NotNull Page page = Web.page();
+        page.clock().install();
+        Web.codeAskedFor(person.email(), person.email());
+        expectAFreshCodesMinutes();
+        page.clock().fastForward("02:00");
+        assertThat(element("signIn.codeTimer")).hasText(Words.of("ar", "signIn.codeExpired"));
+        assertThat(element("signIn.submit")).isDisabled();
+        element("signIn.anotherCode").click();
+        expectAFreshCodesMinutes();
+        assertThat(element("signIn.submit")).isEnabled();
+    }
+
+    /** The code form's timer line says its code expires in about 2 minutes: 2:00 or a few seconds under. */
+    private static void expectAFreshCodesMinutes() {
+        assertThat(element("signIn.codeTimer")).containsText(Words.of("ar", "signIn.codeExpiresIn").replace(" {0}", ""));
+        assertThat(element("signIn.codeTimer")).hasText(Pattern.compile("(2:00|1:5\\d)$"));
+    }
+
     @Test(description = "The sign-in code takes four digits and nothing else", testName = "74830929-021e-4e59-a6e0-ef777e9b69c2", priority = 19)
     public void theSignInCodeTakesFourDigitsAndNothingElse() {
         final @NotNull Person person = People.inAProject();
