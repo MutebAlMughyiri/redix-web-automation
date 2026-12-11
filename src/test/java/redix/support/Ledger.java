@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -108,6 +109,21 @@ public final class Ledger {
         }
         if (!approved.isEmpty()) {
             given(Api.as(project.token())).body(Map.of("entryIds", ids.subList(0, approved.size()))).post(project.path() + "/entries/approve").then().statusCode(200);
+        }
+        return new Kept(project.manager(), project.projectId(), ids);
+    }
+
+    /** A new manager's approved project with a waiting entry of 100 for each of names, each naming a supplier of that name added for it, newest last. */
+    public static @NotNull Kept withEntriesNaming(final @NotNull List<String> names) {
+        final @NotNull Started project = started();
+        final @NotNull List<String> ids = new ArrayList<>();
+        for (final @NotNull String name : names) {
+            final @NotNull String id = UUID.randomUUID().toString();
+            final @NotNull Map<String, Object> entry = new HashMap<>(Map.of("id", id, "itemId", project.item(), "tableId", project.table(), "date", LocalDate.now().minusDays(1).toString(),
+                    "amount", 100, "movement", "plus", "accountId", project.account(), "paymentMethodId", project.method(), "description", "Payment", "submit", true));
+            entry.put("supplierId", given(Api.as(project.token())).body(Map.of("name", name)).post(project.path() + "/suppliers").then().statusCode(201).extract().path("id"));
+            given(Api.as(project.token())).body(entry).post(project.path() + "/entries").then().statusCode(201);
+            ids.add(id);
         }
         return new Kept(project.manager(), project.projectId(), ids);
     }

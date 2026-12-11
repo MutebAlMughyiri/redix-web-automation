@@ -22,6 +22,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -499,6 +500,39 @@ public class EntriesTest {
         typeAmount("plus", "900");
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "attachments.imageTooLarge"));
+    }
+
+    @Test(description = "Change keeps the entry's supplier, though it is not among the twenty suppliers Add entry offers", testName = "723605a9-a7aa-4464-8fdf-9c47e73313d0", priority = 32)
+    public void changeKeepsTheEntrysSupplierThoughItIsNotAmongTheTwentySuppliersAddEntryOffers() {
+        final @NotNull List<String> names = new ArrayList<>();
+        for (int k = 1; k <= 20; k++) {
+            names.add(String.format("Alpha %02d", k));
+        }
+        names.add("Zulu Co");
+        final @NotNull Ledger.Kept kept = Ledger.withEntriesNaming(names);
+        final @NotNull String zulu = kept.entryIds().get(20);
+        Web.on(kept, "entries");
+        element("entries.row." + zulu).click();
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.supplier").locator("option[selected]")).hasText("Zulu Co");
+        element("addEntry.amount").fill("150");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("150.00");
+        assertThat(element("entry.supplier")).hasText("Zulu Co");
+    }
+
+    @Test(description = "Quick add reads a VAT number typed in Arabic digits", testName = "8c27e487-5542-4ee5-af66-0c7949911747", priority = 33)
+    public void quickAddReadsAVatNumberTypedInArabicDigits() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        addingToExcavation(kept);
+        element("addEntry.supplierSearch").fill("Arabic digits Co");
+        element("addEntry.quickAddOpen").click();
+        element("addEntry.quickAddVatNumber").fill("٣٠٠٠٠٠٠٠٠٠٠٠٠٠٣");
+        element("addEntry.quickAddSave").click();
+        assertThat(element("addEntry.supplier").locator("option[selected]")).hasText("Arabic digits Co");
+        Assert.assertEquals(given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/suppliers").then().statusCode(200).extract()
+                .path("find { it.name == 'Arabic digits Co' }.vatNumber"), "300000000000003");
     }
 
     @Test(description = "An entry says whether its amount is added or taken out, and none is chosen to begin with", testName = "364166ec-f911-5f02-b257-3c1d5baae260", priority = 99)
