@@ -4,12 +4,14 @@
 package redixweb;
 
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.Cookie;
 import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SameSiteAttribute;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Emails;
 import redix.support.Limits;
 import redix.support.People;
@@ -277,5 +279,19 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(Web.current().locator("[id^='projects.card.']")).hasCount(0);
         element("web.project").click();
         assertThat(element("projects.new")).isVisible();
+    }
+
+    @Test(description = "A mails Copy code button copies its code and says so", testName = "79bf83ca-2e5e-4b8b-9cbb-b6ebc6e8bd89", priority = 22)
+    public void aMailsCopyCodeButtonCopiesItsCodeAndSaysSo() {
+        final @NotNull Page page = Web.page("en");
+        page.context().grantPermissions(List.of("clipboard-read", "clipboard-write"), new BrowserContext.GrantPermissionsOptions().setOrigin(Api.URL));
+        page.navigate(Api.URL + "/code/4821?language=en");
+        assertThat(element("copyCode.code")).hasText("4821");
+        assertThat(element("copyCode.copied")).isVisible();
+        assertThat(element("copyCode.copied")).hasText(Words.of("en", "copyCode.copied"));
+        assertEquals(page.evaluate("navigator.clipboard.readText()"), "4821", "copied as the page opens");
+        page.evaluate("navigator.clipboard.writeText('')");
+        element("copyCode.copy").click();
+        assertEquals(page.evaluate("navigator.clipboard.readText()"), "4821", "copied by the button");
     }
 }
