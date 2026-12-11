@@ -70,12 +70,12 @@ public class SignInWithACodeSentToTheEmailTest {
     @Test(description = "The sign-in form asks for an email or a mobile and nothing else", testName = "47149d0a-ff76-45cc-a6c3-a65c1c152b01", priority = 4)
     public void theSignInFormAsksForAnEmailOrAMobileAndNothingElse() {
         Web.page();
-        for (final @NotNull String id : List.of("signIn.title", "signIn.hint", "signIn.login", "signIn.sendCode", "myAccount.arabic", "myAccount.english")) {
+        for (final @NotNull String id : List.of("signIn.hint", "signIn.login", "signIn.sendCode", "myAccount.arabic", "myAccount.english")) {
             assertThat(element(id)).isVisible();
         }
         assertThat(element("signIn.login.label")).hasText(Words.of("ar", "signIn.emailOrMobile"));
         assertThat(element("signIn.message")).isHidden();
-        for (final @NotNull String id : List.of("signIn.password", "signIn.registerProject", "auth.forgotPassword", "signIn.code", "web.sideMenu")) {
+        for (final @NotNull String id : List.of("signIn.title", "signIn.password", "signIn.registerProject", "auth.forgotPassword", "signIn.code", "web.sideMenu")) {
             assertThat(element(id)).hasCount(0);
         }
         assertThat(element("appVersion.line")).hasText(Pattern.compile(Words.of("ar", "app.version") + " \\d+\\.\\d+\\.\\d+"));
