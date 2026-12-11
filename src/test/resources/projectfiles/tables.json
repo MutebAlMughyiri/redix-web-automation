@@ -37,6 +37,10 @@
               "name": "Excavation",
               "columns": [
                 {
+                  "name": "نوع الحركة",
+                  "isRequired": true
+                },
+                {
                   "name": "المورد"
                 },
                 {

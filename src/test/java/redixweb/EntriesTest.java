@@ -384,15 +384,15 @@ public class EntriesTest {
         assertThat(element("addEntry.description")).hasAttribute("maxlength", Limits.of("entryDescriptionMaxLength"));
     }
 
-    @Test(description = "A deduction with no description is refused with its words", testName = "b0217b2a-a140-4a47-a757-f899da4d17f1", priority = 22)
-    public void aDeductionWithNoDescriptionIsRefusedWithItsWords() {
+    @Test(description = "A deduction is typed above zero and sent with no description", testName = "b0217b2a-a140-4a47-a757-f899da4d17f1", priority = 22)
+    public void aDeductionIsTypedAboveZeroAndSentWithNoDescription() {
         addingToExcavation(Ledger.withNoEntries());
         typeAmount("minus", "-100");
         assertTrue(Web.refuses("addEntry.amount"), "an amount below zero");
         element("addEntry.amount").fill("100");
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.deductionNeedsDescription"));
-        assertThat(element("addEntry.amount")).hasValue("100");
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("(100.00)");
     }
 
     @Test(description = "An entry's date lies between the project's start and today", testName = "3933b479-7d4a-4dbf-a6d6-23004eee9f4a", priority = 23)
@@ -544,7 +544,7 @@ public class EntriesTest {
         element("addEntry.description").fill("Web payment");
         element("addEntry.amount").fill("100");
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.movementNeeded"));
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.requiredColumnMissing"));
         assertThat(element("addEntry.amount")).hasValue("100");
         element("addEntry.movement.minus.input").check();
         Web.idle();

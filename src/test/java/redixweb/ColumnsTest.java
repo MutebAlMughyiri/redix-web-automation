@@ -31,7 +31,7 @@ import static redix.support.Web.panelAction;
 
 /**
  * The web's Columns (UC-013, redix-api #196 R2, D3, D4, G2, G3, G4): the project's columns in one order, every form in the one popup, on a new manager's
- * project made through the API, whose Excavation ticks the supplier, the payment method and the attachment besides the five fixed columns.
+ * project made through the API, whose Excavation ticks the movement type, the supplier, the payment method and the attachment besides the four fixed columns.
  */
 public class ColumnsTest {
     /** The page the side menu's item opens, whose title is title, for kept's manager, in language. */
@@ -169,11 +169,11 @@ public class ColumnsTest {
         assertThat(row(page, "Lorry")).hasCount(0);
     }
 
-    @Test(description = "The five fixed columns are marked fixed, and none of them is removed", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2)
-    public void theFiveFixedColumnsAreMarkedFixedAndNoneOfThemIsRemoved() {
+    @Test(description = "The four fixed columns are marked fixed, and none of them is removed", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2)
+    public void theFourFixedColumnsAreMarkedFixedAndNoneOfThemIsRemoved() {
         final @NotNull Page page = onColumns();
-        assertThat(page.locator("[id^='columns.fixed.']")).hasCount(5);
-        for (final @NotNull String fixed : List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ")) {
+        assertThat(page.locator("[id^='columns.fixed.']")).hasCount(4);
+        for (final @NotNull String fixed : List.of("التاريخ", "الوصف", "الحساب", "المبلغ")) {
             assertThat(row(page, fixed).locator("[id^='columns.fixed.']")).hasText(Words.of("ar", "columns.fixed"));
             open(page, fixed);
             element("column.actions").click();
@@ -181,8 +181,10 @@ public class ColumnsTest {
             assertThat(element("column.remove")).hasCount(0);
             element("column.actions").click();
         }
-        open(page, "المورد");
-        assertThat(panelAction("column", "column.remove")).isVisible();
+        for (final @NotNull String removable : List.of("المورد", "نوع الحركة")) {
+            open(page, removable);
+            assertThat(panelAction("column", "column.remove")).isVisible();
+        }
     }
 
     @Test(description = "A fact of the entry the project holds is not offered again, and is once its column is removed", testName = "eb4ac2c1-8f84-4a2e-bcba-0901d4849fd9",
@@ -622,5 +624,51 @@ public class ColumnsTest {
         assertThat(element("column.title")).isVisible();
         page.keyboard().press("Escape");
         assertThat(element("column.title")).isHidden();
+    }
+
+    @Test(description = "A new column is its name its kind and its action", testName = "b0087fbc-60c0-49f1-b27b-f4a990b4b46c", priority = 33)
+    public void aNewColumnIsItsNameItsKindAndItsAction() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "columns");
+        askNew("مرتجع", "toggle");
+        assertThat(element("column.holds.toggle")).hasText(Words.of("ar", "columns.typeToggle"));
+        element("column.action").selectOption("negate");
+        element("column.save").click();
+        popupClosed();
+        assertThat(row(page, "مرتجع")).hasCount(1);
+        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.action"), "negate");
+        askNew("ملاحظة", "text");
+        assertThat(element("column.action")).hasCount(0);
+    }
+
+    @Test(description = "A toggle column is ticked on Add entry", testName = "7e9c8f07-c707-41a1-8633-77fdd291e001", priority = 34)
+    public void aToggleColumnIsTickedOnAddEntry() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String key = Ledger.withColumn(kept, "مرتجع", "toggle", true, "negate");
+        Web.on(kept, "columns");
+        addingToExcavation();
+        assertThat(element("addEntry.column." + key)).not().isChecked();
+        assertThat(element("addEntry.column." + key + ".label")).not().hasClass(Pattern.compile("required"));
+        element("addEntry.movement.plus.input").check();
+        Web.idle();
+        element("addEntry.description").fill("Web return");
+        element("addEntry.amount").fill("100");
+        element("addEntry.column." + key).check();
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("(100.00)");
+    }
+
+    @Test(description = "Removing a column whose action entries count says how many and keeps it", testName = "f1aac57a-0b09-4b05-9f0f-f3c95cae06ed", priority = 35)
+    public void removingAColumnWhoseActionEntriesCountSaysHowManyAndKeepsIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false, "negate"), "true"));
+        final @NotNull Page page = Web.on(kept, "columns");
+        open(page, "مرتجع");
+        panelAction("column", "column.remove").click();
+        element("column.removeConfirm").click();
+        assertThat(element("column.removeForm.refusal")).hasText(Words.of("ar", "columns.actionCounted").replace("{0}", "1"));
+        assertThat(row(page, "مرتجع")).hasCount(1);
+        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.action"), "negate");
     }
 }

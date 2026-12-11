@@ -28,11 +28,11 @@ import static redix.support.TablePopup.required;
 /**
  * The web's Items, the one page of the structure (UC-012, redix-api #196 R1, R3, R4, R5; the owner, 7 Dec 2026: Main categories folded into it, no item
  * popup, each row's actions in its ⋮), every form in the one popup, on a new manager's project made through the API: its Works holds Excavation, whose
- * one table ticks the supplier, the payment method and the attachment besides the five fixed columns.
+ * one table ticks the movement type, the supplier, the payment method and the attachment besides the four fixed columns.
  */
 public class StructureTest {
-    /** The five columns every table ticks, as a new project names them (R7). */
-    private static final @NotNull List<String> FIXED = List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ");
+    /** The four columns every table ticks, as a new project names them (R7, redix-api #211 D7). */
+    private static final @NotNull List<String> FIXED = List.of("التاريخ", "الوصف", "الحساب", "المبلغ");
 
     /** Items of a new manager's project. */
     private static @NotNull Page onItems() {
@@ -397,9 +397,9 @@ public class StructureTest {
         assertThat(percentages).isChecked();
     }
 
-    @Test(description = "A table holds the five fixed columns, locked, the four besides the description required and locked", testName = "a2961b12-cfdc-428d-b8a8-23242021b8fb",
+    @Test(description = "A table holds the four fixed columns, locked, the three besides the description required and locked", testName = "a2961b12-cfdc-428d-b8a8-23242021b8fb",
             priority = 8)
-    public void aTableHoldsTheFiveFixedColumnsLockedTheFourBesidesTheDescriptionRequiredAndLocked() {
+    public void aTableHoldsTheFourFixedColumnsLockedTheThreeBesidesTheDescriptionRequiredAndLocked() {
         final @NotNull Page page = onItems();
         askNewTable(page, "Excavation");
         for (final @NotNull String fixed : FIXED) {
@@ -408,7 +408,7 @@ public class StructureTest {
         }
         assertThat(required(page, "الوصف")).not().isChecked();
         assertThat(required(page, "الوصف")).isEnabled();
-        for (final @NotNull String asked : List.of("التاريخ", "نوع الحركة", "الحساب", "المبلغ")) {
+        for (final @NotNull String asked : List.of("التاريخ", "الحساب", "المبلغ")) {
             assertThat(required(page, asked)).isChecked();
             assertThat(required(page, asked)).isDisabled();
         }
@@ -421,8 +421,8 @@ public class StructureTest {
         assertThat(required(page, "الوصف")).isChecked();
     }
 
-    @Test(description = "A new project's first table holds the five fixed columns alone", testName = "27a60cdb-5b14-411a-837b-78e528000c3a", priority = 9)
-    public void aNewProjectsFirstTableHoldsTheFiveFixedColumnsAlone() {
+    @Test(description = "A new project's first table holds the four fixed columns alone", testName = "27a60cdb-5b14-411a-837b-78e528000c3a", priority = 9)
+    public void aNewProjectsFirstTableHoldsTheFourFixedColumnsAlone() {
         final @NotNull Page page = Web.on(Ledger.empty(), "items");
         assertThat(element("items.empty.expenses")).isVisible();
         newItem(page, "Plumbing");
@@ -431,6 +431,8 @@ public class StructureTest {
         for (final @NotNull String fixed : FIXED) {
             assertThat(inTable(page, fixed)).isChecked();
         }
+        assertThat(inTable(page, "نوع الحركة")).not().isChecked();
+        assertThat(inTable(page, "نوع الحركة")).isEnabled();
         element("table.save").click();
         popupClosed();
         assertThat(chips(page, "Plumbing")).hasText(new String[]{"Plumbing"});

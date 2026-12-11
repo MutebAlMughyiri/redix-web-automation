@@ -132,17 +132,17 @@ public final class Ledger {
      *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3, #197). */
     public static @NotNull Kept withContract(final int value) {
         final @NotNull Started project = started();
-        given(Api.as(project.token())).body(Map.of("name", "Earthworks", "isContract", true, "value", value, "columns", ticked(project, "agreement", "paymentMethod", "file")))
+        given(Api.as(project.token())).body(Map.of("name", "Earthworks", "isContract", true, "value", value, "columns", ticked(project, "movement", "agreement", "paymentMethod", "file")))
                 .post(project.path() + "/items/" + project.item() + "/tables").then().statusCode(201);
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 
     /** A new manager's approved project with «رأس المال», a revenue item standing alone that shows its tables' shares, a table of it for each of partners
-     *  holding the fixed columns alone. */
+     *  holding the fixed columns and the movement type (redix-api #211 D7). */
     public static @NotNull Kept withCapital(final @NotNull String... partners) {
         final @NotNull Started project = started();
         final @NotNull String item = given(Api.as(project.token())).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
-                        Stream.of(partners).map(partner -> Map.of("name", partner)).toList())).post(project.path() + "/items").then().statusCode(201)
+                        Stream.of(partners).map(partner -> Map.of("name", partner, "columns", ticked(project, "movement"))).toList())).post(project.path() + "/items").then().statusCode(201)
                 .extract().path("id");
         given(Api.as(project.token())).body(Map.of("isOn", true)).put(project.path() + "/items/" + item + "/table-percentages").then().statusCode(200);
         return new Kept(project.manager(), project.projectId(), List.of());
@@ -157,9 +157,14 @@ public final class Ledger {
     /** Adds to kept's project a column named name holding holds, ticked in Excavation's table, required or not, and answers its key, which names its field
      *  on Add entry and its value on an entry (redix-api #196 R2, R3). */
     public static @NotNull String withColumn(final @NotNull Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required) {
+        return withColumn(kept, name, holds, required, "none");
+    }
+
+    /** Adds to kept's project, as withColumn does, a column named name holding holds and carrying action, none or negate (redix-api #211 R3). */
+    public static @NotNull String withColumn(final @NotNull Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required, final @NotNull String action) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String columnId = given(Api.as(token)).body(Map.of("name", name, "holds", holds, "showInReports", false)).post(path + "/columns").then().statusCode(201)
+        final @NotNull String columnId = given(Api.as(token)).body(Map.of("name", name, "holds", holds, "showInReports", false, "action", action)).post(path + "/columns").then().statusCode(201)
                 .extract().path("id");
         final @NotNull String item = excavation(kept);
         final @NotNull JsonPath table = given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().jsonPath();
@@ -200,6 +205,11 @@ public final class Ledger {
     public static void addContractToExcavation(final @NotNull Kept kept, final @NotNull String name, final int value) {
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "columns", List.of(), "isContract", true, "value", value))
                 .post("/projects/" + kept.projectId() + "/items/" + excavation(kept) + "/tables").then().statusCode(201);
+    }
+
+    /** kept's project's columns, in their one order, as the API answers them (redix-api #196 R2). */
+    public static @NotNull JsonPath columns(final @NotNull Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/columns").then().statusCode(200).extract().jsonPath();
     }
 
     /** The id of kept's Excavation. */
