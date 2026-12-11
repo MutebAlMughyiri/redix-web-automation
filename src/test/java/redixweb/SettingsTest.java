@@ -9,6 +9,7 @@ import redix.support.Limits;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import java.util.regex.Pattern;
 import redix.support.Emails;
 import redix.support.Ledger;
 import redix.support.People;
@@ -57,7 +58,31 @@ public class SettingsTest {
         assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "signIn.codeWrong"));
     }
 
-    @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 3)
+    @Test(description = "My email's code counts its 2 minutes down, then says the code has expired and grays Save", testName = "b367b4be-cd64-4fa4-be5f-07c6d215008d",
+            priority = 3)
+    public void myEmailsCodeCountsItsTwoMinutesDownThenSaysTheCodeHasExpiredAndGraysSave() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.page();
+        page.clock().install();
+        Web.signIn(kept.manager());
+        Web.openSettings();
+        element("sharedSettings.changeEmail").click();
+        final @NotNull String address = "new-" + kept.manager().email();
+        final @NotNull String last = Emails.last();
+        element("myEmail.email").fill(address);
+        element("myEmail.send").click();
+        assertThat(element("myEmail.codeTimer")).containsText(Words.of("ar", "signIn.codeExpiresIn").replace(" {0}", ""));
+        assertThat(element("myEmail.codeTimer")).hasText(Pattern.compile("(2:00|1:5\\d)$"));
+        element("myEmail.code").fill(Emails.wrongCode(Emails.codeIn(Emails.next(address, last))));
+        element("myEmail.save").click();
+        assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "signIn.codeWrong"));
+        assertThat(element("myEmail.code")).hasValue(Pattern.compile("\\d+"));
+        page.clock().fastForward("02:00");
+        assertThat(element("myEmail.codeTimer")).hasText(Words.of("ar", "signIn.codeExpired"));
+        assertThat(element("myEmail.save")).isDisabled();
+    }
+
+    @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 4)
     public void myEmailTakesAnAddressAndHoldsTheApisLongestEmail() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
@@ -72,7 +97,7 @@ public class SettingsTest {
         assertFalse(Web.refuses("myEmail.email"), "an address");
     }
 
-    @Test(description = "My name and mobile are kept, shown at once in My account", testName = "36a14aab-1e3f-46b5-a727-56ad8d89c39d", priority = 4)
+    @Test(description = "My name and mobile are kept, shown at once in My account", testName = "36a14aab-1e3f-46b5-a727-56ad8d89c39d", priority = 5)
     public void myNameAndMobileAreKeptShownAtOnceInMyAccount() {
         final @NotNull People.Person person = People.inAProject();
         final @NotNull String tag = People.tag();
@@ -90,7 +115,7 @@ public class SettingsTest {
         assertThat(element("web.accountMenu.name")).hasText("Renamed " + tag);
     }
 
-    @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 5)
+    @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 6)
     public void myNameHoldsTheApisLongestNameAndMyMobileTakesDigitsAlone() {
         Web.page();
         Web.signIn(People.inAProject());
@@ -104,7 +129,7 @@ public class SettingsTest {
         assertFalse(Web.refuses("myDetails.mobile"), "a plus and digits");
     }
 
-    @Test(description = "A mobile another account holds is refused with its words", testName = "8c78ec46-34ec-4ab2-96a0-5cabffe705b8", priority = 6)
+    @Test(description = "A mobile another account holds is refused with its words", testName = "8c78ec46-34ec-4ab2-96a0-5cabffe705b8", priority = 7)
     public void aMobileAnotherAccountHoldsIsRefusedWithItsWords() {
         final @NotNull People.Person taken = People.inAProject();
         Web.page();
