@@ -179,7 +179,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "A Google account opens the shell for the account holding its email", testName = "757ac93d-7f83-4926-85a9-1ea8243f3bfc", priority = 13, enabled = false)
     public void aGoogleAccountOpensTheShellForTheAccountHoldingItsEmail() {
-        throw new AssertionError("needs a real Google account on Google's own page; Go's web tests prove it against a fake Google (TestWeb_R188_AGoogleAccountSignsInOnTheWeb)");
+        throw new AssertionError("needs a real Google account on Google's own page");
     }
 
     @Test(description = "A mobile signs in, its code sent to the email of its account", testName = "7e78a909-8a37-49c0-ae11-84673ca4e60c", priority = 14)
@@ -277,5 +277,17 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(Web.current().locator("[id^='projects.card.']")).hasCount(0);
         element("web.project").click();
         assertThat(element("projects.new")).isVisible();
+    }
+
+    @Test(description = "One line under Send code says signing in agrees to the terms and the privacy policy each a link to its page in a tab of its own", testName = "a7186c1e-f072-48ee-ac2e-1d7d6f3048b7", priority = 22)
+    public void oneLineUnderSendCodeSaysSigningInAgreesToTheTermsAndThePrivacyPolicyEachALinkToItsPageInATabOfItsOwn() {
+        final @NotNull Page page = Web.page();
+        assertThat(element("signIn.agreement")).isVisible();
+        for (final @NotNull String part : List.of("terms", "privacy")) {
+            assertThat(element("legal." + part)).hasText(Words.of("ar", "legal." + part));
+            assertThat(element("legal." + part)).hasAttribute("href", "/" + part);
+            assertThat(element("legal." + part)).hasAttribute("target", "_blank");
+            assertEquals(page.request().get(Web.URL + "/" + part).status(), 200);
+        }
     }
 }

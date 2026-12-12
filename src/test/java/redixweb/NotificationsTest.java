@@ -7,10 +7,16 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 
@@ -31,5 +37,33 @@ public class NotificationsTest {
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
         assertThat(element("home.title")).isVisible();
         assertThat(element("web.notifications.count")).isHidden();
+    }
+
+    @Test(description = "The unread count keeps its name for a screen reader once a notification is opened", testName = "c0c518d8-94d1-4cd1-9795-37d7144ce531", priority = 2)
+    public void theUnreadCountKeepsItsNameForAScreenReaderOnceANotificationIsOpened() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        given(Api.as(People.token(People.newcomer()))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201);
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        final @NotNull Locator count = element("web.notifications.count");
+        assertThat(count).hasText("2");
+        assertThat(count).hasAttribute("aria-label", Words.of("ar", "notifications.title"));
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.projectApproved"))).click();
+        assertThat(count).hasText("1");
+        assertThat(count).hasAttribute("aria-label", Words.of("ar", "notifications.title"));
+    }
+
+    @Test(description = "A notification about an entry opens Entries with the entry in the details panel", testName = "b586b31a-b4da-4822-aadb-a0773aa78bb5", priority = 3)
+    public void aNotificationAboutAnEntryOpensEntriesWithTheEntryInTheDetailsPanel() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
+        given(Api.as(People.token(People.in(kept, "rejectEntries")))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + kept.entryIds().get(0) + "/reject")
+                .then().statusCode(200);
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.entryRejected"))).click();
+        assertThat(element("web.tab.entries")).hasAttribute("aria-selected", "true");
+        assertThat(element("entry.reason")).hasText("Wrong amount");
     }
 }

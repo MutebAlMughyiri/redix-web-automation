@@ -140,4 +140,14 @@ public class SettingsTest {
         element("myDetails.save").click();
         assertThat(element("myDetails.refusal")).hasText(Words.of("ar", "users.mobileTaken"));
     }
+
+    @Test(description = "Registered projects stands gray in Settings for a project's manager, saying it needs approving projects", testName = "45c10aea-6678-462c-a85f-0c8741316304", priority = 8)
+    public void registeredProjectsStandsGrayInSettingsForAProjectsManagerSayingItNeedsApprovingProjects() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.page();
+        Web.signIn(kept.manager());
+        Web.openSettings();
+        assertThat(element("sharedSettings.registered")).isDisabled();
+        assertThat(element("sharedSettings.registered")).hasAttribute("title", Words.needs("approveProjects"));
+    }
 }

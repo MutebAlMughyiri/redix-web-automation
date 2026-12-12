@@ -7,13 +7,18 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 
 /** The web's project history and My history (redix-api #172, UC-069), on a new manager's project made through the API. */
@@ -39,5 +44,30 @@ public class HistoryTest {
         Web.openAccount("web.myHistory");
         assertThat(element("myHistory.title")).hasText(Words.of("ar", "history.myTitle"));
         assertThat(page.locator("[id^='myHistory.line.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "history.login.signIn"))).first()).isVisible();
+    }
+
+    @Test(description = "My history narrows to signing in, the fingerprint and the details, and offers no password kind", testName = "58e69b2e-e3d4-4b94-a652-1180c612a662", priority = 3)
+    public void myHistoryNarrowsToSigningInTheFingerprintAndTheDetailsAndOffersNoPasswordKind() {
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
+        Web.openAccount("web.myHistory");
+        Web.openSearch("myHistory");
+        element("myHistory.filter").click();
+        element("myHistory.kindChoice.label").click();
+        assertEquals(page.locator("label[id^='myHistory.kind.']").evaluateAll("labels => labels.map(label => label.id)"),
+                List.of("myHistory.kind.signIn", "myHistory.kind.biometrics", "myHistory.kind.details"));
+    }
+
+    @Test(description = "A choice added to a list column on its own is a line of its own", testName = "8440e90c-5665-4bed-9046-ee74c6dc2ed7", priority = 4)
+    public void aChoiceAddedToAListColumnOnItsOwnIsALineOfItsOwn() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String columns = "/projects/" + kept.projectId() + "/columns";
+        final @NotNull String grade = given(Api.as(token)).body(Map.of("name", "Grade", "holds", "list", "showInReports", false, "choices", List.of("A"))).post(columns).then()
+                .statusCode(201).extract().path("id");
+        given(Api.as(token)).body(Map.of("name", "B")).post(columns + "/" + grade + "/choices").then().statusCode(200);
+        final @NotNull Page page = Web.atHome(kept);
+        element("web.item.projectHistory").click();
+        final @NotNull String created = String.join(" ", Words.of("ar", "history.action.created"), Words.of("ar", "history.thing.columnChoice"), "B");
+        assertThat(page.locator("[id^='projectHistory.what.']").first()).containsText(created);
     }
 }

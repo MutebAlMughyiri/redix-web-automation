@@ -210,4 +210,28 @@ public class UsersTest {
         element("newUser.submit").click();
         assertThat(element("user.title")).hasText(email);
     }
+
+    @Test(description = "Whoever may add people but neither grant permissions, tick tables nor name roles finds the seven free and the rest gray, each saying what it needs", testName = "f6f9ce14-b14c-4142-baed-d95944e72326", priority = 14)
+    public void whoeverMayAddPeopleButNotGrantFindsTheSevenFreeAndTheRestGrayEachSayingWhatItNeeds() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull Page page = Web.on(kept, People.bare(kept, "seeUsers", "addUsers"), "users");
+        element("users.new").click();
+        assertThat(element("newUser.roleName")).isDisabled();
+        assertThat(element("newUser.roleName")).hasAttribute("title", Words.needs("nameRoles"));
+        assertThat(element("newUser.seeSummary.input")).isChecked();
+        assertThat(element("newUser.seeSummary.input")).isEnabled();
+        assertThat(element("newUser.recordEntries.input")).isDisabled();
+        assertThat(element("newUser.recordEntries.input")).hasAttribute("title", Words.needs("grantPermissions"));
+        final @NotNull Locator partner = page.locator("label[id^='tables.table.']").filter(new Locator.FilterOptions().setHasText("Partner A")).locator("input");
+        assertThat(partner).isDisabled();
+        assertThat(partner).hasAttribute("title", Words.needs("tickTables"));
+    }
+
+    @Test(description = "New user holds the project's permissions under sixteen group headings", testName = "fc00ebb4-70ce-4128-936a-b4570f904171", priority = 15)
+    public void newUserHoldsTheProjectsPermissionsUnderSixteenGroupHeadings() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "users");
+        element("users.new").click();
+        assertThat(page.locator("[id^='newUser.group.']")).hasCount(16);
+        assertThat(element("newUser.group.projectFiles")).isVisible();
+    }
 }

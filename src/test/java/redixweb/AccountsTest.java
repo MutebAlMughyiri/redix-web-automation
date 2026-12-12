@@ -12,6 +12,7 @@ import com.microsoft.playwright.options.SelectOption;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
@@ -211,5 +212,17 @@ public class AccountsTest {
         Ledger.close(kept);
         element("transfer.save").click();
         assertThat(element("transfer.refusal")).hasText(Words.of("ar", "transfers.projectFinished"));
+    }
+
+    @Test(description = "Update the actual balances is gray with its reason once a table is unticked for the person", testName = "14cc0858-17b2-43cd-b65d-0de81332197a", priority = 15)
+    public void updateTheActualBalancesIsGrayWithItsReasonOnceATableIsUntickedForThePerson() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull People.Person checker = People.in(kept, "reconcileAccounts");
+        Web.on(kept, checker, "accounts");
+        assertThat(element("accounts.update")).isEnabled();
+        People.untick(kept, checker, Ledger.excavationTable(kept));
+        Web.on(kept, checker, "accounts");
+        assertThat(element("accounts.update")).isDisabled();
+        assertThat(element("accounts.update")).hasAttribute("title", Words.of("ar", "permissions.needsEveryTable"));
     }
 }

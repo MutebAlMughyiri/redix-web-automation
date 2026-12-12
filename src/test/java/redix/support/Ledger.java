@@ -141,11 +141,20 @@ public final class Ledger {
      *  holding the fixed columns and the movement type (redix-api #211 D7). */
     public static @NotNull Kept withCapital(final @NotNull String... partners) {
         final @NotNull Started project = started();
-        final @NotNull String item = given(Api.as(project.token())).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
-                        Stream.of(partners).map(partner -> Map.of("name", partner, "columns", ticked(project, "movement"))).toList())).post(project.path() + "/items").then().statusCode(201)
-                .extract().path("id");
-        given(Api.as(project.token())).body(Map.of("isOn", true)).put(project.path() + "/items/" + item + "/table-percentages").then().statusCode(200);
-        return new Kept(project.manager(), project.projectId(), List.of());
+        final @NotNull Kept kept = new Kept(project.manager(), project.projectId(), List.of());
+        addCapital(kept, partners);
+        return kept;
+    }
+
+    /** Adds to kept's project, as its manager, «رأس المال», a revenue item standing alone that shows its tables' shares, with a table of it for each of
+     *  partners holding the fixed columns and the movement type (redix-api #211 D7). */
+    public static void addCapital(final @NotNull Kept kept, final @NotNull String... partners) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull List<Map<String, Object>> movement = List.of(Map.of("columnId", columns(kept).getString("find { it.holds == 'movement' }.id"), "isRequired", false));
+        final @NotNull String item = given(Api.as(token)).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
+                Stream.of(partners).map(partner -> Map.of("name", partner, "columns", movement)).toList())).post(path + "/items").then().statusCode(201).extract().path("id");
+        given(Api.as(token)).body(Map.of("isOn", true)).put(path + "/items/" + item + "/table-percentages").then().statusCode(200);
     }
 
     /** The columns of project's that hold holds, each ticked for a table and not required, as a table sends them (redix-api #196 R3). */
@@ -180,24 +189,44 @@ public final class Ledger {
     /** Records in Excavation's table of kept's project, as its manager, a draft of 100 giving values, by their columns' keys, and answers its id: no movement
      *  type, so it adds its amount whether the table asks one or not (redix-api #211 D2). */
     public static @NotNull String draftWith(final @NotNull Kept kept, final @NotNull Map<String, Object> values) {
+        return draft(kept, values, Map.of());
+    }
+
+    /** As draftWith, a draft that can be sent: its movement type given, which Excavation's table requires. */
+    public static @NotNull String sendableDraftWith(final @NotNull Kept kept, final @NotNull Map<String, Object> values) {
+        return draft(kept, values, Map.of("movement", "plus"));
+    }
+
+    private static @NotNull String draft(final @NotNull Kept kept, final @NotNull Map<String, Object> values, final @NotNull Map<String, Object> movement) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull String item = excavation(kept);
         final @NotNull String id = UUID.randomUUID().toString();
-        given(Api.as(token)).body(Map.of("id", id, "itemId", item, "tableId", given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().path("[0].id"),
-                "date", LocalDate.now().minusDays(1).toString(), "amount", 100, "description", "Cement", "submit", false, "columnValues", values,
-                "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
-                .then().statusCode(201);
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("id", id, "itemId", item, "tableId", given(Api.as(token)).get(path + "/items/" + item + "/tables").then()
+                .statusCode(200).extract().path("[0].id"), "date", LocalDate.now().minusDays(1).toString(), "amount", 100, "description", "Cement", "submit", false,
+                "columnValues", values, "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id")));
+        body.putAll(movement);
+        given(Api.as(token)).body(body).post(path + "/entries").then().statusCode(201);
         return id;
     }
 
     /** Adds to kept's Works, as its manager, an expenses sheet called name with no table, and answers its id. */
     public static @NotNull String addSheetToWorks(final @NotNull Kept kept, final @NotNull String name) {
-        final @NotNull String token = People.token(kept.manager());
-        final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String works = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract().path("find { it.name == 'Works' }.id");
-        return given(Api.as(token)).body(Map.of("name", name, "type", "expenses", "categoryId", works, "tables", List.of())).post(path + "/items").then()
+        final @NotNull String works = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()
+                .path("find { it.name == 'Works' }.id");
+        return addSheet(kept, works, name, "expenses");
+    }
+
+    /** Adds to kept, as its manager, the main category name, of the revenue when isRevenue, holding no sheet yet; its id. */
+    public static @NotNull String addCategory(final @NotNull Kept kept, final @NotNull String name, final boolean isRevenue) {
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "isRevenue", isRevenue)).post("/projects/" + kept.projectId() + "/categories").then()
                 .statusCode(201).extract().path("id");
+    }
+
+    /** Adds to the main category categoryId of kept, as its manager, the sheet name on side, expenses or revenue, holding no table; its id. */
+    public static @NotNull String addSheet(final @NotNull Kept kept, final @NotNull String categoryId, final @NotNull String name, final @NotNull String side) {
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", side, "categoryId", categoryId, "tables", List.of()))
+                .post("/projects/" + kept.projectId() + "/items").then().statusCode(201).extract().path("id");
     }
 
     /** Adds to kept's Excavation, as its manager, a contract called name of value with no payment, last among its tables, ticking no column of its own:
@@ -216,6 +245,12 @@ public final class Ledger {
     public static @NotNull String excavation(final @NotNull Kept kept) {
         return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()
                 .path("collectMany { it.items }.find { it.name == 'Excavation' }.id");
+    }
+
+    /** The id of the table of kept's Excavation its entries are recorded into. */
+    public static @NotNull String excavationTable(final @NotNull Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables").then().statusCode(200).extract()
+                .path("collectMany { it.items }.find { it.name == 'Excavation' }.tables[0].id");
     }
 
     /** Adds to kept's project a supplier named name. */

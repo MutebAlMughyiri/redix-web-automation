@@ -338,10 +338,7 @@ public class ColumnsTest {
             priority = 13)
     public void whoeverDoesNotSeeTheStructureGetsNoneOfItsPagesByTheirAddressesAndChangesNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
-        final @NotNull Page page = Web.page();
-        Web.signIn(People.in(kept, "seeReports"));
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
+        final @NotNull Page page = Web.atHome(kept, People.in(kept, "seeReports"));
         for (final @NotNull String address : List.of("/tab/columns", "/tab/items", "/popup/column/new", "/popup/structure/item/new",
                 "/popup/structure/category/new")) {
             final @NotNull String shown = page.request().get(Web.URL + address).text();
@@ -708,5 +705,22 @@ public class ColumnsTest {
         element("column.save").click();
         popupClosed();
         assertThat(element("column.inReports")).hasText("—");
+    }
+
+    @Test(description = "Add entry names the file as its column is and asks no file where the table holds none", testName = "9652153b-42e6-46e4-a902-96332e9f1424", priority = 38)
+    public void addEntryNamesTheFileAsItsColumnIsAndAsksNoFileWhereTheTableHoldsNone() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addContractToExcavation(kept, "Contractor Z", 1000);
+        final @NotNull Page page = Web.on(kept, "columns");
+        open(page, Ledger.columns(kept).getString("find { it.holds == 'file' }.name"));
+        edit();
+        element("column.name").fill("Invoice scan");
+        element("column.save").click();
+        popupClosed();
+        addingToExcavation();
+        assertThat(element("addEntry.file.label")).hasText("Invoice scan");
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Contractor Z (Excavation)"));
+        Web.idle();
+        assertThat(element("addEntry.file")).hasCount(0);
     }
 }

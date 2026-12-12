@@ -5,6 +5,7 @@ package redixweb;
 
 import static io.restassured.RestAssured.given;
 import io.restassured.path.json.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,10 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.SelectOption;
 import org.jetbrains.annotations.NotNull;
+import org.testng.Assert;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
 import redix.support.People;
@@ -153,5 +156,74 @@ public class ContractsTest {
         element("contract.save").click();
         assertThat(element("contract.item")).hasText("Plumbing");
         assertThat(earthworks(page).locator("[id^='contracts.item.']")).hasText("Plumbing");
+    }
+
+    @Test(description = "Add entry on a contract asks no supplier even when its table ticks the supplier", testName = "0c8411db-8ed2-4c65-a80b-7c433d3ffeaa", priority = 10)
+    public void addEntryOnAContractAsksNoSupplierEvenWhenItsTableTicksTheSupplier() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Map<String, Object> supplier = Map.of("columnId", Ledger.columns(kept).getString("find { it.holds == 'supplier' }.id"), "isRequired", false);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Contractor Z", "isContract", true, "value", 1000, "columns", List.of(supplier)))
+                .post("/projects/" + kept.projectId() + "/items/" + Ledger.excavation(kept) + "/tables").then().statusCode(201);
+        Web.on(kept, "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertThat(element("addEntry.supplier.label")).isVisible();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Contractor Z (Excavation)"));
+        Web.idle();
+        assertThat(element("addEntry.supplier.label")).hasCount(0);
+    }
+
+    @Test(description = "A contract whose table is unticked for the person keeps its Report gray, saying the table is hidden from them", testName = "c4a21f48-949b-4702-b292-cd6984f8ac21", priority = 11)
+    public void aContractWhoseTableIsUntickedForThePersonKeepsItsReportGraySayingTheTableIsHidden() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull People.Person reader = People.in(kept, "seeContracts", "seeContractReports");
+        final @NotNull Page page = Web.on(kept, reader, "contracts");
+        final @NotNull String contract = earthworks(page).getAttribute("id").substring("contracts.row.".length());
+        earthworks(page).click();
+        assertThat(panelAction("contract", "contract.report")).isEnabled();
+        People.untick(kept, reader, contract);
+        final @NotNull Page again = Web.on(kept, reader, "contracts");
+        earthworks(again).click();
+        assertThat(panelAction("contract", "contract.report")).isDisabled();
+        assertThat(panelAction("contract", "contract.report")).hasAttribute("title", Words.of("ar", "permissions.tableHidden"));
+    }
+
+    @Test(description = "Without see contract reports a contracts PDF and Excel stay gray saying so and its file is refused", testName = "2987988a-bce4-44c5-9b43-b680de886b92", priority = 12)
+    public void withoutSeeContractReportsAContractsPdfAndExcelStayGraySayingSoAndItsFileIsRefused() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull Page page = Web.on(kept, People.in(kept, "seeContracts", "downloadReports"), "contracts");
+        final @NotNull String contract = earthworks(page).getAttribute("id").substring("contracts.row.".length());
+        earthworks(page).click();
+        assertThat(panelAction("contract", "contracts.file.pdf")).isDisabled();
+        assertThat(panelAction("contract", "contracts.file.excel")).isDisabled();
+        assertThat(panelAction("contract", "contracts.file.pdf")).hasAttribute("title", Words.needs("seeContractReports"));
+        Assert.assertEquals(page.request().get(Web.URL + "/report-file/contract/" + contract + "/pdf").status(), 403);
+    }
+
+    @Test(description = "A contracts documents are kept through a refused form and its panel hands each over", testName = "af11179e-cb3d-4cdf-92bc-22e4bc1cfa53", priority = 13)
+    public void aContractsDocumentsAreKeptThroughARefusedFormAndItsPanelHandsEachOver() {
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
+        earthworks(page).click();
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.documents").setInputFiles(new FilePayload("scope.txt", "text/plain", "Scope of works".getBytes(StandardCharsets.UTF_8)));
+        element("contracts.tableName").fill("Excavation");
+        element("contract.save").click();
+        assertThat(element("contract.refusal")).hasText(Words.of("ar", "contracts.tableNameTaken"));
+        assertThat(page.locator("[id^='contracts.added.']")).hasText("scope.txt");
+        element("contracts.tableName").fill("Earthworks");
+        element("contract.save").click();
+        final @NotNull Locator document = page.locator("a[id^='contract.document.']");
+        assertThat(document).hasText("scope.txt");
+        Assert.assertEquals(page.waitForDownload(document::click).suggestedFilename(), "scope.txt");
+    }
+
+    @Test(description = "A contracts documents stand gray for whoever may not attach them saying so", testName = "e4c4409b-e056-45db-9446-c6212b29529f", priority = 14)
+    public void aContractsDocumentsStandGrayForWhoeverMayNotAttachThemSayingSo() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        Web.on(kept, People.in(kept, "addContracts"), "contracts");
+        element("contracts.add").click();
+        assertThat(element("contracts.documents")).isDisabled();
+        assertThat(element("contracts.documents")).hasAttribute("title", Words.needs("attachContractDocuments"));
     }
 }

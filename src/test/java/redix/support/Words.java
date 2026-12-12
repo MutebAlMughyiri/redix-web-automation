@@ -23,4 +23,9 @@ public final class Words {
         return BUNDLES.computeIfAbsent(language, asked -> given(Api.anonymous()).get("/translations/" + asked).then().statusCode(200).extract()
                 .as(new TypeRef<Map<String, String>>() {})).getOrDefault(key, key);
     }
+
+    /** The reason a control is gray, and a tab shows alone, for whoever lacks permission: «يحتاج صلاحية» and its name, in Arabic (redix-api #208 R1, R7). */
+    public static @NotNull String needs(final @NotNull String permission) {
+        return of("ar", "permissions.needs") + " «" + of("ar", "permissions." + permission) + "»";
+    }
 }

@@ -9,14 +9,17 @@ import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 
 /** The web's Reports, a side's item reports and an item's report (redix-api #171, UC-053, UC-050), on a new manager's project made through the API. */
@@ -131,37 +134,52 @@ public class ReportsTest {
             testName = "3bf0bf72-3fee-46de-97c3-b0d3b6f5bfdb", priority = 7)
     public void reportsIssueAndAReportsFilesEachAskTheirOwnPermissionGrayWithItsReasonWithoutIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
-        onReportsAs(kept, People.in(kept, "seeReports"));
+        Web.on(kept, People.in(kept, "seeReports"), "reports");
         assertThat(element("reports.issue")).isDisabled();
-        assertThat(element("reports.issue")).hasAttribute("title", needs("generateReports"));
-        onReportsAs(kept, People.in(kept, "seeReports", "generateReports"));
+        assertThat(element("reports.issue")).hasAttribute("title", Words.needs("generateReports"));
+        Web.on(kept, People.in(kept, "seeReports", "generateReports"), "reports");
         element("reports.issue").click();
         element("reports.issueConfirm").click();
         element("reports.periodic.1").click();
         assertThat(element("periodicReport.file.pdf")).isDisabled();
-        assertThat(element("periodicReport.file.pdf")).hasAttribute("title", needs("downloadReports"));
-        final @NotNull Page page = onReportsAs(kept, People.in(kept, "seeReports", "downloadReports"));
+        assertThat(element("periodicReport.file.pdf")).hasAttribute("title", Words.needs("downloadReports"));
+        final @NotNull Page page = Web.on(kept, People.in(kept, "seeReports", "downloadReports"), "reports");
         element("reports.periodic.1").click();
         Assert.assertEquals(page.waitForDownload(() -> element("periodicReport.file.pdf").click()).suggestedFilename(), "report-1.pdf");
-        Web.page();
-        Web.signIn(People.in(kept));
-        element("projects.card." + kept.projectId()).click();
+        Web.atHome(kept, People.in(kept));
         assertThat(element("web.item.reports")).hasAttribute("aria-disabled", "true");
-        assertThat(element("web.item.reports")).hasAttribute("title", needs("seeReports"));
+        assertThat(element("web.item.reports")).hasAttribute("title", Words.needs("seeReports"));
     }
 
-    /** The reason a control is gray for whoever lacks permission: «يحتاج» and its name (redix-api #208 R1). */
-    private static @NotNull String needs(final @NotNull String permission) {
-        return Words.of("ar", "permissions.needs") + " «" + Words.of("ar", "permissions." + permission) + "»";
+    @Test(description = "A person who no longer sees a table still reads the periodic report whole", testName = "b0dd6b97-bc9f-44e2-9c13-5e666d9f41ae", priority = 8)
+    public void aPersonWhoNoLongerSeesATableStillReadsThePeriodicReportWhole() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.on(kept, "reports");
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        assertThat(element("reports.periodic.1")).isVisible();
+        final @NotNull People.Person person = People.in(kept, "seeReports");
+        People.untick(kept, person, Ledger.excavationTable(kept));
+        Web.on(kept, person, "reports");
+        element("reports.periodic.1").click();
+        assertThat(element("periodicReport.title")).containsText("1");
+        assertThat(element("periodicReport.difference")).hasText("100.00");
     }
 
-    /** A fresh page on which person signed in and opened the Reports of kept's project. */
-    private static @NotNull Page onReportsAs(final @NotNull Ledger.Kept kept, final @NotNull People.Person person) {
-        final @NotNull Page page = Web.page();
-        Web.signIn(person);
-        element("projects.card." + kept.projectId()).click();
-        Web.openItem("reports");
-        assertThat(element("reports.title")).isVisible();
-        return page;
+    @Test(description = "An item reports row says its value in a money column the item prints written as money", testName = "a49f15f2-6dd4-4ee9-a12d-4727015d8c1b", priority = 9)
+    public void anItemReportsRowSaysItsValueInAMoneyColumnTheItemPrintsWrittenAsMoney() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String key = Ledger.withColumn(kept, "Unit cost", "money", false);
+        final @NotNull String column = Ledger.columns(kept).getString("find { it.key == '" + key + "' }.id");
+        given(Api.as(token)).body(Map.of("name", "Unit cost", "showInReports", true)).put(path + "/columns/" + column).then().statusCode(200);
+        final @NotNull String entry = Ledger.sendableDraftWith(kept, Map.of(key, "1234.5"));
+        given(Api.as(token)).post(path + "/entries/" + entry + "/submit").then().statusCode(200);
+        given(Api.as(token)).body(Map.of("entryIds", List.of(entry))).post(path + "/entries/approve").then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "reports");
+        openExcavation(page);
+        assertThat(page.locator("th[id^='itemReport.rows.']").filter(new Locator.FilterOptions().setHasText("Unit cost"))).hasCount(1);
+        assertThat(page.locator("td[id^='itemReport.row." + entry + ".']").filter(new Locator.FilterOptions().setHasText("1,234.50"))).hasCount(1);
     }
 }

@@ -45,18 +45,43 @@ public final class People {
         return in(kept.projectId(), Api.as(token(kept.manager())), permissions);
     }
 
+    /** A new person in kept's project, reading it and holding permissions alone, not even the seven the form adding a person ticks (redix-api #208 R5). */
+    public static @NotNull Person bare(final @NotNull Ledger.Kept kept, final @NotNull String... permissions) {
+        return added(kept.projectId(), Api.as(token(kept.manager())), List.of(permissions));
+    }
+
     /**
      * A new person in the project whose id is projectId, added by whoever asks asking, reading it and holding the seven every member holds, which
      * the form adding a person ticks, and permissions (redix-api #208 R5).
      */
     private static @NotNull Person in(final @NotNull String projectId, final @NotNull RequestSpecification asking, final @NotNull String... permissions) {
+        return added(projectId, asking, Stream.concat(Stream.of("seeSummary", "seeOthersEntries", "seeAccounts", "seeAccountHistory", "seeSuppliers",
+                "seeContracts", "seeDocuments"), Stream.of(permissions)).toList());
+    }
+
+    /** A new person in the project whose id is projectId, added by whoever asks asking, reading it and holding held. */
+    private static @NotNull Person added(final @NotNull String projectId, final @NotNull RequestSpecification asking, final @NotNull List<String> held) {
         final @NotNull String tag = tag();
         final @NotNull Person person = new Person("person" + tag + "@redix.test", "05" + tag, "Person " + tag);
-        final @NotNull List<String> held = Stream.concat(Stream.of("seeSummary", "seeOthersEntries", "seeAccounts", "seeAccountHistory", "seeSuppliers",
-                "seeContracts", "seeDocuments"), Stream.of(permissions)).toList();
         given(asking).body(Map.of("displayName", person.displayName(), "mobile", person.mobile(), "email", person.email(), "permissions", held,
                         "roleName", "")).post("/projects/" + projectId + "/users").then().statusCode(201);
         return person;
+    }
+
+    /** Unticks the table tableId for person in kept's project, as its manager: its entries and their files leave what person sees (redix-api #106). */
+    public static void untick(final @NotNull Ledger.Kept kept, final @NotNull Person person, final @NotNull String tableId) {
+        given(Api.as(token(kept.manager()))).body(Map.of("seen", false, "tableIds", List.of(tableId))).post(pathOf(kept, person) + "/tables").then().statusCode(200);
+    }
+
+    /** Takes permission from person in kept's project, as its manager, as unticking it on their Permissions does (redix-api #208 R9). */
+    public static void take(final @NotNull Ledger.Kept kept, final @NotNull Person person, final @NotNull String permission) {
+        given(Api.as(token(kept.manager()))).delete(pathOf(kept, person) + "/permissions/" + permission).then().statusCode(200);
+    }
+
+    /** The address of person in kept's project, as its manager finds them by their email among the project's people. */
+    private static @NotNull String pathOf(final @NotNull Ledger.Kept kept, final @NotNull Person person) {
+        final @NotNull String path = "/projects/" + kept.projectId() + "/users";
+        return path + "/" + given(Api.as(token(kept.manager()))).get(path).then().statusCode(200).extract().path("find { it.email == '" + person.email() + "' }.id");
     }
 
     /** A person whose first code made their account, with a name and a mobile, in no project yet (redix-api #190 R19). */

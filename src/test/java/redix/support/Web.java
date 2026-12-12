@@ -96,21 +96,28 @@ public final class Web {
         return Emails.codeIn(Emails.next(email, last));
     }
 
-    /**
-     * Opens the side menu's item called name, opening More first when the item is folded under it and More is closed (redix-api findings row 307).
-     */
-    /** The home of kept's project, signed in as its manager, in language. */
-    public static @NotNull Page atHome(final @NotNull Ledger.Kept kept, final @NotNull String language) {
+    /** The home of kept's project, signed in as person on a fresh page in language. */
+    private static @NotNull Page atHome(final @NotNull Ledger.Kept kept, final @NotNull People.Person person, final @NotNull String language) {
         final @NotNull Page page = page(language);
-        signIn(kept.manager());
+        signIn(person);
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
         return page;
     }
 
+    /** The home of kept's project, signed in as its manager, in language. */
+    public static @NotNull Page atHome(final @NotNull Ledger.Kept kept, final @NotNull String language) {
+        return atHome(kept, kept.manager(), language);
+    }
+
     /** The home of kept's project, signed in as its manager. */
     public static @NotNull Page atHome(final @NotNull Ledger.Kept kept) {
         return atHome(kept, "ar");
+    }
+
+    /** The home of kept's project, signed in as person on a fresh page. */
+    public static @NotNull Page atHome(final @NotNull Ledger.Kept kept, final @NotNull People.Person person) {
+        return atHome(kept, person, "ar");
     }
 
     /** The page of kept's project the side menu's item opens, signed in as its manager, once its title, item's own, shows. */
@@ -121,6 +128,17 @@ public final class Web {
         return page;
     }
 
+    /** The page of kept's project the side menu's item opens, signed in as person on a fresh page, once its title, item's own, shows. */
+    public static @NotNull Page on(final @NotNull Ledger.Kept kept, final @NotNull People.Person person, final @NotNull String item) {
+        final @NotNull Page page = atHome(kept, person);
+        openItem(item);
+        assertThat(element(item + ".title")).isVisible();
+        return page;
+    }
+
+    /**
+     * Opens the side menu's item called name, opening More first when the item is folded under it and More is closed (redix-api findings row 307).
+     */
     public static void openItem(final @NotNull String name) {
         final @NotNull Locator more = element("web.more");
         if (more.getByTestId("web.item." + name).count() > 0 && more.getAttribute("open") == null) {

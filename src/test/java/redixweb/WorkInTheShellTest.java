@@ -9,17 +9,21 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Ledger;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
+import static redix.support.Web.panelAction;
 
 public class WorkInTheShellTest {
     /** A page signed in as a new person, the shell as a first visit leaves it. */
@@ -213,5 +217,84 @@ public class WorkInTheShellTest {
         page.keyboard().press("Alt+KeyW");
         assertThat(element("web.tab.myHistory")).hasCount(0);
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
+    }
+
+    @Test(description = "Every side menu item a person may not open is gray with the permission it needs", testName = "6f5b2ad1-a00d-440e-a88c-c9df0160ce49", priority = 13)
+    public void everySideMenuItemAPersonMayNotOpenIsGrayWithThePermissionItNeeds() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept), "home");
+        Map.ofEntries(Map.entry("approvals", "seeApprovals"), Map.entry("reports", "seeReports"), Map.entry("expenses", "seeExpenses"), Map.entry("revenue", "seeRevenue"),
+                Map.entry("projectHistory", "seeProjectHistory"), Map.entry("users", "seeUsers"), Map.entry("requests", "seePermissionRequests"),
+                Map.entry("joinRequests", "seeJoinRequests"), Map.entry("items", "seeStructure"), Map.entry("columns", "seeStructure"),
+                Map.entry("paymentMethods", "seePaymentMethods"), Map.entry("vat", "seeVat")).forEach(WorkInTheShellTest::itemGrayWithout);
+        Web.on(kept, People.bare(kept), "home");
+        Map.of("accounts", "seeAccounts", "suppliers", "seeSuppliers", "contracts", "seeContracts", "documents", "seeDocuments").forEach(WorkInTheShellTest::itemGrayWithout);
+        assertThat(element("summary.refused")).hasText(Words.needs("seeSummary"));
+    }
+
+    @Test(description = "Every control of a page a person may not use is gray with the permission it needs", testName = "a3cad8a7-0046-4bb6-a4be-80c995e0089d", priority = 14)
+    public void everyControlOfAPageAPersonMayNotUseIsGrayWithThePermissionItNeeds() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        controlsGrayOn(kept, "accounts", Map.of("accounts.add", "addAccounts", "accounts.transfer", "transferMoney"));
+        controlsGrayOn(kept, "approvals", Map.of("approvals.history", "seeApprovalHistory", "approvals.approveSelected", "approveEntries"), "seeApprovals");
+        controlsGrayOn(kept, "suppliers", Map.of("suppliers.add", "addSupplier"));
+        controlsGrayOn(kept, "contracts", Map.of("contracts.add", "addContracts"));
+        controlsGrayOn(kept, "documents", Map.of("documents.add", "addDocuments"));
+        controlsGrayOn(kept, "users", Map.of("users.new", "addUsers"), "seeUsers");
+        controlsGrayOn(kept, "paymentMethods", Map.of("paymentMethods.add", "addPaymentMethods"), "seePaymentMethods");
+        controlsGrayOn(kept, "items", Map.of("categories.add", "addCategories", "items.add", "addItems"), "seeStructure");
+        controlsGrayOn(kept, "columns", Map.of("columns.add", "addColumns"), "seeStructure");
+        controlsGrayOn(kept, "projectInfo", Map.of("projectInfo.rename", "editProject", "projectInfo.description", "editProject", "projectInfo.addUnit", "addUnits",
+                "projectInfo.close", "closeProject", "projectInfo.exportTables", "exportProjectFile", "projectInfo.importFile", "importProjectFile",
+                "projectInfo.archive", "archiveProject", "projectInfo.retrieve", "retrieveProject"));
+    }
+
+    /** The side menu's item called item stands gray, titled with the reason the lack of permission gives (redix-api #208 R1, D13). */
+    private static void itemGrayWithout(final @NotNull String item, final @NotNull String permission) {
+        assertThat(element("web.item." + item)).hasAttribute("aria-disabled", "true");
+        assertThat(element("web.item." + item)).hasAttribute("title", Words.needs(permission));
+    }
+
+    /** Each of controls, by its id, stands disabled on the page item opens, titled with the reason the lack of its permission gives, for a new member
+     *  of kept's project holding what every member holds and opening, which the page needs (redix-api #208 R1, R7). */
+    private static void controlsGrayOn(final @NotNull Ledger.Kept kept, final @NotNull String item, final @NotNull Map<String, String> controls, final @NotNull String... opening) {
+        Web.on(kept, People.in(kept, opening), item);
+        controls.forEach((control, permission) -> {
+            assertThat(element(control)).isDisabled();
+            assertThat(element(control)).hasAttribute("title", Words.needs(permission));
+        });
+    }
+
+    @Test(description = "Every action of a records panel a person may not use is gray with the permission it needs", testName = "243a860f-a63c-465b-bec0-a4e9f261e13c", priority = 15)
+    public void everyActionOfARecordsPanelAPersonMayNotUseIsGrayWithThePermissionItNeeds() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        actionsGrayOn(kept, "accounts", "[id^='accounts.row.']", "account", Map.of("accounts.edit", "editAccounts", "accounts.disable", "disableAccounts", "accounts.delete", "deleteAccounts"));
+        actionsGrayOn(kept, "contracts", "[id^='contracts.row.']", "contract", Map.of("contracts.edit", "editContracts", "contracts.disable", "disableContracts"));
+        actionsGrayOn(kept, "paymentMethods", "tr[id^='paymentMethods.row.']", "paymentMethod", Map.of("paymentMethods.rename", "editPaymentMethods", "paymentMethods.disable",
+                "disablePaymentMethods", "paymentMethods.delete", "deletePaymentMethods"), "seePaymentMethods");
+        actionsGrayOn(kept, "users", "[id^='users.row.']:has-text('" + kept.manager().email() + "')", "user", Map.of("users.edit", "editUsers", "users.disable", "disableUsers"), "seeUsers");
+        actionsGrayOn(Ledger.withEntriesNaming(List.of("Supplier A")), "suppliers", "[id^='suppliers.row.']", "supplier", Map.of("suppliers.edit", "editSuppliers", "suppliers.disable",
+                "disableSuppliers"));
+    }
+
+    /** Each of actions, by its id, stands disabled in the panel of the first row row finds on the page item opens, titled with the reason the lack of its
+     *  permission gives, for a new member of kept's project holding what every member holds and opening, which the page needs (redix-api #208 R6, R12). */
+    private static void actionsGrayOn(final @NotNull Ledger.Kept kept, final @NotNull String item, final @NotNull String row, final @NotNull String panel, final @NotNull Map<String, String> actions, final @NotNull String... opening) {
+        Web.on(kept, People.in(kept, opening), item).locator(row).first().click();
+        actions.forEach((action, permission) -> {
+            assertThat(panelAction(panel, action)).isDisabled();
+            assertThat(element(action)).hasAttribute("title", Words.needs(permission));
+        });
+    }
+
+    @Test(description = "A tab left open when its permission is taken shows only why on the next visit", testName = "b2255416-9493-457b-82d1-87830cfff596", priority = 16)
+    public void aTabLeftOpenWhenItsPermissionIsTakenShowsOnlyWhyOnTheNextVisit() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Person checker = People.in(kept, "seeApprovals");
+        final @NotNull Page page = Web.on(kept, checker, "approvals");
+        People.take(kept, checker, "seeApprovals");
+        page.reload();
+        assertThat(element("web.tab.refused")).hasText(Words.needs("seeApprovals"));
+        assertThat(element("approvals.page")).hasCount(0);
     }
 }

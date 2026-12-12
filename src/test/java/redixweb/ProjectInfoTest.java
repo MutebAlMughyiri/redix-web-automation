@@ -56,16 +56,14 @@ public class ProjectInfoTest {
         assertThat(element("projectInfo.details")).containsText(Words.of("ar", "projects.readOnly"));
         assertThat(element("projectInfo.rename")).isDisabled();
         assertThat(element("projectInfo.close")).isDisabled();
+        assertThat(element("projectInfo.changeLocation")).isDisabled();
     }
 
     @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3)
     public void aProjectsTimeZoneIsChosenAmongTheApisOwn() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
-        final @NotNull Page page = Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        Web.openItem("projectInfo");
+        final @NotNull Page page = Web.on(kept, "projectInfo");
         element("projectInfo.changeTimeZone").click();
         assertThat(page.locator("[id^='projectInfo.timeZoneOption.'][id$='.input']")).hasCount(zones.size());
         for (final @NotNull String zone : zones) {
@@ -91,7 +89,8 @@ public class ProjectInfoTest {
     public void aLinkThatIsNotHttpsIsRefusedByTheFieldBeforeItIsSent() {
         onProjectInfo();
         element("projectInfo.changeLocation").click();
-        for (final @NotNull String typed : List.of("Al Yasmin, Riyadh", "http://maps.google.com/?q=24.7,46.6")) {
+        assertThat(element("projectInfo.field")).hasAttribute("maxlength", "2000");
+        for (final @NotNull String typed : List.of("Al Yasmin, Riyadh", "http://maps.google.com/?q=24.7,46.6", "https://maps.google.com/?q=Al Yasmin")) {
             element("projectInfo.field").fill(typed);
             element("projectInfo.formSave").click();
             assertThat(element("projectInfo.form")).isVisible();
@@ -104,10 +103,7 @@ public class ProjectInfoTest {
     public void aMemberReadsTheLocationWithItsChangeButtonGray() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         given(Api.as(People.token(kept.manager()))).body(Map.of("location", MAP_LINK)).put("/projects/" + kept.projectId() + "/location").then().statusCode(200);
-        Web.page();
-        Web.signIn(People.in(kept));
-        element("projects.card." + kept.projectId()).click();
-        Web.openItem("projectInfo");
+        Web.on(kept, People.in(kept), "projectInfo");
         assertThat(element("projectInfo.openLocation")).hasAttribute("href", MAP_LINK);
         assertThat(element("projectInfo.changeLocation")).isDisabled();
     }

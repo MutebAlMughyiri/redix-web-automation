@@ -738,11 +738,7 @@ public class StructureTest {
     @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37)
     public void whoeverHoldsNoContractPermissionAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
-        final @NotNull Page page = Web.page();
-        Web.signIn(People.in(kept, "seeStructure", "addTables", "editTables", "deleteTables"));
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        Web.openItem("items");
+        final @NotNull Page page = Web.on(kept, People.in(kept, "seeStructure", "addTables", "editTables", "deleteTables"), "items");
         askNewTable(page, "Excavation");
         assertThat(element("table.contract.input")).isDisabled();
         assertThat(element("table.name")).isVisible();
@@ -803,10 +799,14 @@ public class StructureTest {
     public void aTablesEditMovesItWithItsEntriesToTheItemChosenWhichOffersTheEnabledItemsOfItsSideAlone() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "items");
         newItem(page, "Plumbing");
+        newItem(page, "Painting");
+        itemAct(page, "Painting", "disable");
+        assertThat(itemRow(page, "Painting").locator("[id^='items.details.']")).containsText(Words.of("ar", "categories.disabled"));
         newRevenueItem("Rent");
         openTable(page, "Excavation", "Excavation");
         assertThat(element("table.item").locator("option:checked")).hasText("Excavation");
         assertThat(element("table.item")).not().containsText("Rent");
+        assertThat(element("table.item")).not().containsText("Painting");
         element("table.item").selectOption(new SelectOption().setLabel("Plumbing"));
         element("table.save").click();
         popupClosed();
@@ -862,5 +862,38 @@ public class StructureTest {
         final @NotNull JsonPath read = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/" + entry).then().statusCode(200)
                 .extract().jsonPath();
         assertEquals(List.of(read.getString("entry.movement"), read.getDouble("entry.amount")), List.of("minus", -100.0));
+    }
+
+    @Test(description = "A table ticking a second column that turns the amount below zero is refused in its popup and keeps the one it had",
+            testName = "2db78d1a-1b2c-4f7f-b177-592e691e2d71", priority = 52)
+    public void aTableTickingASecondColumnThatTurnsTheAmountBelowZeroIsRefusedInItsPopupAndKeepsTheOneItHad() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.withColumn(kept, "مرتجع", "toggle", false);
+        final @NotNull Page page = Web.on(kept, "items");
+        openTable(page, "Excavation", "Excavation");
+        inTable(page, "نوع الحركة").check();
+        element("table.save").click();
+        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.oneMinus"));
+        element("table.popupClose").click();
+        popupClosed();
+        openTable(page, "Excavation", "Excavation");
+        assertThat(inTable(page, "مرتجع")).isChecked();
+        assertThat(inTable(page, "نوع الحركة")).not().isChecked();
+    }
+
+    @Test(description = "A column that turns entries below zero is not unticked in its popup while they count it", testName = "0cf90d2c-66c0-49e4-80ad-a7dc43bf19f8",
+            priority = 53)
+    public void aColumnThatTurnsEntriesBelowZeroIsNotUntickedInItsPopupWhileTheyCountIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));
+        final @NotNull Page page = Web.on(kept, "items");
+        openTable(page, "Excavation", "Excavation");
+        inTable(page, "مرتجع").uncheck();
+        element("table.save").click();
+        assertThat(element("table.form.refusal")).hasText(Words.of("ar", "categories.minusCounted").replace("{0}", "1"));
+        element("table.popupClose").click();
+        popupClosed();
+        openTable(page, "Excavation", "Excavation");
+        assertThat(inTable(page, "مرتجع")).isChecked();
     }
 }

@@ -152,13 +152,21 @@ public class ProjectFilesTest {
         assertThat(element("projectInfo.archive")).isVisible();
         assertThat(element("projectInfo.importFile")).isDisabled();
         assertThat(element("projectInfo.retrieve")).isDisabled();
-        Web.page();
-        Web.signIn(member);
-        element("projects.card." + kept.projectId()).click();
-        Web.openItem("projectInfo");
-        assertThat(element("projectInfo.title")).isVisible();
+        Web.on(kept, member, "projectInfo");
         for (final @NotNull String action : List.of("exportTables", "importFile", "archive", "retrieve")) {
             assertThat(element("projectInfo." + action)).isDisabled();
         }
+    }
+
+    @Test(description = "Each of the project's files follows its own permission: export and import work for whoever holds them, archive and retrieve stay gray saying what they need", testName = "78587b8a-2e4b-459a-bcb0-ba6eb5e47724", priority = 9)
+    public void eachOfTheProjectsFilesFollowsItsOwnPermission() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept, "exportProjectFile", "importProjectFile"), "projectInfo");
+        assertThat(element("projectInfo.exportTables")).hasAttribute("download", "");
+        assertThat(element("projectInfo.importFile")).isEnabled();
+        assertThat(element("projectInfo.archive")).isDisabled();
+        assertThat(element("projectInfo.archive")).hasAttribute("title", Words.needs("archiveProject"));
+        assertThat(element("projectInfo.retrieve")).isDisabled();
+        assertThat(element("projectInfo.retrieve")).hasAttribute("title", Words.needs("retrieveProject"));
     }
 }

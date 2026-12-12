@@ -5,6 +5,7 @@ package redixweb;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -49,12 +50,7 @@ public class JoinAProjectTest {
 
     /** Signs kept's manager in on Join requests of their project. */
     private static void onJoinRequests(final @NotNull Ledger.Kept kept) {
-        Web.page();
-        Web.signIn(kept.manager());
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
-        Web.openItem("joinRequests");
-        assertThat(element("joinRequests.title")).isVisible();
+        Web.on(kept, "joinRequests");
     }
 
     @Test(description = "Access existing project sends a UUID, a malformed one refused before sending, and the menu shows it waiting with no name", testName = "1702ea37-3b0b-41ce-87dd-897d7c0c16c7",
@@ -82,9 +78,9 @@ public class JoinAProjectTest {
         assertThat(element("web.projects." + kept.projectId())).hasCount(0);
     }
 
-    @Test(description = "The user manager finds the request in Join requests, and someone without Manage users has no such item", testName = "23044afc-3132-4c15-a039-3a75c3b7d8e0",
-            priority = 2)
-    public void theUserManagerFindsTheRequestInJoinRequestsAndSomeoneWithoutManageUsersHasNoSuchItem() {
+    @Test(description = "The user manager finds the request in Join requests, and someone who may not see join requests finds the item gray",
+            testName = "23044afc-3132-4c15-a039-3a75c3b7d8e0", priority = 2)
+    public void theUserManagerFindsTheRequestInJoinRequestsAndSomeoneWhoMayNotSeeJoinRequestsFindsTheItemGray() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
         final @NotNull String request = asked(person, kept);
@@ -93,11 +89,9 @@ public class JoinAProjectTest {
         assertThat(element("joinRequests.row." + request + ".subtitle")).containsText(person.email());
 
         final @NotNull Person member = People.in(kept);
-        Web.page();
-        Web.signIn(member);
-        element("projects.card." + kept.projectId()).click();
-        assertThat(element("home.title")).isVisible();
+        Web.atHome(kept, member);
         assertThat(element("web.item.joinRequests")).hasAttribute("aria-disabled", "true");
+        assertThat(element("web.item.joinRequests")).hasAttribute("title", Words.needs("seeJoinRequests"));
     }
 
     @Test(description = "Approving with ticks lets the person in holding what was ticked", testName = "b4035e4a-daac-4159-8191-14198be65da2", priority = 3)
@@ -155,16 +149,30 @@ public class JoinAProjectTest {
     public void copyUuidPutsTheProjectsUuidOnTheClipboardAndSaysSoForAMemberHoldingNothingElse() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person member = People.in(kept);
-        final @NotNull Page page = Web.page();
+        final @NotNull Page page = Web.on(kept, member, "projectInfo");
         page.context().grantPermissions(List.of("clipboard-read", "clipboard-write"));
-        Web.signIn(member);
-        element("projects.card." + kept.projectId()).click();
-        Web.openItem("projectInfo");
         assertThat(element("projectInfo.projectId")).hasText(kept.projectId());
         assertThat(element("projectInfo.idCopied")).isHidden();
 
         element("projectInfo.copyId").click();
         assertThat(element("projectInfo.idCopied")).hasText(Words.of("ar", "projectInfo.idCopied"));
         assertEquals(page.evaluate("() => navigator.clipboard.readText()"), kept.projectId());
+    }
+
+    @Test(description = "Approving keeps the role name typed and the table left unticked", testName = "83a1d522-f690-42f1-9e8b-34136e745d1f", priority = 7)
+    public void approvingKeepsTheRoleNameTypedAndTheTableLeftUnticked() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull Person person = People.newcomer();
+        final @NotNull String request = asked(person, kept);
+        onJoinRequests(kept);
+        element("joinRequests.approve." + request).click();
+        element("joinRequest.roleName").fill("Site engineer");
+        Web.current().locator("label[id^='tables.table.']").filter(new Locator.FilterOptions().setHasText("Partner A")).locator("input").uncheck();
+        element("joinRequest.approve").click();
+        assertThat(element("joinRequests.empty")).isVisible();
+        final @NotNull JsonPath held = new JsonPath(given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/users").then().statusCode(200).extract().asString());
+        final @NotNull String in = "find { it.email == '" + person.email() + "' }.projects.find { it.projectId == '" + kept.projectId() + "' }";
+        assertEquals(held.getString(in + ".roleName"), "Site engineer");
+        assertEquals(held.getList(in + ".unseenTables").size(), 1);
     }
 }

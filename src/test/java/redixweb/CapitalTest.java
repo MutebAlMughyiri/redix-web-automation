@@ -13,6 +13,8 @@ import redix.support.Limits;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
@@ -112,5 +114,15 @@ public class CapitalTest {
         Web.openItem("items");
         assertThat(element("items.title")).isVisible();
         assertThat(page.locator("tr[id^='items.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL))).hasCount(0);
+    }
+
+    @Test(description = "The home shows completion as the app does with a half rounded away from zero", testName = "0565f08f-c830-407b-bccf-27116197f4e5", priority = 6)
+    public void theHomeShowsCompletionAsTheAppDoesWithAHalfRoundedAwayFromZero() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(1), List.of());
+        Ledger.addCapital(kept, "Partner A");
+        Web.atHome(kept);
+        moved("Partner A", PUT_IN, "800");
+        Web.atHome(kept);
+        assertThat(element("summary.completion")).hasText(Words.of("ar", "summary.completion") + ": 0.13%");
     }
 }

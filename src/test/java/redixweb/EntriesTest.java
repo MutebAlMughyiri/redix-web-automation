@@ -552,4 +552,125 @@ public class EntriesTest {
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
         assertThat(element("entry.amount")).hasText("(100.00)");
     }
+
+    @Test(description = "An invoice of a table a person no longer sees is not found at its web address", testName = "f50cefb9-ec6c-4d2d-a89c-e0f2d70d0ba1", priority = 100)
+    public void anInvoiceOfATableAPersonNoLongerSeesIsNotFoundAtItsWebAddress() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String invoice = given(Api.as(token)).contentType("multipart/form-data").multiPart("file", "invoice.pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8), "application/pdf")
+                .post(path + "/attachments").then().statusCode(201).extract().path("id");
+        given(Api.as(token)).body(Map.of("attachmentId", invoice)).post(path + "/entries/" + kept.entryIds().get(0) + "/invoice").then().statusCode(200);
+        final @NotNull People.Person person = People.in(kept);
+        final @NotNull Page page = Web.atHome(kept, person);
+        Assert.assertEquals(page.request().get(Web.URL + "/attachment/" + invoice).status(), 200);
+        People.untick(kept, person, Ledger.excavationTable(kept));
+        Assert.assertEquals(page.request().get(Web.URL + "/attachment/" + invoice).status(), 404);
+    }
+
+    @Test(description = "Edit description changes an approved entrys description alone and the entry stays approved", testName = "febaf7f6-0927-4360-b156-7e4f226f6f48", priority = 101)
+    public void editDescriptionChangesAnApprovedEntrysDescriptionAloneAndTheEntryStaysApproved() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.on(kept, "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.describe").click();
+        element("entry.describeText").fill("Second batch");
+        element("entry.describeSave").click();
+        assertThat(element("entry.description")).hasText("Second batch");
+        assertThat(element("entry.status.chip")).hasText(Words.of("ar", "entries.approved"));
+        assertThat(element("entry.describeForm")).hasCount(0);
+    }
+
+    @Test(description = "Without describe entries Edit description stands gray saying it needs that permission", testName = "1e461505-159d-418f-b9a3-3fd253c0cfe5", priority = 102)
+    public void withoutDescribeEntriesEditDescriptionStandsGraySayingItNeedsThatPermission() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.on(kept, People.in(kept, "manageAnyEntry"), "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(panelAction("entry", "entry.describe")).isDisabled();
+        assertThat(panelAction("entry", "entry.describe")).hasAttribute("title", Words.needs("describeEntries"));
+    }
+
+    @Test(description = "Another persons entry asks manage any entry beside describe entries before Edit description works", testName = "b178277f-8d8e-430e-acab-5ea91ed373e1", priority = 103)
+    public void anotherPersonsEntryAsksManageAnyEntryBesideDescribeEntriesBeforeEditDescriptionWorks() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.on(kept, People.in(kept, "describeEntries"), "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(panelAction("entry", "entry.describe")).isDisabled();
+        assertThat(panelAction("entry", "entry.describe")).hasAttribute("title", Words.needs("manageAnyEntry"));
+    }
+
+    @Test(description = "A rejected entry says why in its panel and its Change reads Fix and opens the form with its amount", testName = "abf3f41b-83d1-4c15-812b-f14c234e0742", priority = 104)
+    public void aRejectedEntrySaysWhyInItsPanelAndItsChangeReadsFixAndOpensTheFormWithItsAmount() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
+        final @NotNull String entry = kept.entryIds().get(0);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + entry + "/reject").then().statusCode(200);
+        Web.on(kept, "entries");
+        element("entries.row." + entry).click();
+        assertThat(element("entry.reason")).hasText("Wrong amount");
+        assertThat(panelAction("entry", "entry.change")).hasText(Words.of("ar", "entries.fix"));
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.amount")).hasValue("250");
+    }
+
+    @Test(description = "An approved entrys Change stays gray saying the entry is approved", testName = "a1d72453-4d74-4c41-bdbb-b90f33f9187b", priority = 105)
+    public void anApprovedEntrysChangeStaysGraySayingTheEntryIsApproved() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.on(kept, "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(panelAction("entry", "entry.change")).isDisabled();
+        assertThat(panelAction("entry", "entry.change")).hasAttribute("title", Words.of("ar", "expenses.entryApproved"));
+    }
+
+    @Test(description = "A draft is sent from its panel and then waits for approval", testName = "dfd1e0dd-b64a-41a5-ab2e-a742ab727a23", priority = 106)
+    public void aDraftIsSentFromItsPanelAndThenWaitsForApproval() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String draft = Ledger.sendableDraftWith(kept, Map.of());
+        Web.on(kept, "entries");
+        element("entries.row." + draft).click();
+        panelAction("entry", "entry.send").click();
+        assertThat(element("entry.notice")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.status.chip")).hasText(Words.of("ar", "entries.pendingApproval"));
+    }
+
+    @Test(description = "Remove asks first and Cancel keeps the draft while Remove takes it out of the list", testName = "11d87653-5590-4bf6-92a9-00ac7240d9e4", priority = 107)
+    public void removeAsksFirstAndCancelKeepsTheDraftWhileRemoveTakesItOutOfTheList() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String draft = Ledger.draftWith(kept, Map.of());
+        Web.on(kept, "entries");
+        element("entries.row." + draft).click();
+        panelAction("entry", "entry.remove").click();
+        assertThat(element("entry.askQuestion")).hasText(Words.of("ar", "swipe.question"));
+        element("entry.removeCancel").click();
+        assertThat(element("entry.askQuestion")).hasCount(0);
+        assertThat(element("entries.row." + draft)).isVisible();
+        panelAction("entry", "entry.remove").click();
+        element("entry.removeConfirm").click();
+        assertThat(element("entry.title")).hasText(Words.of("ar", "swipe.removed"));
+        assertThat(element("entries.row." + draft)).hasCount(0);
+    }
+
+    @Test(description = "In a finished project a drafts actions stay gray saying the project is finished", testName = "650fdfed-868c-4c9d-91ff-cd88c5e37e57", priority = 108)
+    public void inAFinishedProjectADraftsActionsStayGraySayingTheProjectIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String draft = Ledger.sendableDraftWith(kept, Map.of());
+        Ledger.close(kept);
+        Web.on(kept, "entries");
+        element("entries.row." + draft).click();
+        Map.of("entry.send", "projects.projectFinished", "entry.describe", "projects.projectFinished", "entry.remove", "projects.projectFinished", "entry.change",
+                "expenses.projectFinished").forEach((action, reason) -> {
+            assertThat(panelAction("entry", action)).isDisabled();
+            assertThat(panelAction("entry", action)).hasAttribute("title", Words.of("ar", reason));
+        });
+    }
+
+    @Test(description = "Quick add stands gray for whoever may not add suppliers saying so", testName = "23e049aa-4d11-4135-99c2-72bbb7c71c09", priority = 109)
+    public void quickAddStandsGrayForWhoeverMayNotAddSuppliersSayingSo() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept, "recordEntries"), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertThat(element("addEntry.quickAddOpen")).isDisabled();
+        assertThat(element("addEntry.quickAddOpen")).hasAttribute("title", Words.needs("addSupplier"));
+    }
 }
