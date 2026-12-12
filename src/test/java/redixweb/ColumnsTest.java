@@ -19,6 +19,7 @@ import redix.support.Words;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
@@ -626,31 +627,27 @@ public class ColumnsTest {
         assertThat(element("column.title")).isHidden();
     }
 
-    @Test(description = "A new column is its name its kind and its action", testName = "b0087fbc-60c0-49f1-b27b-f4a990b4b46c", priority = 33)
-    public void aNewColumnIsItsNameItsKindAndItsAction() {
+    @Test(description = "A new toggle is its name and its kind with no action to choose", testName = "b0087fbc-60c0-49f1-b27b-f4a990b4b46c", priority = 33)
+    public void aNewToggleIsItsNameAndItsKindWithNoActionToChoose() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "columns");
         askNew("مرتجع", "toggle");
         assertThat(element("column.holds.toggle")).hasText(Words.of("ar", "columns.typeToggle"));
-        element("column.action").selectOption("negate");
+        assertThat(element("column.action")).hasCount(0);
         element("column.save").click();
         popupClosed();
         assertThat(row(page, "مرتجع")).hasCount(1);
-        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.action"), "negate");
-        askNew("ملاحظة", "text");
-        assertThat(element("column.action")).hasCount(0);
+        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.holds"), "toggle");
     }
 
     @Test(description = "A toggle column is ticked on Add entry", testName = "7e9c8f07-c707-41a1-8633-77fdd291e001", priority = 34)
     public void aToggleColumnIsTickedOnAddEntry() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
-        final @NotNull String key = Ledger.withColumn(kept, "مرتجع", "toggle", true, "negate");
+        final @NotNull String key = Ledger.withColumn(kept, "مرتجع", "toggle", true);
         Web.on(kept, "columns");
         addingToExcavation();
         assertThat(element("addEntry.column." + key)).not().isChecked();
         assertThat(element("addEntry.column." + key + ".label")).not().hasClass(Pattern.compile("required"));
-        element("addEntry.movement.plus.input").check();
-        Web.idle();
         element("addEntry.description").fill("Web return");
         element("addEntry.amount").fill("100");
         element("addEntry.column." + key).check();
@@ -659,16 +656,57 @@ public class ColumnsTest {
         assertThat(element("entry.amount")).hasText("(100.00)");
     }
 
-    @Test(description = "Removing a column whose action entries count says how many and keeps it", testName = "f1aac57a-0b09-4b05-9f0f-f3c95cae06ed", priority = 35)
-    public void removingAColumnWhoseActionEntriesCountSaysHowManyAndKeepsIt() {
+    @Test(description = "Removing a column entries count below zero says how many and keeps it", testName = "f1aac57a-0b09-4b05-9f0f-f3c95cae06ed", priority = 35)
+    public void removingAColumnEntriesCountBelowZeroSaysHowManyAndKeepsIt() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
-        Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false, "negate"), "true"));
+        Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));
         final @NotNull Page page = Web.on(kept, "columns");
         open(page, "مرتجع");
         panelAction("column", "column.remove").click();
         element("column.removeConfirm").click();
-        assertThat(element("column.removeForm.refusal")).hasText(Words.of("ar", "columns.actionCounted").replace("{0}", "1"));
+        assertThat(element("column.removeForm.refusal")).hasText(Words.of("ar", "columns.minusCounted").replace("{0}", "1"));
         assertThat(row(page, "مرتجع")).hasCount(1);
-        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.action"), "negate");
+        assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.holds"), "toggle");
+    }
+
+    @Test(description = "Add entry is one column of fields of one width each name above its field and the file where its column stands",
+            testName = "8ace3106-baf4-4923-86f9-b018b1fad622", priority = 36)
+    public void addEntryIsOneColumnEachNameAboveItsFieldAndTheFileWhereItsColumnStands() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "columns");
+        addingToExcavation();
+        final @NotNull Locator fields = page.locator("[id='addEntry.form'] > :is(.field, fieldset)");
+        final double width = fields.first().boundingBox().width;
+        for (final @NotNull Locator field : fields.all()) {
+            assertEquals(field.boundingBox().width, width, 1, "every field is the form's one width");
+        }
+        assertTrue(element("addEntry.amount.label").boundingBox().y + element("addEntry.amount.label").boundingBox().height <= element("addEntry.amount").boundingBox().y,
+                "the amount's name stands above it");
+        assertThat(fields.nth(1).locator("[id='addEntry.file']")).hasCount(0);
+        final @NotNull List<String> ids = Ledger.columns(kept).getList("id");
+        final @NotNull String file = Ledger.columns(kept).getString("find { it.holds == 'file' }.id");
+        final @NotNull String fileFirst = String.join(",", Stream.concat(Stream.of(file), ids.stream().filter(id -> !id.equals(file))).toList());
+        assertEquals(page.request().post(Web.URL + "/column/reorder", RequestOptions.create().setForm(FormData.create().set("ids", fileFirst))).status(), 200);
+        addingToExcavation();
+        assertThat(fields.nth(1).locator("[id='addEntry.file']")).hasCount(1);
+    }
+
+    @Test(description = "The account alone of the fixed columns leaves the reports", testName = "52ff54d6-6f1d-427b-9ed8-ecc3229fce40", priority = 37)
+    public void theAccountAloneOfTheFixedColumnsLeavesTheReports() {
+        final @NotNull Page page = onColumns();
+        for (final @NotNull String fixed : List.of("التاريخ", "الوصف", "المبلغ")) {
+            open(page, fixed);
+            edit();
+            assertThat(element("column.reports.input")).isDisabled();
+            page.keyboard().press("Escape");
+            popupClosed();
+        }
+        open(page, "الحساب");
+        edit();
+        assertThat(element("column.reports.input")).isEnabled();
+        element("column.reports.input").uncheck();
+        element("column.save").click();
+        popupClosed();
+        assertThat(element("column.inReports")).hasText("—");
     }
 }

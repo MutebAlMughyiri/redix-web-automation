@@ -6,8 +6,10 @@ package redixweb;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
+import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.Limits;
 import redix.support.People;
@@ -19,6 +21,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
@@ -840,5 +844,23 @@ public class StructureTest {
         element("table.cancel").click();
         popupClosed();
         assertThat(chips(page, "Excavation")).hasCount(1);
+    }
+
+    @Test(description = "Swapping a toggle for the movement type says what moves first and Save again hands its entries over",
+            testName = "930476b9-dcf4-4476-a0cb-e3f6f032f270", priority = 51)
+    public void swappingAToggleForTheMovementTypeSaysWhatMovesFirstAndSaveAgainHandsItsEntriesOver() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String entry = Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));
+        final @NotNull Page page = Web.on(kept, "items");
+        openTable(page, "Excavation", "Excavation");
+        inTable(page, "مرتجع").uncheck();
+        inTable(page, "نوع الحركة").check();
+        element("table.save").click();
+        assertThat(element("table.warning.0")).hasText(Words.of("ar", "tables.handOverWarning").replace("{0}", "مرتجع").replace("{1}", "1").replace("{2}", "نوع الحركة"));
+        element("table.save").click();
+        popupClosed();
+        final @NotNull JsonPath read = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/" + entry).then().statusCode(200)
+                .extract().jsonPath();
+        assertEquals(List.of(read.getString("entry.movement"), read.getDouble("entry.amount")), List.of("minus", -100.0));
     }
 }

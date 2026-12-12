@@ -155,22 +155,21 @@ public final class Ledger {
     }
 
     /** Adds to kept's project a column named name holding holds, ticked in Excavation's table, required or not, and answers its key, which names its field
-     *  on Add entry and its value on an entry (redix-api #196 R2, R3). */
+     *  on Add entry and its value on an entry (redix-api #196 R2, R3); a toggle takes the movement type's place, a table ticking one column that turns
+     *  the amount below zero (findings row 517). */
     public static @NotNull String withColumn(final @NotNull Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required) {
-        return withColumn(kept, name, holds, required, "none");
-    }
-
-    /** Adds to kept's project, as withColumn does, a column named name holding holds and carrying action, none or negate (redix-api #211 R3). */
-    public static @NotNull String withColumn(final @NotNull Kept kept, final @NotNull String name, final @NotNull String holds, final boolean required, final @NotNull String action) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull String columnId = given(Api.as(token)).body(Map.of("name", name, "holds", holds, "showInReports", false, "action", action)).post(path + "/columns").then().statusCode(201)
+        final @NotNull String movement = columns(kept).getString("find { it.holds == 'movement' }.id");
+        final @NotNull String columnId = given(Api.as(token)).body(Map.of("name", name, "holds", holds, "showInReports", false)).post(path + "/columns").then().statusCode(201)
                 .extract().path("id");
         final @NotNull String item = excavation(kept);
         final @NotNull JsonPath table = given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().jsonPath();
         final @NotNull List<Map<String, Object>> columns = new ArrayList<>();
         for (final @NotNull Map<String, Object> ticked : table.<Map<String, Object>>getList("[0].columns")) {
-            columns.add(Map.of("columnId", ticked.get("columnId"), "isRequired", ticked.get("isRequired")));
+            if (!(holds.equals("toggle") && movement.equals(ticked.get("columnId")))) {
+                columns.add(Map.of("columnId", ticked.get("columnId"), "isRequired", ticked.get("isRequired")));
+            }
         }
         columns.add(Map.of("columnId", columnId, "isRequired", required));
         given(Api.as(token)).body(Map.of("name", table.getString("[0].name"), "columns", columns)).put(path + "/items/" + item + "/tables/" + table.getString("[0].id"))
@@ -178,14 +177,15 @@ public final class Ledger {
         return given(Api.as(token)).get(path + "/columns").then().statusCode(200).extract().path("find { it.id == '" + columnId + "' }.key");
     }
 
-    /** Records in Excavation's table of kept's project, as its manager, a draft of 100 giving values, by their columns' keys, and answers its id. */
+    /** Records in Excavation's table of kept's project, as its manager, a draft of 100 giving values, by their columns' keys, and answers its id: no movement
+     *  type, so it adds its amount whether the table asks one or not (redix-api #211 D2). */
     public static @NotNull String draftWith(final @NotNull Kept kept, final @NotNull Map<String, Object> values) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull String item = excavation(kept);
         final @NotNull String id = UUID.randomUUID().toString();
         given(Api.as(token)).body(Map.of("id", id, "itemId", item, "tableId", given(Api.as(token)).get(path + "/items/" + item + "/tables").then().statusCode(200).extract().path("[0].id"),
-                "date", LocalDate.now().minusDays(1).toString(), "amount", 100, "movement", "plus", "description", "Cement", "submit", false, "columnValues", values,
+                "date", LocalDate.now().minusDays(1).toString(), "amount", 100, "description", "Cement", "submit", false, "columnValues", values,
                 "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
                 .then().statusCode(201);
         return id;
