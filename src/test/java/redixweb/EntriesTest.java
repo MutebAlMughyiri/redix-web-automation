@@ -12,6 +12,8 @@ import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FilePayload;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SelectOption;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
@@ -687,5 +689,121 @@ public class EntriesTest {
         Web.idle();
         assertThat(element("addEntry.quickAddOpen")).isDisabled();
         assertThat(element("addEntry.quickAddOpen")).hasAttribute("title", Words.needs("addSupplier"));
+    }
+
+    /** How many entries of kept's project its manager sees, as the API counts them. */
+    private static int entriesOf(final @NotNull Ledger.Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/count").then().statusCode(200).extract().path("seen");
+    }
+
+    @Test(description = "A form whose body cannot be read is not found on Add entry, Change and Quick add, and nothing changes", testName = "a3b92cf4-ac3f-41a3-afcc-b201c5f1321c",
+            priority = 110)
+    public void aFormWhoseBodyCannotBeReadIsNotFoundOnAddEntryChangeAndQuickAddAndNothingChanges() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
+        final @NotNull Page page = Web.on(kept, "entries");
+        final @NotNull RequestOptions cut = RequestOptions.create().setHeader("Content-Type", "multipart/form-data; boundary=cut")
+                .setData("--cut\r\nContent-Disposition: form-data; name=\"amount\"\r\n\r\n100");
+        for (final @NotNull String address : List.of("/entry", "/entry/" + kept.entryIds().get(0), "/entry/supplier")) {
+            Assert.assertEquals(page.request().post(Web.URL + address, cut).status(), 404, address);
+        }
+        Assert.assertEquals(entriesOf(kept), 1);
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(element("entry.amount")).hasText("300.00");
+    }
+
+    /** Sends Add entry's form from page, as its browser would with the file field working, an entry of 100 described as description into kept's
+     *  Excavation holding an invoice. */
+    private static void sendWithAnInvoice(final @NotNull Page page, final @NotNull Ledger.Kept kept, final @NotNull String description) {
+        final @NotNull FormData typed = FormData.create().set("table", Ledger.excavation(kept) + ":" + Ledger.excavationTable(kept)).set("date", Ledger.daysOf(kept).today().toString())
+                .set("movement", "plus").set("amount", "100").set("description", description).set("submit", "send")
+                .set("file", new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
+        Assert.assertEquals(page.request().post(Web.URL + "/entry", RequestOptions.create().setMultipart(typed)).status(), 200);
+    }
+
+    /** How many files the entry of kept's project described as description holds, as the API answers them. */
+    private static int filesOf(final @NotNull Ledger.Kept kept, final @NotNull String description) {
+        final @NotNull String path = "/projects/" + kept.projectId() + "/entries";
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String entry = given(Api.as(token)).get(path).then().statusCode(200).extract().path("find { it.description == '" + description + "' }.id");
+        return given(Api.as(token)).get(path + "/" + entry).then().statusCode(200).extract().jsonPath().getList("attachments").size();
+    }
+
+    @Test(description = "A file sent by whoever may not attach invoices is not kept, and the entry is", testName = "bbf07211-2c9e-47fd-ba0f-51fe0aabb904", priority = 111)
+    public void aFileSentByWhoeverMayNotAttachInvoicesIsNotKeptAndTheEntryIs() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        sendWithAnInvoice(Web.on(kept, "entries"), kept, "Manager invoice");
+        final @NotNull Page page = Web.on(kept, People.in(kept, "recordEntries", "chargeAnyAccount"), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertThat(element("addEntry.file")).isDisabled();
+        assertThat(element("addEntry.file")).hasAttribute("title", Words.needs("attachInvoices"));
+        sendWithAnInvoice(page, kept, "Member invoice");
+        Assert.assertEquals(filesOf(kept, "Manager invoice"), 1);
+        Assert.assertEquals(filesOf(kept, "Member invoice"), 0);
+    }
+
+    @Test(description = "Quick add is refused for whoever may not add suppliers, and no supplier is added", testName = "6a9b5924-56ad-448a-aa6f-77b70db246e0", priority = 112)
+    public void quickAddIsRefusedForWhoeverMayNotAddSuppliersAndNoSupplierIsAdded() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, People.in(kept, "recordEntries"), "entries");
+        final @NotNull RequestOptions quickAdd = RequestOptions.create().setForm(FormData.create().set("quickAddName", "Web supplier"));
+        Assert.assertEquals(page.request().post(Web.URL + "/entry/supplier", quickAdd).status(), 403);
+        Assert.assertNull(given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/suppliers").then().statusCode(200).extract()
+                .path("find { it.name == 'Web supplier' }"));
+    }
+
+    @Test(description = "An entry saved after the project was finished says the project is finished, and nothing is kept", testName = "de6e511d-1f0b-4e7f-a204-c02121d92f4c",
+            priority = 113)
+    public void anEntrySavedAfterTheProjectWasFinishedSaysTheProjectIsFinishedAndNothingIsKept() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        addingToExcavation(kept);
+        element("addEntry.description").fill("Web payment");
+        typeAmount("plus", "100");
+        Ledger.close(kept);
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.projectFinished"));
+        assertThat(element("addEntry.description")).hasValue("Web payment");
+        Assert.assertEquals(entriesOf(kept), 0);
+    }
+
+    @Test(description = "Add entry offers every active account on a revenue table, and on an expenses table only those the person may pay from",
+            testName = "cc4debdb-ee00-496e-903d-3bea7073caec", priority = 114)
+    public void addEntryOffersEveryActiveAccountOnARevenueTableAndOnAnExpensesTableOnlyThoseThePersonMayPayFrom() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull String bank = idOf(kept, "/accounts", "Bank");
+        Web.on(kept, People.in(kept, "recordEntries", "recordRevenue"), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertThat(element("payment.account." + bank)).hasCount(0);
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Partner A (رأس المال)"));
+        Web.idle();
+        assertThat(element("payment.account." + bank)).hasCount(1);
+    }
+
+    @Test(description = "Add entry reads an amount typed in Arabic digits", testName = "408ce274-fe1b-4842-9a39-4903d79cccdc", priority = 115)
+    public void addEntryReadsAnAmountTypedInArabicDigits() {
+        addingToExcavation(Ledger.withNoEntries());
+        element("addEntry.description").fill("Web payment");
+        typeAmount("plus", "١٬٥٠٠");
+        assertFalse(Web.refuses("addEntry.amount"), "an amount in Arabic digits");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("1,500.00");
+    }
+
+    @Test(description = "A contract payment past the contract's value is kept saying it goes past the value", testName = "807724ea-7abe-4034-9987-e3031c3dadf0", priority = 116)
+    public void aContractPaymentPastTheContractsValueIsKeptSayingItGoesPastTheValue() {
+        Web.on(Ledger.withContract(1000), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
+        Web.idle();
+        element("addEntry.amount").fill("1200");
+        element("addEntry.amount").press("Tab");
+        assertThat(element("addEntry.overrun")).hasText(Words.of("ar", "contractorPayments.overrun"));
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "contractorPayments.savedOverrun"));
+        assertThat(element("entry.amount")).hasText("1,200.00");
     }
 }
