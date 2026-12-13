@@ -56,6 +56,11 @@ public final class Web {
         return page;
     }
 
+    /** The value of the cookie called name the running case's browser keeps, one its page's script cannot read too; "" when it keeps none. */
+    public static @NotNull String cookie(final @NotNull String name) {
+        return context.cookies().stream().filter(kept -> kept.name.equals(name)).map(kept -> kept.value).findFirst().orElse("");
+    }
+
     /** The element of the running case's page whose id is id. */
     public static @NotNull Locator element(final @NotNull String id) {
         return page.getByTestId(id);

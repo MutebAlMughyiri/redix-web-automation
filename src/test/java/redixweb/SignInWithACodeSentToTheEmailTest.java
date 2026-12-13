@@ -4,7 +4,9 @@
 package redixweb;
 
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.Cookie;
 import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SameSiteAttribute;
@@ -19,10 +21,12 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
 
@@ -289,5 +293,55 @@ public class SignInWithACodeSentToTheEmailTest {
             assertThat(element("legal." + part)).hasAttribute("target", "_blank");
             assertEquals(page.request().get(Web.URL + "/" + part).status(), 200);
         }
+    }
+
+    @Test(description = "The sign-in says there is no connection when its request never reaches the server, the email kept", testName = "ae47dbd4-607b-4da2-8a36-3dfe2fc2f233",
+            priority = 23)
+    public void theSignInSaysThereIsNoConnectionWhenItsRequestNeverReachesTheServerTheEmailKept() {
+        final @NotNull Page page = Web.page();
+        page.route("**/sign-in", Route::abort);
+        element("signIn.login").fill("person@redix.test");
+        element("signIn.sendCode").click();
+        assertThat(element("signIn.message")).hasText(Words.of("ar", "signIn.noConnection"));
+        assertThat(element("signIn.login")).hasValue("person@redix.test");
+        assertThat(element("signIn.code")).hasCount(0);
+    }
+
+    @Test(description = "The browser keeps one install id for every sign-in", testName = "e6bd2106-712f-4d52-b619-529c5c7f6e30", priority = 24)
+    public void theBrowserKeepsOneInstallIdForEverySignIn() {
+        final @NotNull Person person = People.inAProject();
+        Web.page();
+        Web.signIn(person);
+        final @NotNull String install = Web.cookie("redix_install");
+        assertFalse(install.isEmpty(), "the first sign-in keeps an install id");
+        Web.openAccount("myAccount.signOut");
+        Web.signIn(person);
+        assertEquals(Web.cookie("redix_install"), install);
+    }
+
+    @Test(description = "A mobile typed in Arabic digits signs in", testName = "189f0976-e309-41ff-b914-4c6eafe7328c", priority = 25)
+    public void aMobileTypedInArabicDigitsSignsIn() {
+        final @NotNull Person person = People.inAProject();
+        final @NotNull String arabicMobile = person.mobile().chars()
+                .mapToObj(letter -> String.valueOf(Character.isDigit(letter) ? (char) ('٠' + letter - '0') : (char) letter)).collect(Collectors.joining());
+        Web.page();
+        element("signIn.code").fill(Web.codeAskedFor(arabicMobile, person.email()));
+        element("signIn.submit").click();
+        assertThat(element("web.accountMenu.name")).hasText(person.displayName());
+    }
+
+    @Test(description = "An access cookie gone with time is renewed from the session, the person still signed in", testName = "4d81daa4-ce79-4e96-9466-368ad767288a",
+            priority = 26)
+    public void anAccessCookieGoneWithTimeIsRenewedFromTheSessionThePersonStillSignedIn() {
+        final @NotNull Person person = People.inAProject();
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        final @NotNull String refresh = Web.cookie("redix_refresh");
+        page.context().clearCookies(new BrowserContext.ClearCookiesOptions().setName("redix_access"));
+        page.reload();
+        assertThat(element("web.accountMenu.name")).hasText(person.displayName());
+        assertThat(element("signIn.login")).hasCount(0);
+        assertFalse(Web.cookie("redix_access").isEmpty(), "a new access cookie");
+        assertNotEquals(Web.cookie("redix_refresh"), refresh);
     }
 }
