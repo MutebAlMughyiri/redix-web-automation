@@ -218,7 +218,7 @@ public class AccountsTest {
         element("transfer.amount").fill("100");
         Ledger.close(kept);
         element("transfer.save").click();
-        assertThat(element("transfer.refusal")).hasText(Words.of("ar", "transfers.projectFinished"));
+        assertThat(element("transfer.refusal")).hasText(Words.of("ar", "projects.projectFinished"));
     }
 
     @Test(description = "Update the actual balances is gray with its reason once a table is unticked for the person", testName = "14cc0858-17b2-43cd-b65d-0de81332197a", priority = 15)

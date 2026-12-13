@@ -11,6 +11,7 @@ import redix.support.Limits;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
@@ -673,11 +674,10 @@ public class EntriesTest {
         Ledger.close(kept);
         Web.on(kept, "entries");
         element("entries.row." + draft).click();
-        Map.of("entry.send", "projects.projectFinished", "entry.describe", "projects.projectFinished", "entry.remove", "projects.projectFinished", "entry.change",
-                "expenses.projectFinished").forEach((action, reason) -> {
+        for (final @NotNull String action : List.of("entry.send", "entry.describe", "entry.remove", "entry.change")) {
             assertThat(panelAction("entry", action)).isDisabled();
-            assertThat(panelAction("entry", action)).hasAttribute("title", Words.of("ar", reason));
-        });
+            assertThat(panelAction("entry", action)).hasAttribute("title", Words.of("ar", "projects.projectFinished"));
+        }
     }
 
     @Test(description = "Quick add stands gray for whoever may not add suppliers saying so", testName = "23e049aa-4d11-4135-99c2-72bbb7c71c09", priority = 109)
@@ -762,7 +762,7 @@ public class EntriesTest {
         typeAmount("plus", "100");
         Ledger.close(kept);
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.projectFinished"));
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "projects.projectFinished"));
         assertThat(element("addEntry.description")).hasValue("Web payment");
         Assert.assertEquals(entriesOf(kept), 0);
     }
@@ -805,5 +805,20 @@ public class EntriesTest {
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "contractorPayments.savedOverrun"));
         assertThat(element("entry.amount")).hasText("1,200.00");
+    }
+
+    @Test(description = "A contract payment sent while its figures are still loading is kept", testName = "007b58a2-613e-4f77-8420-d94c116e4a1c", priority = 117)
+    public void aContractPaymentSentWhileItsFiguresAreStillLoadingIsKept() {
+        final @NotNull Page page = Web.on(Ledger.withContract(1000), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
+        Web.idle();
+        final @NotNull List<Route> unanswered = new ArrayList<>();
+        page.route("**/entry-figures**", unanswered::add);
+        element("addEntry.amount").fill("300");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("300.00");
+        Assert.assertEquals(unanswered.size(), 1, "the figures were not asked for while Send was pressed");
     }
 }
