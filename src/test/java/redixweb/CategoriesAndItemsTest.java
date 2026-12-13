@@ -34,7 +34,7 @@ import static redix.support.TablePopup.required;
  * popup, each row's actions in its ⋮), every form in the one popup, on a new manager's project made through the API: its Works holds Excavation, whose
  * one table ticks the movement type, the supplier, the payment method and the attachment besides the four fixed columns.
  */
-public class StructureTest {
+public class CategoriesAndItemsTest {
     /** The four columns every table ticks, as a new project names them (R7, redix-api #211 D7). */
     private static final @NotNull List<String> FIXED = List.of("التاريخ", "الوصف", "الحساب", "المبلغ");
 

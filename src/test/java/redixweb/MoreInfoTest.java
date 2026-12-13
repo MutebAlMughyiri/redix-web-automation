@@ -21,7 +21,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static redix.support.Web.element;
 
 /** The web's More info (redix-api #175, UC-006), on a new manager's project made through the API. */
-public class ProjectInfoTest {
+public class MoreInfoTest {
     /** More info of a new manager's project, signed in as its manager. */
     private static @NotNull Page onProjectInfo() {
         return Web.on(Ledger.withNoEntries(), "projectInfo");
