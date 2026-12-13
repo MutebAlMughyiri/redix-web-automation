@@ -24,6 +24,7 @@ import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -820,5 +821,46 @@ public class EntriesTest {
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
         assertThat(element("entry.amount")).hasText("300.00");
         Assert.assertEquals(unanswered.size(), 1, "the figures were not asked for while Send was pressed");
+    }
+
+    @Test(description = "Send for approval and Save draft stay in view at the bottom of a long Add entry, and the last field scrolls clear of them",
+            testName = "bdb896c7-c0c1-4b4d-9ef2-6af436b5aa22", priority = 118)
+    public void sendAndSaveDraftStayInViewOnALongAddEntryAndTheLastFieldScrollsClearOfThem() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "entries");
+        page.setViewportSize(Web.WIDTH, 500);
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertTrue((Boolean) page.evaluate("() => { const content = document.getElementById('web.content'); return content.scrollHeight > content.clientHeight; }"),
+                "Add entry is longer than its tab");
+        assertThat(element("addEntry.send")).isInViewport();
+        assertThat(element("addEntry.draft")).isInViewport();
+        element("addEntry.file").scrollIntoViewIfNeeded();
+        final double fileBottom = element("addEntry.file").boundingBox().y + element("addEntry.file").boundingBox().height;
+        Assert.assertTrue(fileBottom <= element("addEntry.send").boundingBox().y, "the file zone sits above the held buttons");
+        assertThat(element("addEntry.send")).isInViewport();
+    }
+
+    @Test(description = "A file set on Add entry's drop zone is chosen, and the zone spans its field", testName = "68cf6d18-561b-43f7-a784-c72418cc46c3", priority = 119)
+    public void aFileSetOnAddEntrysDropZoneIsChosenAndTheZoneSpansItsField() {
+        Web.on(Ledger.withNoEntries(), "entries");
+        element("entries.new").click();
+        final @NotNull Locator zone = element("addEntry.file");
+        zone.setInputFiles(new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
+        Assert.assertEquals(zone.evaluate("zone => zone.files[0].name"), "invoice.pdf");
+        Assert.assertEquals(zone.boundingBox().width, element("addEntry.file.label").locator("xpath=..").boundingBox().width, 1.0);
+    }
+
+    @Test(description = "The file zone's hint names the picture and PDF sizes the configuration allows", testName = "6eb102ae-3369-4225-b82c-d5a1bef88992", priority = 120)
+    public void theFileZonesHintNamesThePictureAndPdfSizesTheConfigurationAllows() {
+        Web.on(Ledger.withNoEntries(), "entries");
+        element("entries.new").click();
+        assertThat(element("addEntry.fileLimits")).hasText(Words.of("ar", "attachments.fileLimits").replace("{0}", megabytes("pictureLimitBytes"))
+                .replace("{1}", megabytes("fileLimitBytes")));
+    }
+
+    /** The configuration's size under key in megabytes of a million bytes, as the web's hint writes it: 1000000 is 1, 2500000 is 2.5. */
+    private static @NotNull String megabytes(final @NotNull String key) {
+        return new BigDecimal(Limits.of(key)).movePointLeft(6).stripTrailingZeros().toPlainString();
     }
 }
