@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import redix.support.Api;
+import redix.support.Attachments;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
@@ -240,5 +241,22 @@ public class ContractsTest {
         for (final @NotNull String name : List.of("scope.txt", "drawings.txt")) {
             assertThat(documents.filter(new Locator.FilterOptions().setHasText(name))).hasCount(1);
         }
+    }
+
+    @Test(description = "A contracts form whose second document is too large leaves neither file on disk", testName = "f306a9e5-9d31-4d4b-81fa-a6d226dc975c", priority = 16)
+    public void aContractsFormWhoseSecondDocumentIsTooLargeLeavesNeitherFileOnDisk() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull Page page = Web.on(kept, "contracts");
+        earthworks(page).click();
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.documents").setInputFiles(new FilePayload[] {new FilePayload("scope.txt", "text/plain", "Scope of works".getBytes(StandardCharsets.UTF_8)),
+                new FilePayload("survey.bin", "application/octet-stream", new byte[Integer.parseInt(Limits.of("fileLimitBytes")) + 1])});
+        element("contract.save").click();
+        assertThat(element("contract.refusal")).hasText(Words.of("ar", "attachments.fileTooLarge"));
+        Assert.assertEquals(Attachments.of(kept.projectId()), List.of());
+        element("contracts.documents").setInputFiles(new FilePayload("scope.txt", "text/plain", "Scope of works".getBytes(StandardCharsets.UTF_8)));
+        element("contract.save").click();
+        assertThat(page.locator("a[id^='contract.document.']")).hasText("scope.txt");
+        Assert.assertEquals(Attachments.of(kept.projectId()).size(), 1, "the one file kept, where the refused form left none");
     }
 }
