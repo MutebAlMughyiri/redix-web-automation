@@ -65,12 +65,13 @@ public class PermissionRequestsTest {
         assertThat(element("myPermissions.generateReports.input")).not().isChecked();
     }
 
-    @Test(description = "A request never asks for approving projects nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3)
-    public void aRequestNeverAsksForApprovingProjectsNorForReadingTheProject() {
+    @Test(description = "A request never asks for a server-wide permission nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3)
+    public void aRequestNeverAsksForAServerWidePermissionNorForReadingTheProject() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
         assertThat(element("permissionRequest.generateReports.input")).isVisible();
         assertThat(element("permissionRequest.approveProjects.input")).hasCount(0);
+        assertThat(element("permissionRequest.changeVatRate.input")).hasCount(0);
         assertThat(element("permissionRequest.readProject.input")).isDisabled();
     }
 
