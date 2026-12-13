@@ -6,6 +6,8 @@ package redixweb;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -260,5 +262,27 @@ public class ProjectsAndTheHomeTest {
         final @NotNull Page seeing = Web.atHome(kept, People.in(kept, "seeItemReports", "seeExpenses"));
         lineOf(seeing, "Works").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
+    }
+
+    @Test(description = "An entry or an account of another project is not found by its address, and Change says the entry cannot be changed",
+            testName = "a526b3db-7045-4d49-a093-b130098b620a", priority = 17)
+    public void anEntryOrAnAccountOfAnotherProjectIsNotFoundByItsAddressAndChangeSaysTheEntryCannotBeChanged() {
+        final @NotNull Ledger.Kept other = Ledger.withEntries(List.of(), List.of(300));
+        final @NotNull String entry = other.entryIds().get(0);
+        final @NotNull String accounts = "/projects/" + other.projectId() + "/accounts";
+        final @NotNull String token = People.token(other.manager());
+        final @NotNull String bank = given(Api.as(token)).get(accounts).then().statusCode(200).extract().path("find { it.name == 'Bank' }.id");
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("amount", "1").set("name", "Renamed").set("entry", entry)
+                .set("quickAddName", "Supplier A"));
+        Assert.assertEquals(page.request().get(Web.URL + "/details/entry/" + entry).status(), 404);
+        Assert.assertEquals(page.request().post(Web.URL + "/entry/" + entry, typed).status(), 404);
+        Assert.assertEquals(page.request().get(Web.URL + "/details/account/" + bank).status(), 404);
+        Assert.assertEquals(page.request().post(Web.URL + "/account/" + bank + "/disable").status(), 404);
+        Assert.assertEquals(page.request().post(Web.URL + "/account/" + bank + "/edit", typed).status(), 404);
+        Assert.assertTrue(page.request().post(Web.URL + "/entry/supplier", typed).text().contains(Words.of("ar", "approvals.unknownEntry")), "Quick add on Change");
+        Assert.assertEquals(given(Api.as(token)).get(accounts).then().statusCode(200).extract().path("find { it.name == 'Bank' }.isActive"), Boolean.TRUE);
+        Assert.assertEquals(given(Api.as(token)).get("/projects/" + other.projectId() + "/entries/" + entry).then().statusCode(200).extract().jsonPath()
+                .getDouble("entry.amount"), 300.0, 0);
     }
 }
