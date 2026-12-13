@@ -29,6 +29,11 @@ public final class Web {
     /** The window a case opens, a laptop's: wide enough for the side menu, the content and a panel. */
     public static final int WIDTH = 1366, HEIGHT = 700;
 
+    /** A phone's screen and its Chrome's User-Agent, which says "Mobile" as every phone browser's does (redix-api #176 R4). */
+    private static final int PHONE_WIDTH = 412, PHONE_HEIGHT = 915;
+    private static final @NotNull String PHONE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
     private static @NotNull Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(driverEnvironment()));
     private static @NotNull Browser browser = launched();
     private static @NotNull BrowserContext context = browser.newContext();
@@ -43,9 +48,19 @@ public final class Web {
     }
 
     /** A fresh page on the web, the browser asking for language, "ar" or "en", at the web's first page. */
-    public static synchronized @NotNull Page page(final @NotNull String language) {
+    public static @NotNull Page page(final @NotNull String language) {
+        return opened(new Browser.NewContextOptions().setBaseURL(URL).setLocale(language).setViewportSize(WIDTH, HEIGHT));
+    }
+
+    /** A fresh page on the web as a phone's Chrome opens it, in Arabic, at the web's first page: a phone's User-Agent, screen and touch (redix-api #176 R10). */
+    public static @NotNull Page phone() {
+        return opened(new Browser.NewContextOptions().setBaseURL(URL).setLocale("ar").setViewportSize(PHONE_WIDTH, PHONE_HEIGHT).setIsMobile(true)
+                .setHasTouch(true).setUserAgent(PHONE_USER_AGENT));
+    }
+
+    private static synchronized @NotNull Page opened(final @NotNull Browser.NewContextOptions options) {
         close();
-        context = browser.newContext(new Browser.NewContextOptions().setBaseURL(URL).setLocale(language).setViewportSize(WIDTH, HEIGHT));
+        context = browser.newContext(options);
         page = context.newPage();
         page.navigate("/");
         return page;
