@@ -21,6 +21,28 @@ import static redix.support.Web.element;
 
 /** The web's Settings (redix-api #175), for a new manager whose project was made through the API. */
 public class SettingsTest {
+    /**
+     * The WCAG contrast of the text of the element whose id is id against the first background behind it that is not transparent: from 1, the same
+     * colour, to 21, black on white.
+     */
+    private static double contrastOf(final @NotNull String id) {
+        final double text = luminanceOf((String) element(id).evaluate("text => getComputedStyle(text).color"));
+        final double behind = luminanceOf((String) element(id).evaluate("""
+                text => {
+                    let behind = text;
+                    while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
+                    return getComputedStyle(behind).backgroundColor;
+                }"""));
+        return (Math.max(text, behind) + 0.05) / (Math.min(text, behind) + 0.05);
+    }
+
+    /** The relative luminance of a computed colour, rgb(r, g, b), as WCAG 2 defines it. */
+    private static double luminanceOf(final @NotNull String colour) {
+        final @NotNull double[] channels = Pattern.compile("[\\d.]+").matcher(colour).results().limit(3).mapToDouble(number -> Double.parseDouble(number.group()) / 255)
+                .map(channel -> channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)).toArray();
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    }
+
     @Test(description = "Settings keeps the appearance chosen, and has no count of the home's entries", testName = "2d9f6b1e-8a3c-4f5d-b7e2-6c4a0e8d1f95",
             priority = 1)
     public void settingsKeepsTheAppearanceChosenAndHasNoCountOfTheHomesEntries() {
@@ -163,5 +185,26 @@ public class SettingsTest {
         assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "users.emailTaken"));
         assertThat(element("myEmail.email")).hasValue(taken.email());
         assertThat(element("myEmail.code")).hasCount(0);
+    }
+
+    @Test(description = "Gray text stands at 4.5 to 1 or more against what is behind it, in the light theme and the dark", testName = "30c64b04-83c6-44df-9b29-776355a31e0f",
+            priority = 10)
+    public void grayTextStandsAtFourAndAHalfToOneOrMoreAgainstWhatIsBehindItInTheLightThemeAndTheDark() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        Web.openSettings();
+        element("sharedSettings.theme.light").click();
+        assertThat(page.locator("html")).hasAttribute("data-theme", "light");
+        Web.openSettings();
+        final double light = contrastOf("sharedSettings.registered");
+        element("sharedSettings.theme.dark").click();
+        assertThat(page.locator("html")).hasAttribute("data-theme", "dark");
+        Web.openSettings();
+        final double dark = contrastOf("sharedSettings.registered");
+        element("sharedSettings.theme.system").click();
+
+        assertTrue(light >= 4.5, "the light theme's gray text stands at " + light + " to 1");
+        assertTrue(dark >= 4.5, "the dark theme's gray text stands at " + dark + " to 1");
     }
 }
