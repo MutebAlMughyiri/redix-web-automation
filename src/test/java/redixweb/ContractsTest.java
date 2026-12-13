@@ -226,4 +226,19 @@ public class ContractsTest {
         assertThat(element("contracts.documents")).isDisabled();
         assertThat(element("contracts.documents")).hasAttribute("title", Words.needs("attachContractDocuments"));
     }
+
+    @Test(description = "A contracts form sending several documents at once keeps every one", testName = "b6f1d3a2-5c84-4e1f-9a37-2d0c8e4b7f15", priority = 15)
+    public void aContractsFormSendingSeveralDocumentsAtOnceKeepsEveryOne() {
+        final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
+        earthworks(page).click();
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.documents").setInputFiles(new FilePayload[] {new FilePayload("scope.txt", "text/plain", "Scope of works".getBytes(StandardCharsets.UTF_8)),
+                new FilePayload("drawings.txt", "text/plain", "Drawings".getBytes(StandardCharsets.UTF_8))});
+        element("contract.save").click();
+        final @NotNull Locator documents = page.locator("a[id^='contract.document.']");
+        assertThat(documents).hasCount(2);
+        for (final @NotNull String name : List.of("scope.txt", "drawings.txt")) {
+            assertThat(documents.filter(new Locator.FilterOptions().setHasText(name))).hasCount(1);
+        }
+    }
 }

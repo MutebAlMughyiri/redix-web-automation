@@ -458,6 +458,21 @@ public class EntriesTest {
         assertThat(element("entry.refusal")).hasText(Words.of("ar", "entries.entryIncomplete"));
     }
 
+    @Test(description = "Change fills a custom column with the value the entry keeps", testName = "9c2e7a41-3b6d-4f08-8e15-a7d4c0b2f963", priority = 34)
+    public void changeFillsACustomColumnWithTheValueTheEntryKeeps() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String driver = Ledger.withColumn(kept, "Driver", "text", false);
+        addingToExcavation(kept);
+        element("addEntry.description").fill("Web payment");
+        typeAmount("plus", "100");
+        element("addEntry.column." + driver).fill("Driver A");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.title")).hasText(Words.of("ar", "entries.edit"));
+        assertThat(element("addEntry.column." + driver)).hasValue("Driver A");
+    }
+
     @Test(description = "Rejecting an entry with no reason is refused with its words", testName = "2aeb0135-0f86-4942-b11a-592960d872b3", priority = 28)
     public void rejectingAnEntryWithNoReasonIsRefusedWithItsWords() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
