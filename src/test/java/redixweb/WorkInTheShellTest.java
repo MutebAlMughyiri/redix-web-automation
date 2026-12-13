@@ -63,6 +63,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.tab.settings")).hasCount(0);
         assertThat(element("web.item.settings")).hasCount(0);
         assertThat(page.locator("#web\\.tree [aria-disabled='true']:not([id='web.item.vat'])")).hasCount(0);
+        assertThat(element("web.item.vat")).hasAttribute("title", Words.of("ar", "common.nextRelease"));
         assertThat(element("web.item.documents")).hasAttribute("hx-get", "/tab/documents");
     }
 

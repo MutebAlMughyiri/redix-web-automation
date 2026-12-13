@@ -66,4 +66,31 @@ public class NotificationsTest {
         assertThat(element("web.tab.entries")).hasAttribute("aria-selected", "true");
         assertThat(element("entry.reason")).hasText("Wrong amount");
     }
+
+    @Test(description = "A request to join opens Join requests with the request in its list, as the app's notification does", testName = "cfd93f93-f850-4e3c-966a-d945c1f0f0d1", priority = 4)
+    public void aRequestToJoinOpensJoinRequestsWithTheRequestInItsList() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person person = People.newcomer();
+        final @NotNull String request = given(Api.as(People.token(person))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201).extract().path("id");
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.joinRequested"))).click();
+        assertThat(element("web.tab.joinRequests")).hasAttribute("aria-selected", "true");
+        assertThat(element("joinRequests.row." + request + ".title")).hasText(person.displayName());
+    }
+
+    @Test(description = "A join approved opens the project's Home for the person let in, as the app's notification does", testName = "8a9b3584-9eaa-4463-b901-d026b27371f9", priority = 5)
+    public void aJoinApprovedOpensTheProjectsHomeForThePersonLetIn() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person person = People.newcomer();
+        final @NotNull String request = given(Api.as(People.token(person))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201).extract().path("id");
+        given(Api.as(People.token(kept.manager()))).body(Map.of()).post("/projects/" + kept.projectId() + "/join-requests/" + request + "/approve").then().statusCode(200);
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.joinRequestApproved"))).click();
+        assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
+        assertThat(element("home.title")).isVisible();
+    }
 }
