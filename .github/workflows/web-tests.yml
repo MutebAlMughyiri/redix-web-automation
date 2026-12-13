@@ -32,17 +32,15 @@ jobs:
           java-version: 21
           cache: maven
           cache-dependency-path: redix-web-automation/pom.xml
-      # Each group of channel cases alone against a server started fresh with those channels on, then every other case without them, as the PC's
+      # The Telegram cases alone against a server started fresh with Telegram on, then every other case without it, as the PC's
       # web-tests.ps1 runs them (redix-api #215 D11); redix-api's ci/dev-server.sh starts the server, its web on 5020.
-      - name: The web tests, each group of channel cases on its own server
+      - name: The web tests, the Telegram cases on their own server
         working-directory: redix-web-automation
         env:
           REDIX_EMAIL_FOLDER: ${{ runner.temp }}/emails
         run: |
-          for channels in telegram whatsApp both; do
-            bash ../redix-api/ci/dev-server.sh "$channels" mvn -B test -Dgroups="$channels"
-          done
-          bash ../redix-api/ci/dev-server.sh none mvn -B test -DexcludedGroups=telegram,whatsApp,both
+          bash ../redix-api/ci/dev-server.sh telegram mvn -B test -Dgroups=telegram
+          bash ../redix-api/ci/dev-server.sh none mvn -B test -DexcludedGroups=telegram
       - name: The Extent report
         if: always()
         uses: actions/upload-artifact@v7

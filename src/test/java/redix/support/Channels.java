@@ -8,18 +8,12 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 /**
- * The ways beside the email this run's dev sends a mobile's code by (redix-api #215 D11), as dev-api.ps1 -Channels set them. Each channel case belongs
+ * Whether this run's dev sends a mobile's code by Telegram beside the email (redix-api #215 D11), as dev-api.ps1 -Channels set it. Each channel case belongs
  * to the TestNG groups named for the runs it holds in: web-tests.ps1 -Channels runs one group, and every other run leaves them all out.
  */
 public final class Channels {
-    /** The run with Telegram alone on. */
+    /** The run with Telegram on. */
     public static final @NotNull String TELEGRAM = "telegram";
-
-    /** The run with WhatsApp alone on. */
-    public static final @NotNull String WHATSAPP = "whatsApp";
-
-    /** The run with both on. */
-    public static final @NotNull String BOTH = "both";
 
     private Channels() {
     }
