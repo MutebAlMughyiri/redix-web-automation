@@ -8,18 +8,25 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SelectOption;
+import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -224,5 +231,68 @@ public class AccountsTest {
         Web.on(kept, checker, "accounts");
         assertThat(element("accounts.update")).isDisabled();
         assertThat(element("accounts.update")).hasAttribute("title", Words.of("ar", "permissions.needsEveryTable"));
+    }
+
+    /** kept's project's accounts, as its manager reads them through the API. */
+    private static @NotNull JsonPath accountsOf(final @NotNull Ledger.Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/accounts").then().statusCode(200).extract().jsonPath();
+    }
+
+    /** The id of kept's bank account, which the ledger calls Bank. */
+    private static @NotNull String bankOf(final @NotNull Ledger.Kept kept) {
+        return accountsOf(kept).getString("find { it.name == 'Bank' }.id");
+    }
+
+    @Test(description = "An account form whose body cannot be read is not found, and no account changes", testName = "f0a659cc-86b2-43e5-b71c-24cab8c6632d", priority = 16)
+    public void anAccountFormWhoseBodyCannotBeReadIsNotFoundAndNoAccountChanges() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "accounts");
+        final @NotNull RequestOptions unreadable = RequestOptions.create().setHeader("Content-Type", "application/x-www-form-urlencoded").setData("name=%zz");
+        for (final @NotNull String address : List.of("/account", "/account/" + bankOf(kept) + "/edit")) {
+            assertEquals(page.request().post(Web.URL + address, unreadable).status(), 404, address);
+        }
+        assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
+    }
+
+    @Test(description = "An account action there is none of, or one on an account already deleted, is not found", testName = "03ca63d8-5bc8-4e16-95f7-354c21b19e27", priority = 17)
+    public void anAccountActionThereIsNoneOfOrOneOnAnAccountAlreadyDeletedIsNotFound() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Reserve", "type", "bank")).post("/projects/" + kept.projectId() + "/accounts").then().statusCode(200);
+        final @NotNull String reserve = accountsOf(kept).getString("find { it.name == 'Reserve' }.id");
+        final @NotNull Page page = Web.on(kept, "accounts");
+        assertEquals(page.request().post(Web.URL + "/account/" + reserve + "/archive").status(), 404);
+        assertEquals(page.request().post(Web.URL + "/account/" + reserve + "/delete").status(), 200);
+        assertEquals(page.request().post(Web.URL + "/account/" + reserve + "/delete").status(), 404);
+        assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
+    }
+
+    @Test(description = "Edit opens an account's form with its name and no type, and saving renames it", testName = "02977ad8-b665-4b84-8870-c7ef712fd458", priority = 18)
+    public void editOpensAnAccountsFormWithItsNameAndNoTypeAndSavingRenamesIt() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
+        bank(page).click();
+        panelAction("account", "accounts.edit").click();
+        assertThat(element("accounts.accountName")).hasValue("Bank");
+        assertThat(element("accounts.typeChoice")).hasCount(0);
+        element("accounts.accountName").fill("Main bank");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Main bank");
+        assertThat(page.locator("[id^='accounts.row.']").filter(new Locator.FilterOptions().setHasText("Main bank"))).isVisible();
+    }
+
+    @Test(description = "Whoever may not add, edit, disable or delete accounts is refused each by its address, and no account changes",
+            testName = "710dfdab-52c2-45de-9e81-774bcaf9a215", priority = 19)
+    public void whoeverMayNotAddEditDisableOrDeleteAccountsIsRefusedEachByItsAddressAndNoAccountChanges() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String bank = bankOf(kept);
+        final @NotNull Page page = Web.on(kept, People.in(kept), "accounts");
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("name", "Reserve").set("type", "bank"));
+        for (final @NotNull String address : List.of("/account", "/account/" + bank + "/edit")) {
+            assertEquals(page.request().post(Web.URL + address, typed).status(), 403, address);
+        }
+        for (final @NotNull String action : List.of("disable", "enable", "delete")) {
+            assertEquals(page.request().post(Web.URL + "/account/" + bank + "/" + action).status(), 403, action);
+        }
+        assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
+        assertTrue(accountsOf(kept).getBoolean("find { it.name == 'Bank' }.isActive"), "the bank stays active");
     }
 }
