@@ -150,4 +150,18 @@ public class SettingsTest {
         assertThat(element("sharedSettings.registered")).isDisabled();
         assertThat(element("sharedSettings.registered")).hasAttribute("title", Words.needs("approveProjects"));
     }
+
+    @Test(description = "My email refuses an email another account holds with its words, and sends no code", testName = "e6b282c9-857e-4992-b504-165295a59583", priority = 9)
+    public void myEmailRefusesAnEmailAnotherAccountHoldsWithItsWordsAndSendsNoCode() {
+        final @NotNull People.Person taken = People.inAProject();
+        Web.page();
+        Web.signIn(People.inAProject());
+        Web.openSettings();
+        element("sharedSettings.changeEmail").click();
+        element("myEmail.email").fill(taken.email());
+        element("myEmail.send").click();
+        assertThat(element("myEmail.refusal")).hasText(Words.of("ar", "users.emailTaken"));
+        assertThat(element("myEmail.email")).hasValue(taken.email());
+        assertThat(element("myEmail.code")).hasCount(0);
+    }
 }
