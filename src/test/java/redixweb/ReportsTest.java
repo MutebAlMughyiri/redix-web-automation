@@ -3,6 +3,7 @@
 
 package redixweb;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -15,8 +16,14 @@ import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -181,5 +188,38 @@ public class ReportsTest {
         openExcavation(page);
         assertThat(page.locator("th[id^='itemReport.rows.']").filter(new Locator.FilterOptions().setHasText("Unit cost"))).hasCount(1);
         assertThat(page.locator("td[id^='itemReport.row." + entry + ".']").filter(new Locator.FilterOptions().setHasText("1,234.50"))).hasCount(1);
+    }
+
+    @Test(description = "A receipt's link in an item report's workbook opens its file without signing in, and a changed or unknown link is not found",
+            testName = "326c89bf-3f82-4ea6-86ee-ea54d5c9dec0", priority = 10)
+    public void aReceiptsLinkInAnItemReportsWorkbookOpensItsFileWithoutSigningInAndAChangedOrUnknownLinkIsNotFound() throws Exception {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String invoice = given(Api.as(token)).contentType("multipart/form-data").multiPart("file", "invoice.pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8),
+                "application/pdf").post(path + "/attachments").then().statusCode(201).extract().path("id");
+        given(Api.as(token)).body(Map.of("attachmentId", invoice)).post(path + "/entries/" + kept.entryIds().get(0) + "/invoice").then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "reports");
+        openExcavation(page);
+        final @NotNull Download workbook = page.waitForDownload(() -> element("itemReport.file.excel").click());
+        final @NotNull List<String> links = new ArrayList<>();
+        try (final ZipFile book = new ZipFile(workbook.path().toFile())) {
+            for (final @NotNull ZipEntry part : Collections.list(book.entries())) {
+                if (part.getName().startsWith("xl/worksheets/_rels/")) {
+                    final @NotNull String relationships = new String(book.getInputStream(part).readAllBytes(), StandardCharsets.UTF_8);
+                    Pattern.compile("Target=\"([^\"]*/files/[^\"]*)\"").matcher(relationships).results().forEach(found -> links.add(found.group(1)));
+                }
+            }
+        }
+        Assert.assertEquals(links.size(), 1, "the receipt links in the workbook");
+        final @NotNull String link = links.getFirst();
+        final @NotNull String signed = link.substring(link.indexOf("/files/") + "/files/".length());
+        final @NotNull Page nobody = Web.page();
+        final @NotNull APIResponse receipt = nobody.request().get(link);
+        Assert.assertEquals(receipt.status(), 200);
+        Assert.assertEquals(receipt.text(), "%PDF-1.4 invoice");
+        final @NotNull String changed = (signed.charAt(0) == 'A' ? "B" : "A") + signed.substring(1);
+        Assert.assertEquals(nobody.request().get(Web.URL + "/files/" + changed).status(), 404);
+        Assert.assertEquals(nobody.request().get(Web.URL + "/files/nothing").status(), 404);
     }
 }
