@@ -6,6 +6,9 @@ package redixweb;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FilePayload;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -16,6 +19,8 @@ import redix.support.Ledger;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,11 +74,11 @@ public class ProjectFilesTest {
         assertThat(element("retrieve.done")).containsText(": 1");
     }
 
-    @Test(description = "Load file takes a JSON file and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3)
-    public void loadFileTakesAJsonFileAndRefusesOneThatIsNoProjectFileWithItsWords() {
+    @Test(description = "Load file takes a JSON file or a workbook and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3)
+    public void loadFileTakesAJsonFileOrAWorkbookAndRefusesOneThatIsNoProjectFileWithItsWords() {
         Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
-        assertThat(element("loadFile.file")).hasAttribute("accept", ".json");
+        assertThat(element("loadFile.file")).hasAttribute("accept", ".json,.xlsx");
         element("loadFile.file").setInputFiles(new FilePayload("other.json", "application/json", "{\"format\":\"other\"}".getBytes(StandardCharsets.UTF_8)));
         assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.notAProjectFile"));
     }
@@ -104,17 +109,19 @@ public class ProjectFilesTest {
         assertThat(page.locator("[id='items.table.expenses']")).containsText("Finishing");
     }
 
-    @Test(description = "Export tables hands over a file another project imports", testName = "b83c7f6f-55fb-4d79-bf47-fd01aabaf72e", priority = 6)
-    public void exportTablesHandsOverAFileAnotherProjectImports() throws Exception {
+    @Test(description = "Export tables hands the workbook and import reads it back adding nothing", testName = "b83c7f6f-55fb-4d79-bf47-fd01aabaf72e", priority = 6)
+    public void exportTablesHandsTheWorkbookAndImportReadsItBackAddingNothing() throws Exception {
         final @NotNull Ledger.Kept from = Ledger.withEntries(List.of(100), List.of());
         given(Api.as(People.token(from.manager()))).body(Map.of("name", "Finishing", "isRevenue", false)).post("/projects/" + from.projectId() + "/categories").then()
                 .statusCode(201);
         final @NotNull Page page = Web.atHome(from);
         final @NotNull Download exported = page.waitForDownload(() -> fromMoreInfo("exportTables"));
-        Assert.assertTrue(exported.suggestedFilename().endsWith(".json"), exported.suggestedFilename());
-        final @NotNull Path kept = Files.createTempFile("tables", ".json");
+        Assert.assertTrue(exported.suggestedFilename().endsWith(".xlsx"), exported.suggestedFilename());
+        final @NotNull Path kept = Files.createTempFile("tables", ".xlsx");
         exported.saveAs(kept);
-        Assert.assertFalse(Files.readString(kept, StandardCharsets.UTF_8).contains("Payment 1"), "the tables file holds an entry");
+        try (final XSSFWorkbook book = new XSSFWorkbook(Files.newInputStream(kept))) {
+            Assert.assertNotNull(book.getSheet(Words.of("ar", "projectWorkbook.sheet.items")), "the workbook has no «البنود»");
+        }
         final @NotNull Page other = Web.atHome(Ledger.withNoEntries());
         fromMoreInfo("importFile");
         element("loadFile.file").setInputFiles(kept);
@@ -122,6 +129,47 @@ public class ProjectFilesTest {
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.importPart.categories").replace("{0}", "1"));
         Web.openItem("items");
         assertThat(other.locator("[id='items.table.expenses']")).containsText("Finishing");
+        fromMoreInfo("importFile");
+        element("loadFile.file").setInputFiles(kept);
+        assertThat(element("loadFile.question")).hasText(Words.of("ar", "projects.importNothing"));
+    }
+
+    /** A project workbook whose «البنود» names two tables of an item, Tiles and Paint, each on a sheet the workbook lacks. */
+    private static @NotNull FilePayload workbookLackingItsTablesSheets() throws IOException {
+        try (final XSSFWorkbook book = new XSSFWorkbook(); final ByteArrayOutputStream written = new ByteArrayOutputStream()) {
+            final @NotNull Sheet items = book.createSheet(Words.of("ar", "projectWorkbook.sheet.items"));
+            final @NotNull List<String> headers = List.of("category", "isRevenue", "categoryDisabled", "item", "side", "showsTablePercentages", "itemDisabled", "table", "kind",
+                    "contractAmount", "column", "isRequired", "sheet");
+            final @NotNull Row heading = items.createRow(0);
+            for (int column = 0; column < headers.size(); column++) {
+                heading.createCell(column).setCellValue(Words.of("ar", "projectWorkbook." + headers.get(column)));
+            }
+            for (final @NotNull String table : List.of("Tiles", "Paint")) {
+                final @NotNull Row row = items.createRow(items.getPhysicalNumberOfRows());
+                row.createCell(headers.indexOf("category")).setCellValue("Finishing");
+                row.createCell(headers.indexOf("item")).setCellValue("Floors");
+                row.createCell(headers.indexOf("side")).setCellValue(Words.of("ar", "categories.sideExpenses"));
+                row.createCell(headers.indexOf("table")).setCellValue(table);
+                row.createCell(headers.indexOf("kind")).setCellValue(Words.of("ar", "tables.kindTable"));
+                row.createCell(headers.indexOf("sheet")).setCellValue(table);
+            }
+            book.write(written);
+            return new FilePayload("project.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", written.toByteArray());
+        }
+    }
+
+    @Test(description = "Import a workbook lists every refused row with its place", testName = "35ee1677-acf7-4eb0-9b66-abee544c682d", priority = 10)
+    public void importAWorkbookListsEveryRefusedRowWithItsPlace() throws IOException {
+        Web.atHome(Ledger.withNoEntries());
+        fromMoreInfo("importFile");
+        element("loadFile.file").setInputFiles(workbookLackingItsTablesSheets());
+        assertThat(element("loadFile.refusal")).hasText(Words.of("ar", "projects.loadFile.rowsRefused"));
+        final @NotNull List<String> tables = List.of("Tiles", "Paint");
+        for (int at = 0; at < tables.size(); at++) {
+            assertThat(element("loadFile.place." + at)).hasText("Finishing · Floors · " + tables.get(at));
+            assertThat(element("loadFile.reason." + at)).hasText(Words.of("ar", "projects.loadFile.sheetMissing").replace("{0}", tables.get(at)));
+        }
+        assertThat(element("loadFile.confirm")).hasCount(0);
     }
 
     @Test(description = "A file that breaks a rule of the structure is refused with its words", testName = "cc93712f-0fd8-4947-9b97-a8b28e0f0a19", priority = 7)
