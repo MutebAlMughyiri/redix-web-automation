@@ -25,6 +25,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
@@ -383,5 +384,19 @@ public class WorkInTheShellTest {
             assertEquals(served.headers().get("cache-control"), "public, max-age=31536000, immutable", address);
         });
         assertEquals(page.request().get(Web.URL + "/assets/redix.css").status(), 404);
+    }
+
+    @Test(description = "A page sets where it may be framed, sent and embedded, and the files it shows keep only what every answer carries",
+            testName = "a507a2e2-4b33-4c84-8401-7ccd07510d33", priority = 22)
+    public void aPageSetsWhereItMayBeFramedSentAndEmbeddedAndTheFilesItShowsKeepOnlyWhatEveryAnswerCarries() {
+        final @NotNull Page page = Web.page();
+        final @NotNull APIResponse shell = page.request().get(Web.URL + "/");
+        final @NotNull APIResponse stylesheet = page.request().get(Web.URL + page.locator("link[rel=stylesheet]").getAttribute("href"));
+        assertEquals(shell.headers().get("content-security-policy"), "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+        for (final @NotNull APIResponse answer : List.of(shell, stylesheet)) {
+            assertEquals(answer.headers().get("x-content-type-options"), "nosniff", answer.url());
+            assertEquals(answer.headers().get("referrer-policy"), "same-origin", answer.url());
+        }
+        assertNull(stylesheet.headers().get("content-security-policy"));
     }
 }
