@@ -56,7 +56,7 @@ public class ReportsTest {
     }
 
     @Test(description = "Expenses, from the side menu, folds its categories open onto their items; an item of several tables lists them under its category, and a table opens alone with its payments",
-            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 2)
+            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 11)
     public void anItemOfSeveralTablesListsThemAndATableOpensAloneUnderItsCategory() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.addContractToExcavation(kept, "Finishing", 500);

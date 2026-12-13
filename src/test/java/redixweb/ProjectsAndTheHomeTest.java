@@ -148,7 +148,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
-    @Test(description = "A category holding one sheet opens that sheet's report at once, unfolding nothing", testName = "c19e1894-6701-4875-8cfc-c7ee590077a6", priority = 7)
+    @Test(description = "A category holding one sheet opens that sheet's report at once, unfolding nothing", testName = "c19e1894-6701-4875-8cfc-c7ee590077a6", priority = 18)
     public void aCategoryHoldingOneSheetOpensItsReportAtOnce() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept);
