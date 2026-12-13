@@ -17,11 +17,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * What the Dev server would have sent: it keeps each email as a file in its folder instead (redix-api #127 D7), named in the order sent.
+ * What the Dev server would have sent: it keeps each email as a file in its folder instead (redix-api #127 D7), named in the order sent, each of
+ * its template's variables on a line as NAME: value (redix-api #124 D9). A code's email carries CODE; a notice the bell told may arrive at any
+ * moment after the change that told it, so what reads codes reads only the emails carrying one.
  * REDIX_EMAIL_FOLDER is that folder, the server's REDIX_Email__Folder.
  */
 public final class Emails {
-    private static final @NotNull Pattern CODE = Pattern.compile("\\b(\\d{4})\\b");
+    private static final @NotNull Pattern CODE = Pattern.compile("^CODE: (\\d{4})$", Pattern.MULTILINE);
 
     private static final @NotNull Path FOLDER = Path.of(System.getenv().getOrDefault("REDIX_EMAIL_FOLDER", "emails"));
 
@@ -35,13 +37,13 @@ public final class Emails {
     }
 
     /**
-     * The first email to address after the one named last, waited for up to ten seconds: the API answers before it makes and sends a code
+     * The first email carrying a code to address after the one named last, waited for up to ten seconds: the API answers before it makes and sends a code
      * (redix-api #190 R6), so the email arrives after the answer.
      */
     public static @NotNull String next(final @NotNull String address, final @NotNull String last) {
         final long until = System.currentTimeMillis() + 10_000;
         while (System.currentTimeMillis() < until) {
-            final @NotNull List<String> emails = to(address, last);
+            final @NotNull List<String> emails = codesTo(address, last);
             if (!emails.isEmpty()) {
                 return emails.getFirst();
             }
@@ -55,8 +57,9 @@ public final class Emails {
         throw new AssertionError("no email reached " + address + " within ten seconds");
     }
 
-    private static @NotNull List<String> to(final @NotNull String address, final @NotNull String last) {
-        return names().stream().filter(name -> name.compareTo(last) > 0).map(name -> read(FOLDER.resolve(name))).filter(text -> text.startsWith("To: " + address + "\n")).toList();
+    private static @NotNull List<String> codesTo(final @NotNull String address, final @NotNull String last) {
+        return names().stream().filter(name -> name.compareTo(last) > 0).map(name -> read(FOLDER.resolve(name))).filter(text -> text.startsWith("To: " + address + "\n"))
+                .filter(text -> CODE.matcher(text).find()).toList();
     }
 
     private static @NotNull List<String> names() {
