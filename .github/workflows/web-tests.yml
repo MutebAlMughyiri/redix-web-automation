@@ -1,6 +1,6 @@
-# Every web test against a fresh Go server built from redix-api's main, the only branch: Dev, an
-# empty database, the admin named below, its web on 5020. On every
-# push, nightly, and from Actions' Run workflow. The Extent report is kept as the run's artifact. Never qa (redix-api #161).
+# Every web test against a fresh Go server built from redix-api's main, the only branch, as its ci/dev-server.sh starts it: Dev, an empty database,
+# the admin named below, its web on 5020. On every push, nightly, and from Actions' Run workflow. The Extent report is kept as the run's artifact.
+# Never qa (redix-api #161).
 name: Web tests
 
 on:
@@ -26,33 +26,23 @@ jobs:
         with:
           go-version-file: redix-api/go-backend/go.mod
           cache-dependency-path: redix-api/go-backend/go.sum
-      - name: Typst, which writes the report PDFs the reports' cases take, as redix-api's CI installs it
-        run: |
-          curl -sSfL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJ -C "$RUNNER_TEMP"
-          echo "REDIX_Typst__Path=$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" >> "$GITHUB_ENV"
-      - name: Start the API and its web, which bring the database up to date as they start
-        working-directory: redix-api/go-backend
-        env:
-          GOEXPERIMENT: jsonv2
-        run: |
-          # Dev keeps its emails in a folder, where the tests read the sign-in codes (redix-api #190); it serves its web on 5020.
-          export REDIX_Environment=Dev REDIX_Admin__Email="$REDIX_ADMIN_EMAIL" REDIX_Email__Folder="$RUNNER_TEMP/emails"
-          echo "REDIX_EMAIL_FOLDER=$RUNNER_TEMP/emails" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/emails"
-          export REDIX_Jwt__SigningKey="$(openssl rand -base64 64 | tr -d '\n')" REDIX_Database__Path="$RUNNER_TEMP/RedixDev.db"
-          # A made-up Google client, so this instance offers Google sign-in as qa and prod do and the cases of redix-api #188 R1 and R7 run; no case
-          # goes on to Google's own page, which would refuse it.
-          export REDIX_Google__ClientId=ci-made-up.apps.googleusercontent.com REDIX_Google__ClientSecret=ci-made-up-secret
-          go build -o "$RUNNER_TEMP/redix-server" ./cmd/server
-          nohup "$RUNNER_TEMP/redix-server" > "$RUNNER_TEMP/api.log" 2>&1 &
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: maven
           cache-dependency-path: redix-web-automation/pom.xml
-      - run: mvn -B test
+      # Each group of channel cases alone against a server started fresh with those channels on, then every other case without them, as the PC's
+      # web-tests.ps1 runs them (redix-api #215 D11); redix-api's ci/dev-server.sh starts the server, its web on 5020.
+      - name: The web tests, each group of channel cases on its own server
         working-directory: redix-web-automation
+        env:
+          REDIX_EMAIL_FOLDER: ${{ runner.temp }}/emails
+        run: |
+          for channels in telegram whatsApp both; do
+            bash ../redix-api/ci/dev-server.sh "$channels" mvn -B test -Dgroups="$channels"
+          done
+          bash ../redix-api/ci/dev-server.sh none mvn -B test -DexcludedGroups=telegram,whatsApp,both
       - name: The Extent report
         if: always()
         uses: actions/upload-artifact@v4
