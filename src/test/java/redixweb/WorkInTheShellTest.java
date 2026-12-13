@@ -3,12 +3,15 @@
 
 package redixweb;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.People.Person;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
@@ -296,5 +300,87 @@ public class WorkInTheShellTest {
         page.reload();
         assertThat(element("web.tab.refused")).hasText(Words.needs("seeApprovals"));
         assertThat(element("approvals.page")).hasCount(0);
+    }
+
+    @Test(description = "A form another site posts is refused before it does anything", testName = "ea533853-0455-4c54-9389-9c70e75fceec", priority = 17)
+    public void aFormAnotherSitePostsIsRefusedBeforeItDoesAnything() {
+        final @NotNull Page page = signedIn();
+        for (final @NotNull Map.Entry<String, String> foreign : Map.of("Origin", "https://another.example", "Sec-Fetch-Site", "cross-site").entrySet()) {
+            assertEquals(page.request().post(Web.URL + "/sign-out", RequestOptions.create().setHeader(foreign.getKey(), foreign.getValue())).status(), 403,
+                    foreign.getKey());
+        }
+        page.reload();
+        assertThat(element("web.sideMenu")).isVisible();
+    }
+
+    @Test(description = "A tab no feature opens is not found, and the shell keeps its tabs", testName = "88f6db45-f2e5-4132-b5d5-7f13e4ed6327", priority = 18)
+    public void aTabNoFeatureOpensIsNotFoundAndTheShellKeepsItsTabs() {
+        final @NotNull Page page = signedIn();
+        assertEquals(page.request().get(Web.URL + "/tab/nothing").status(), 404);
+        page.reload();
+        assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
+        assertThat(element("web.tab.nothing")).hasCount(0);
+    }
+
+    @Test(description = "A report tab left open in a project the person no longer works in is titled by its page's word", testName = "d65cbbb2-3d63-4e4a-a1b7-f7c8d08658ec",
+            priority = 19)
+    public void aReportTabLeftOpenInAProjectThePersonNoLongerWorksInIsTitledByItsPagesWord() {
+        final @NotNull Ledger.Kept left = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Ledger.Kept staying = Ledger.withNoEntries();
+        final @NotNull Person person = People.in(left, "seeExpenses", "seeItemReports");
+        given(Api.as(People.token(staying.manager()))).body(Map.of("displayName", "", "mobile", "", "email", person.email(), "permissions",
+                List.of("seeSummary", "seeExpenses", "seeItemReports"), "roleName", "")).post("/projects/" + staying.projectId() + "/users").then().statusCode(201);
+        given(Api.as(People.token(person))).post("/projects/" + staying.projectId() + "/default").then().statusCode(200);
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("web.project").click();
+        element("web.projects." + left.projectId()).click();
+        assertThat(element("home.title")).isVisible();
+        Web.openItem("expenses");
+        page.locator("[id^='itemReports.category.'][id$='.body']").filter(new Locator.FilterOptions().setHasText("Works")).click();
+        page.locator("[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first().click();
+        assertThat(element("web.tab.itemReport.title")).hasText("Excavation");
+        People.take(left, person, "readProject");
+        page.reload();
+        assertThat(element("web.project")).containsText(given(Api.as(People.token(person))).get("/projects").then().statusCode(200).extract()
+                .<String>path("find { it.id == '" + staying.projectId() + "' }.name"));
+        assertThat(element("web.tab.itemReport.title")).hasText(Words.of("ar", "contracts.item"));
+    }
+
+    @Test(description = "A record's panel of a page the person may not open is refused by its address", testName = "766251b6-99e1-4840-9bb8-a74272768810", priority = 20)
+    public void aRecordsPanelOfAPageThePersonMayNotOpenIsRefusedByItsAddress() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull List<String> addresses = List.of(
+                "/details/account/" + given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("[0].id"),
+                "/details/supplier/" + given(Api.as(token)).get(path + "/suppliers").then().statusCode(200).extract().path("[0].id"),
+                "/details/contract/" + given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().path("[0].id"),
+                "/details/payment-method/" + given(Api.as(token)).get(path + "/payment-methods").then().statusCode(200).extract().path("[0].id"),
+                "/details/user/" + given(Api.as(token)).get(path + "/users").then().statusCode(200).extract().path("[0].id"),
+                "/details/document/new");
+        final @NotNull Page manager = Web.atHome(kept);
+        for (final @NotNull String address : addresses) {
+            assertEquals(manager.request().get(Web.URL + address).status(), 200, address);
+        }
+        final @NotNull Page bare = Web.atHome(kept, People.bare(kept));
+        for (final @NotNull String address : addresses) {
+            assertEquals(bare.request().get(Web.URL + address).status(), 403, address);
+        }
+    }
+
+    @Test(description = "The shell's stylesheet and script are served from addresses kept a year, and a file the web has not is not found",
+            testName = "1fba5f57-ecce-4bee-9704-3d54f61e5a27", priority = 21)
+    public void theShellsStylesheetAndScriptAreServedFromAddressesKeptAYearAndAFileTheWebHasNotIsNotFound() {
+        final @NotNull Page page = Web.page();
+        final @NotNull Map<String, String> kinds = Map.of(page.locator("link[rel=stylesheet]").getAttribute("href"), "text/css; charset=utf-8",
+                page.locator("script[src]").getAttribute("src"), "text/javascript; charset=utf-8");
+        kinds.forEach((address, kind) -> {
+            final @NotNull APIResponse served = page.request().get(Web.URL + address);
+            assertEquals(served.status(), 200, address);
+            assertEquals(served.headers().get("content-type"), kind, address);
+            assertEquals(served.headers().get("cache-control"), "public, max-age=31536000, immutable", address);
+        });
+        assertEquals(page.request().get(Web.URL + "/assets/redix.css").status(), 404);
     }
 }
