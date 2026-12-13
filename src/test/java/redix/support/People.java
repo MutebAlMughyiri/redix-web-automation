@@ -30,6 +30,11 @@ public final class People {
     public record Person(@NotNull String email, @NotNull String mobile, @NotNull String displayName) {
     }
 
+    /** A mobile as REDIX keeps it: a local 05XXXXXXXX in its international form, +9665XXXXXXXX (redix-api #215 R15, D12). */
+    public static @NotNull String kept(final @NotNull String mobile) {
+        return mobile.startsWith("05") ? "+966" + mobile.substring(1) : mobile;
+    }
+
     /** Eight digits no other person of the run has, to make a name, an email and a mobile of. */
     public static @NotNull String tag() {
         return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));

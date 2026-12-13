@@ -107,11 +107,11 @@ public class SettingsTest {
         assertThat(element("sharedSettings.myDetails.subtitle")).containsText(person.displayName());
         element("sharedSettings.changeDetails").click();
         assertThat(element("myDetails.name")).hasValue(person.displayName());
-        assertThat(element("myDetails.mobile")).hasValue(person.mobile());
+        assertThat(element("myDetails.mobile")).hasValue(People.kept(person.mobile()));
         element("myDetails.name").fill("Renamed " + tag);
         element("myDetails.mobile").fill("05" + tag);
         element("myDetails.save").click();
-        assertThat(element("sharedSettings.myDetails.subtitle")).containsText("05" + tag);
+        assertThat(element("sharedSettings.myDetails.subtitle")).containsText(People.kept("05" + tag));
         assertThat(element("web.accountMenu.name")).hasText("Renamed " + tag);
     }
 
