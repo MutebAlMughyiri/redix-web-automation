@@ -855,8 +855,9 @@ public class EntriesTest {
     public void theFileZonesHintNamesThePictureAndPdfSizesTheConfigurationAllows() {
         Web.on(Ledger.withNoEntries(), "entries");
         element("entries.new").click();
-        assertThat(element("addEntry.fileLimits")).hasText(Words.of("ar", "attachments.fileLimits").replace("{0}", megabytes("pictureLimitBytes"))
-                .replace("{1}", megabytes("fileLimitBytes")));
+        final @NotNull String hint = Words.of("ar", "attachments.fileLimits");
+        assertThat(element("addEntry.fileLimits")).hasText(hint);
+        assertTrue(hint.contains(" " + megabytes("pictureLimitBytes") + " ") && hint.contains(" " + megabytes("fileLimitBytes") + " "), hint);
     }
 
     /** The configuration's size under key in megabytes of a million bytes, as the web's hint writes it: 1000000 is 1, 2500000 is 2.5. */
