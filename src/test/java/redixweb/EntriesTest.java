@@ -864,4 +864,75 @@ public class EntriesTest {
     private static @NotNull String megabytes(final @NotNull String key) {
         return new BigDecimal(Limits.of(key)).movePointLeft(6).stripTrailingZeros().toPlainString();
     }
+
+    @Test(description = "An invoice kept by a refused entry is sent with it once the entry is put right", testName = "61d4f79e-ae20-4dc5-8261-cb95ffc509ab", priority = 121, groups = "UC-022")
+    public void anInvoiceKeptByARefusedEntryIsSentWithItOnceTheEntryIsPutRight() {
+        addingToExcavation(Ledger.withNoEntries());
+        element("addEntry.file").setInputFiles(new FilePayload("invoice.pdf", "application/pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8)));
+        element("addEntry.description").fill("Web invoice");
+        typeAmount("plus", "0");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.invalidAmount"));
+        assertThat(element("addEntry.fileKept")).hasText("invoice.pdf");
+        element("addEntry.amount").fill("900");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.file.0")).hasText("invoice.pdf");
+    }
+
+    @Test(description = "Add entry says no account is offered when the payment method chosen pays from none the person may use", testName = "91711553-1ee8-4d97-826b-c0c7f3513d5a", priority = 122,
+            groups = "UC-022")
+    public void addEntrySaysNoAccountIsOfferedWhenThePaymentMethodChosenPaysFromNoneThePersonMayUse() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String oldSafe = withAccount(kept, "Old safe");
+        final @NotNull String cheque = withMethod(kept, "Cheque", List.of(oldSafe));
+        given(Api.as(People.token(kept.manager()))).post("/projects/" + kept.projectId() + "/accounts/" + oldSafe + "/disable").then().statusCode(200);
+        addingToExcavation(kept);
+        paidBy(cheque);
+        element("addEntry.description").fill("Web payment");
+        typeAmount("plus", "100");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.accountNotOffered"));
+    }
+
+    @Test(description = "A number column's value is sent with the entry and Change brings it back", testName = "0dbc9c66-df6d-4be2-80ac-e8a64c50156c", priority = 123, groups = "UC-022")
+    public void aNumberColumnsValueIsSentWithTheEntryAndChangeBringsItBack() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String load = Ledger.withColumn(kept, "Truck load", "number", false);
+        addingToExcavation(kept);
+        element("addEntry.description").fill("Web load");
+        typeAmount("plus", "100");
+        element("addEntry.column." + load).fill("12.5");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.column." + load)).hasValue("12.5");
+    }
+
+    @Test(description = "A payment on a contract of no value draws its bar full, and an amount that is no number is refused by its address", testName = "7c8574b1-a4a7-496b-8fa6-fe3f7cfdbb01",
+            priority = 124, groups = "UC-022")
+    public void aPaymentOnAContractOfNoValueDrawsItsBarFullAndAnAmountThatIsNoNumberIsRefusedByItsAddress() {
+        final @NotNull Page page = Web.on(Ledger.withContract(0), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
+        assertThat(element("addEntry.progress")).hasAttribute("value", "100");
+        final @NotNull String refused = page.request().post(Web.URL + "/entry", RequestOptions.create().setForm(FormData.create().set("amount", "abc"))).text();
+        assertTrue(refused.contains(Words.of("ar", "expenses.invalidAmount")), refused);
+    }
+
+    @Test(description = "Quick add takes a search of digits as the VAT number, and a supplier with no name is refused by its address", testName = "88dc3a1f-ce01-4a80-8fd3-f78f627a0668",
+            priority = 125, groups = "UC-019")
+    public void quickAddTakesASearchOfDigitsAsTheVatNumberAndASupplierWithNoNameIsRefusedByItsAddress() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        element("addEntry.supplierSearch").fill("300000000000003");
+        element("addEntry.quickAddOpen").click();
+        assertThat(element("addEntry.quickAddVatNumber")).hasValue("300000000000003");
+        assertThat(element("addEntry.quickAddName")).hasValue("");
+        final @NotNull String refused = page.request().post(Web.URL + "/entry/supplier",
+                RequestOptions.create().setForm(FormData.create().set("quickAddName", "").set("quickAddVatNumber", "300000000000003"))).text();
+        assertTrue(refused.contains(Words.of("ar", "suppliers.invalidName")), refused);
+    }
 }
