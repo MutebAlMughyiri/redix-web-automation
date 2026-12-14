@@ -186,7 +186,6 @@ public class PermissionRequestsTest {
         final @NotNull Page outside = Web.page();
         Web.signIn(People.newcomer());
         assertEquals(outside.request().post(Web.URL + "/permission-request/withdraw").status(), 404);
-        Web.on(kept, "requests");
-        assertThat(element("permissionRequests.reject." + waiting)).isVisible();
+        assertEquals(waitingRequest(Web.atHome(kept)), waiting);
     }
 }
