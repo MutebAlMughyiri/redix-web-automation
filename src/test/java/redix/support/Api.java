@@ -16,9 +16,9 @@ public final class Api {
     private Api() {
     }
 
-    /** A request as nobody: signing in, the public routes. */
+    /** A request as nobody: signing in, the public routes; each is a step of the running case in the report (redix-api #216). */
     public static @NotNull RequestSpecification anonymous() {
-        return new RequestSpecBuilder().setBaseUri(URL).setContentType(ContentType.JSON).build();
+        return new RequestSpecBuilder().setBaseUri(URL).setContentType(ContentType.JSON).addFilter(new Report.Exchange()).build();
     }
 
     /** A request as the admin, whose session Admin keeps signed in for the whole run. */

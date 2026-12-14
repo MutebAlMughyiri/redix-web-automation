@@ -21,6 +21,11 @@ jobs:
         with:
           repository: MutebAlMughyiri/redix-api
           path: redix-api
+      # Its ReportPage draws the run's page from the record (redix-api #216).
+      - uses: actions/checkout@v7
+        with:
+          repository: MutebAlMughyiri/redix-api-automation
+          path: redix-api-automation
       - uses: actions/setup-go@v7
         with:
           go-version-file: redix-api/go-backend/go.mod
@@ -34,10 +39,13 @@ jobs:
       # The Telegram cases on their own server, then every other case; redix-api's CI runs the same script (redix-api #141).
       - name: The web tests
         run: bash redix-web-automation/ci/run-against-api.sh
-      - name: The Extent report
+      - name: The page of each run, drawn from its record as REDIX_REPORT says (redix-api #216)
+        if: always()
+        run: mvn -B -q -f redix-api-automation/pom.xml compile exec:java -Dexec.args="$PWD/redix-web-automation/reports"
+      - name: The run's report, its record and its page
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: extent-report
-          path: redix-web-automation/target/extent-report
+          name: report
+          path: redix-web-automation/reports
           if-no-files-found: ignore

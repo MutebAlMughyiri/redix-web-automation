@@ -105,6 +105,7 @@ public final class Web {
         element("signIn.submit").click();
         assertThat(element("web.sideMenu")).isVisible();
         sideMenuSettled(false);
+        Report.step("Sign in as " + email);
     }
 
     /** Asks for the code of login through the sign-in form, and answers the one mailed to email, once the code's field waits for it with the focus. */
@@ -122,6 +123,7 @@ public final class Web {
         signIn(person);
         element("projects.card." + kept.projectId()).click();
         assertThat(element("home.title")).isVisible();
+        Report.step("At the project's home, in " + language);
         return page;
     }
 
@@ -165,6 +167,7 @@ public final class Web {
             element("web.more.toggle").click();
         }
         element("web.item." + name).click();
+        Report.step("Open " + name);
     }
 
     /**
@@ -178,6 +181,7 @@ public final class Web {
         if (!action.isVisible()) {
             element(panel + ".actions").click();
         }
+        Report.step("Find " + id + " in the menu of " + panel);
         return action;
     }
 
@@ -191,6 +195,7 @@ public final class Web {
     public static void openSearch(final @NotNull String page) {
         element(page + ".searchToggle").click();
         assertThat(element(page + ".search")).isFocused();
+        Report.step("Open the search of " + page);
     }
 
     /** Opens My account in the status bar and hovers Settings, so its list stands open beside the menu (redix-api findings row 321). */
@@ -198,12 +203,14 @@ public final class Web {
         element("web.account").click();
         element("web.sharedSettings").hover();
         assertThat(element("web.settingsMenu")).isVisible();
+        Report.step("Open Settings");
     }
 
     /** Opens My account in the status bar and chooses the item whose id is id: My history or Sign out (redix-api findings row 306). */
     public static void openAccount(final @NotNull String id) {
         element("web.account").click();
         element(id).click();
+        Report.step("Choose " + id + " in My account");
     }
 
     /**

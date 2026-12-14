@@ -1,6 +1,6 @@
 # REDIX web automation
 
-The REDIX web's functional tests (redix-api #161): Java 21, TestNG and Playwright, with an Extent report, the twin of
+The REDIX web's functional tests (redix-api #161): Java 21, TestNG and Playwright, with an Extent or Allure report, the twin of
 [redix-api-automation](https://github.com/MutebAlMughyiri/redix-api-automation). They drive the web in Chrome as a person does, and check
 what it shows.
 
@@ -50,7 +50,7 @@ Each test case's Testin file lists its feature in `groups`, its module such as `
 run only that feature's cases: `mvn test -Dgroups=UC-077 -DexcludedGroups=telegram`. The whole suite runs once at the day's end, and in CI every night at midnight
 in Riyadh (the owner, 15 Dec 2026).
 
-Each run writes `target/extent-report/index.html`: a page per test, named by its test case, and the page as the test left it when it failed.
+Each run keeps its record in `reports/<its start>/allure-results`, Allure's open results format (redix-api #216): each case, named by its test case and carrying its UUID, each step a named helper of `Web` took, each request that made its data with the JSON it sent and was answered (a route under `/auth/` only as its line), the page as the case ended, pass or fail, and how it ended. After the run, redix-api-automation's `ReportPage`, from a checkout beside this one, draws the page `REDIX_REPORT` names: `extent` (the default) in `reports/<run>/extent/index.html`, or `allure`, Allure's classic page in `reports/<run>/allure`: `mvn -q -f ../redix-api-automation/pom.xml compile exec:java -Dexec.args=$PWD/reports`. The last 10 runs are kept.
 
 CI (`.github/workflows/web-tests.yml`) builds the API from redix-api's `main`, starts it as Dev on an empty database and runs every test, on
 every push, nightly and on demand; the report is the run's artifact. `ci/run-against-api.sh` holds that run, and redix-api's CI calls it too on
