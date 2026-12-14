@@ -7,16 +7,21 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.BoundingBox;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 
 /** The web's My permissions, Ask for permissions and Permission requests (redix-api #112, #173), on a new manager's project made through the API. */
@@ -30,6 +35,12 @@ public class PermissionRequestsTest {
         element("permissionRequest.reason").fill(reason);
         element("permissionRequest.save").click();
         assertThat(element("myPermissions.notice")).hasText(Words.of("ar", "permissionRequests.sent"));
+    }
+
+    /** The id of the one request Permission requests lists on page, opened there. */
+    private static @NotNull String waitingRequest(final @NotNull Page page) {
+        Web.openItem("requests");
+        return page.locator("[id^='permissionRequests.reject.']").getAttribute("id").substring("permissionRequests.reject.".length());
     }
 
     @Test(description = "Ask for permissions sends a request, My permissions says it waits, and Withdraw takes it back", testName = "8d2c7b51-3e4a-4f6b-9c1d-7a5e2f8b0c63",
@@ -128,5 +139,54 @@ public class PermissionRequestsTest {
         final @NotNull BoundingBox heading = element("tables.heading").boundingBox(), ticks = element("tables.ticks").boundingBox();
         assertTrue(ticks.y >= heading.y + heading.height && ticks.y < heading.y + heading.height + 40, "the ticks start under the heading");
         assertTrue(ticks.x < heading.x + heading.width && heading.x < ticks.x + ticks.width, "the ticks stand in the heading's column");
+    }
+
+    @Test(description = "A member asks to be given a permission they lack, and My permissions says what the request adds", testName = "d764f7d8-b7f4-4bed-9f85-bf6bca2a6af3", priority = 10,
+            groups = "UC-008")
+    public void aMemberAsksToBeGivenAPermissionTheyLackAndMyPermissionsSaysWhatTheRequestAdds() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept), "myPermissions");
+        assertThat(element("myPermissions.generateReports.input")).not().isChecked();
+        element("myPermissions.ask").click();
+        element("permissionRequest.generateReports.input").check();
+        element("permissionRequest.send").click();
+        element("permissionRequest.reason").fill("I prepare the monthly report");
+        element("permissionRequest.save").click();
+        assertThat(element("myPermissions.notice")).hasText(Words.of("ar", "permissionRequests.sent"));
+        assertThat(element("myPermissions.request")).containsText(Words.of("ar", "permissionRequests.gives").replace("{0}", Words.of("ar", "permissions.generateReports")));
+    }
+
+    @Test(description = "A request or a rejection sent with no reason is refused by its address, saying the reason is needed", testName = "163493f2-e73a-45fa-8f7c-a3d9ac56a21b", priority = 11,
+            groups = "UC-008")
+    public void aRequestOrARejectionSentWithNoReasonIsRefusedByItsAddressSayingTheReasonIsNeeded() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "myPermissions");
+        final @NotNull RequestOptions noReason = RequestOptions.create().setForm(FormData.create().set("reason", ""));
+        final @NotNull String asked = page.request().post(Web.URL + "/permission-request", noReason).text();
+        assertTrue(asked.contains(Words.of("ar", "permissionRequests.reasonRequired")), asked);
+        askToGiveUpGeneratingReports("Reports are someone else's");
+        final @NotNull String rejected = page.request().post(Web.URL + "/permission-request/" + waitingRequest(page) + "/reject", noReason).text();
+        assertTrue(rejected.contains("permissionRequests.rejectRefusal"), rejected);
+        assertTrue(rejected.contains(Words.of("ar", "permissionRequests.reasonRequired")), rejected);
+    }
+
+    @Test(description = "Deciding a request without its permission, one that is not waiting, an unknown decision, and withdrawing outside a project are refused by their addresses",
+            testName = "bcc4cadc-55e2-4cea-a1fa-6d34b80e642d", priority = 12, groups = "UC-008")
+    public void decidingARequestWithoutItsPermissionOneThatIsNotWaitingAnUnknownDecisionAndWithdrawingOutsideAProjectAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page managers = Web.on(kept, "myPermissions");
+        askToGiveUpGeneratingReports("Reports are someone else's");
+        final @NotNull String waiting = waitingRequest(managers);
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        assertEquals(managers.request().get(Web.URL + "/details/permission-request/" + elsewhere + "/reject").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/permission-request/" + elsewhere + "/approve").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/permission-request/" + waiting + "/archive").status(), 404);
+        final @NotNull Page member = Web.on(kept, People.in(kept), "myPermissions");
+        assertEquals(member.request().get(Web.URL + "/details/permission-request/" + waiting + "/reject").status(), 404);
+        assertEquals(member.request().post(Web.URL + "/permission-request/" + waiting + "/approve").status(), 403);
+        final @NotNull Page outside = Web.page();
+        Web.signIn(People.newcomer());
+        assertEquals(outside.request().post(Web.URL + "/permission-request/withdraw").status(), 404);
+        Web.on(kept, "requests");
+        assertThat(element("permissionRequests.reject." + waiting)).isVisible();
     }
 }
