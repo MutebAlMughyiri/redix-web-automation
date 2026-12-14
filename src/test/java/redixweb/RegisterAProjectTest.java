@@ -12,7 +12,12 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
+import java.util.UUID;
+import static org.testng.Assert.assertEquals;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
@@ -68,12 +73,18 @@ public class RegisterAProjectTest {
                 List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
     }
 
-    /** Registered projects, signed in as the admin, asking why the project whose id is pending is rejected. */
-    private static void rejecting(final @NotNull String pending) {
-        Web.page();
+    /** Registered projects from Settings, signed in as the admin. */
+    private static @NotNull Page registered() {
+        final @NotNull Page page = Web.page();
         Web.signIn(Admin.email());
         Web.openSettings();
         element("sharedSettings.registered").click();
+        return page;
+    }
+
+    /** Registered projects, signed in as the admin, asking why the project whose id is pending is rejected. */
+    private static void rejecting(final @NotNull String pending) {
+        registered();
         element("registered.reject." + pending).click();
     }
 
@@ -171,5 +182,47 @@ public class RegisterAProjectTest {
     public void aRejectionsReasonHoldsTheApisLongestReason() {
         rejecting(pending());
         assertThat(element("registered.reason")).hasAttribute("maxlength", Limits.of("projectReasonMaxLength"));
+    }
+
+    @Test(description = "Approve takes a registered project off Registered projects", testName = "5df59d13-37c8-4db6-807d-d7a6016c748d", priority = 10, groups = "UC-006")
+    public void approveTakesARegisteredProjectOffRegisteredProjects() {
+        final @NotNull String pending = pending();
+        registered();
+        element("registered.approve." + pending).click();
+        assertThat(element("registered.card." + pending)).hasCount(0);
+    }
+
+    @Test(description = "Reject sends its reason and takes a registered project off Registered projects", testName = "0d69a5ba-a0e6-4183-81a1-a43a6858d611", priority = 11, groups = "UC-006")
+    public void rejectSendsItsReasonAndTakesARegisteredProjectOffRegisteredProjects() {
+        final @NotNull String pending = pending();
+        rejecting(pending);
+        element("registered.reason").fill("No land deed attached");
+        element("registered.rejectSend").click();
+        assertThat(element("registered.card." + pending)).hasCount(0);
+    }
+
+    @Test(description = "A rejection whose reason is blank keeps its sheet saying why, and the project still waits", testName = "b5ec8221-ee08-496f-a5e6-56530cb5fc90", priority = 12, groups = "UC-006")
+    public void aRejectionWhoseReasonIsBlankKeepsItsSheetSayingWhyAndTheProjectStillWaits() {
+        final @NotNull String pending = pending();
+        final @NotNull Page page = registered();
+        final @NotNull APIResponse answer = page.request().post(Web.URL + "/registered/" + pending + "/reject", RequestOptions.create().setForm(FormData.create().set("reason", " ")));
+        assertEquals(answer.status(), 200);
+        assertTrue(answer.text().contains("registered.rejectRefusal"), "the sheet says why");
+        assertThat(element("registered.card." + pending)).isVisible();
+    }
+
+    @Test(description = "Registered projects, its decisions and Reject's sheet are refused to whoever may not approve projects, and an action or a project there is none of is not found",
+            testName = "d9e02ae8-ef0e-4fec-b6ad-8c98c64a4298", priority = 13, groups = "UC-006")
+    public void registeredProjectsItsDecisionsAndRejectsSheetAreRefusedToWhoeverMayNotApproveProjectsAndAnActionOrAProjectThereIsNoneOfIsNotFound() {
+        final @NotNull String pending = pending();
+        final @NotNull Page manager = Web.atHome(Ledger.withNoEntries());
+        assertTrue(manager.request().get(Web.URL + "/tab/registered").text().contains(Words.needs("approveProjects")), "the tab says what it needs");
+        assertEquals(manager.request().get(Web.URL + "/details/registered/" + pending + "/reject").status(), 404);
+        assertEquals(manager.request().post(Web.URL + "/registered/" + pending + "/approve").status(), 403);
+        final @NotNull Page admin = registered();
+        assertEquals(admin.request().post(Web.URL + "/registered/" + pending + "/archive").status(), 404);
+        assertEquals(admin.request().post(Web.URL + "/registered/" + UUID.randomUUID() + "/approve").status(), 404);
+        assertEquals(admin.request().post(Web.URL + "/registered/not-an-id/approve").status(), 404);
+        assertThat(element("registered.card." + pending)).isVisible();
     }
 }
