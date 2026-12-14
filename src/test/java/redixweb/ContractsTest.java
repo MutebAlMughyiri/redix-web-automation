@@ -38,6 +38,19 @@ public class ContractsTest {
         return page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
     }
 
+    /** Pays Earthworks amount from kept's bank account through the API, sent for approval when sent, otherwise a draft; the entry's id. */
+    private static @NotNull String paid(final @NotNull Ledger.Kept kept, final int amount, final boolean sent) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
+        final @NotNull String id = UUID.randomUUID().toString();
+        given(Api.as(token)).body(Map.of("id", id, "itemId", contracts.getString("[0].itemId"), "tableId", contracts.getString("[0].id"),
+                "date", LocalDate.now().minusDays(1).toString(), "amount", amount, "movement", "plus", "description", "Cement", "submit", sent,
+                "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
+                .then().statusCode(201);
+        return id;
+    }
+
     @Test(description = "Contracts lists a contract with its value, paid and remaining, and its panel says it has not started", testName = "c235adad-421a-47a6-b19e-887ded11c894", priority = 1, groups = "UC-020")
     public void contractsListsAContractWithItsValuePaidAndRemainingAndItsPanelSaysItHasNotStarted() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
@@ -142,14 +155,9 @@ public class ContractsTest {
     @Test(description = "A contract with a payment still offers its item, and moves to another with it", testName = "5db88bde-f36d-45ed-978c-a55f7ff506e5", priority = 9, groups = "UC-020")
     public void aContractWithAPaymentStillOffersItsItemAndMovesToAnotherWithIt() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
-        final @NotNull String token = People.token(kept.manager());
-        final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
-        given(Api.as(token)).body(Map.of("id", UUID.randomUUID().toString(), "itemId", contracts.getString("[0].itemId"), "tableId", contracts.getString("[0].id"),
-                "date", LocalDate.now().minusDays(1).toString(), "amount", 40, "movement", "plus", "description", "Cement", "submit", false,
-                "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
+        paid(kept, 40, false);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
-        given(Api.as(token)).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post(path + "/items").then().statusCode(201);
         final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
         panelAction("contract", "contracts.edit").click();
@@ -258,5 +266,60 @@ public class ContractsTest {
         element("contract.save").click();
         assertThat(page.locator("a[id^='contract.document.']")).hasText("scope.txt");
         Assert.assertEquals(Attachments.of(kept.projectId()).size(), 1, "the one file kept, where the refused form left none");
+    }
+
+    @Test(description = "Contracts' filter counts every contract, those past their value and those with none, and the one chosen narrows the list",
+            testName = "3904080a-7aa2-4403-9ad9-b138d4d41e85", priority = 17, groups = "UC-020")
+    public void contractsFilterCountsEveryContractThosePastTheirValueAndThoseWithNoneAndTheOneChosenNarrowsTheList() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 150, true)))).post("/projects/" + kept.projectId() + "/entries/approve")
+                .then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "contracts");
+        Web.openSearch("contracts");
+        element("contracts.filter").click();
+        element("contracts.filterChoice.label").click();
+        assertThat(element("contracts.filter.all")).hasText(Words.of("ar", "contracts.filterAll") + " · 1");
+        assertThat(element("contracts.filter.overrun")).hasText(Words.of("ar", "contracts.filterOverrun") + " · 1");
+        assertThat(element("contracts.filter.noValue")).hasText(Words.of("ar", "contracts.filterNoValue") + " · 0");
+        assertThat(earthworks(page)).isVisible();
+        element("contracts.filter.noValue").click();
+        page.keyboard().press("Escape");
+        assertThat(element("contracts.empty")).hasText(Words.of("ar", "contracts.empty"));
+    }
+
+    @Test(description = "A contract's panel says what waits and what will remain once it is approved, and its unit price by its quantity or alone",
+            testName = "89d95651-4aac-41cb-b354-cdeb0f976db1", priority = 18, groups = "UC-020")
+    public void aContractsPanelSaysWhatWaitsAndWhatWillRemainOnceItIsApprovedAndItsUnitPriceByItsQuantityOrAlone() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        paid(kept, 40, true);
+        final @NotNull Page page = Web.on(kept, "contracts");
+        earthworks(page).click();
+        assertThat(element("contract.pending")).hasText(Words.of("ar", "contracts.pending") + " 40.00 · 60.00 " + Words.of("ar", "contracts.afterApproval"));
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.unitPrice").fill("25");
+        element("contracts.quantity").fill("4");
+        element("contract.save").click();
+        assertThat(element("contract.terms")).hasText("25 × 4");
+        panelAction("contract", "contracts.edit").click();
+        element("contracts.quantity").fill("");
+        element("contract.save").click();
+        assertThat(element("contract.terms")).hasText("25");
+    }
+
+    @Test(description = "A contract the project does not hold, an action there is none of, New contract without adding contracts and an action without its permission are refused by their addresses",
+            testName = "606ee176-b6fd-492f-9b8b-55138e713e7c", priority = 19, groups = "UC-020")
+    public void aContractTheProjectDoesNotHoldAnActionThereIsNoneOfNewContractWithoutAddingContractsAndAnActionWithoutItsPermissionAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull Page managers = Web.on(kept, "contracts");
+        final @NotNull String contract = earthworks(managers).getAttribute("id").substring("contracts.row.".length());
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        Assert.assertEquals(managers.request().get(Web.URL + "/details/contract/" + elsewhere).status(), 404);
+        Assert.assertEquals(managers.request().post(Web.URL + "/contract/" + elsewhere + "/disable").status(), 404);
+        Assert.assertEquals(managers.request().post(Web.URL + "/contract/" + contract + "/archive").status(), 404);
+        final @NotNull Page seer = Web.on(kept, People.in(kept, "seeContracts"), "contracts");
+        Assert.assertEquals(seer.request().get(Web.URL + "/details/contract/new").status(), 404);
+        Assert.assertEquals(seer.request().post(Web.URL + "/contract/" + contract + "/disable").status(), 403);
+        earthworks(seer).click();
+        assertThat(panelAction("contract", "contracts.disable")).isVisible();
     }
 }
