@@ -53,4 +53,5 @@ in Riyadh (the owner, 15 Dec 2026).
 Each run writes `target/extent-report/index.html`: a page per test, named by its test case, and the page as the test left it when it failed.
 
 CI (`.github/workflows/web-tests.yml`) builds the API from redix-api's `main`, starts it as Dev on an empty database and runs every test, on
-every push, nightly and on demand; the report is the run's artifact.
+every push, nightly and on demand; the report is the run's artifact. `ci/run-against-api.sh` holds that run, and redix-api's CI calls it too on
+every push, against a server built for coverage (redix-api #141).
