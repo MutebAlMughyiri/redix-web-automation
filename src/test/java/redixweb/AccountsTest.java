@@ -20,6 +20,7 @@ import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -294,5 +295,28 @@ public class AccountsTest {
         }
         assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
         assertTrue(accountsOf(kept).getBoolean("find { it.name == 'Bank' }.isActive"), "the bank stays active");
+    }
+
+    @Test(description = "The account history tells an account renamed with the name it had, who was given its custody, a transfer and a check of the balances",
+            testName = "f349dc41-29c7-4dd4-a2f2-318113a17d6a", priority = 20, groups = "UC-015")
+    public void theAccountHistoryTellsAnAccountRenamedWithTheNameItHadWhoWasGivenItsCustodyATransferAndACheckOfTheBalances() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String bank = bankOf(kept);
+        final @NotNull String manager = given(Api.as(token)).get(path + "/users").then().statusCode(200).extract().path("find { it.displayName == '" + kept.manager().displayName() + "' }.id");
+        given(Api.as(token)).body(Map.of("name", "Main bank")).put(path + "/accounts/" + bank).then().statusCode(200);
+        given(Api.as(token)).body(Map.of("name", "Site cash", "type", "cashCustody", "custodianId", manager)).post(path + "/accounts").then().statusCode(200);
+        final @NotNull String cash = accountsOf(kept).getString("find { it.name == 'Site cash' }.id");
+        given(Api.as(token)).body(Map.of("fromAccountId", bank, "toAccountId", cash, "amount", 50, "date", LocalDate.now().minusDays(1).toString(), "notes", ""))
+                .post(path + "/transfers").then().statusCode(201);
+        given(Api.as(token)).body(Map.of("balances", List.of(Map.of("accountId", bank, "actualBalance", 0), Map.of("accountId", cash, "actualBalance", 50))))
+                .post(path + "/reconciliations").then().statusCode(201);
+        final @NotNull Page page = Web.on(kept, "accounts");
+        element("accounts.history").click();
+        assertThat(page.locator("td.accountChanged")).containsText(Words.of("ar", "history.nameWas").replace("{0}", "Bank"));
+        assertThat(page.locator("td.custodianChanged")).containsText(kept.manager().displayName());
+        assertThat(page.locator("td.transfer")).containsText("50.00");
+        assertThat(page.locator("td.check")).hasCount(1);
     }
 }

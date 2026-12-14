@@ -7,13 +7,17 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Api;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -71,5 +75,16 @@ public class ApprovalsTest {
         assertThat(lines).hasCount(1);
         assertThat(lines.first()).containsText("Excavation");
         assertThat(lines.first()).containsText(kept.manager().displayName());
+    }
+
+    @Test(description = "The approval history tells an entry rejected with its reason", testName = "27614ec3-4b7e-493d-852d-966ddd823268", priority = 5, groups = "UC-032")
+    public void theApprovalHistoryTellsAnEntryRejectedWithItsReason() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200));
+        given(Api.as(People.token(kept.manager()))).body(Map.of("reason", "Duplicate invoice")).post("/projects/" + kept.projectId() + "/entries/" + kept.entryIds().getFirst() + "/reject")
+                .then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "approvals");
+        element("approvals.history").click();
+        assertThat(page.locator("td.rejected")).hasCount(1);
+        assertThat(page.locator("td.rejected")).containsText("Duplicate invoice");
     }
 }
