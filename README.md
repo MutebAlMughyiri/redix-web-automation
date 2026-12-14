@@ -46,6 +46,10 @@ Start the Dev server from redix-api (`go-backend`, `REDIX_Environment=Dev`, whic
 from Testin with `F5`. Never point them at qa: they make projects and people. They drive the Chrome installed on the machine; Playwright
 downloads no browser of its own.
 
+Each test case's Testin file lists its feature in `groups`, its module such as `UC-077`, and its `@Test` carries the same groups. After a change,
+run only that feature's cases: `mvn test -Dgroups=UC-077 -DexcludedGroups=telegram`. The whole suite runs once at the day's end, and in CI every night at midnight
+in Riyadh (the owner, 15 Dec 2026).
+
 Each run writes `target/extent-report/index.html`: a page per test, named by its test case, and the page as the test left it when it failed.
 
 CI (`.github/workflows/web-tests.yml`) builds the API from redix-api's `main`, starts it as Dev on an empty database and runs every test, on

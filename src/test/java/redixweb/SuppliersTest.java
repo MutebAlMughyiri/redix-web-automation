@@ -25,7 +25,7 @@ public class SuppliersTest {
         return page.locator("[id^='suppliers.row.']").filter(new Locator.FilterOptions().setHasText(name));
     }
 
-    @Test(description = "Suppliers lists the general cash supplier, and New supplier adds one with its VAT number", testName = "9fef25bd-7fbe-43b0-bcb4-6b05932c2173", priority = 1)
+    @Test(description = "Suppliers lists the general cash supplier, and New supplier adds one with its VAT number", testName = "9fef25bd-7fbe-43b0-bcb4-6b05932c2173", priority = 1, groups = "UC-017")
     public void suppliersListsTheGeneralCashSupplierAndNewSupplierAddsOneWithItsVatNumber() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "suppliers");
         assertThat(row(page, "مورد نقدي عام")).isVisible();
@@ -37,7 +37,7 @@ public class SuppliersTest {
         assertThat(row(page, "Supplier B")).containsText("300123");
     }
 
-    @Test(description = "A supplier disabled from its panel stays in Suppliers, said disabled, and Enable brings it back", testName = "c103f30c-fc58-44bc-b8b7-8643b9791acc", priority = 2)
+    @Test(description = "A supplier disabled from its panel stays in Suppliers, said disabled, and Enable brings it back", testName = "c103f30c-fc58-44bc-b8b7-8643b9791acc", priority = 2, groups = "UC-017")
     public void aSupplierDisabledFromItsPanelStaysInSuppliersSaidDisabledAndEnableBringsItBack() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.addSupplier(kept, "Cement Co");
@@ -50,7 +50,7 @@ public class SuppliersTest {
         assertThat(panelAction("supplier", "suppliers.disable")).isVisible();
     }
 
-    @Test(description = "A supplier's name is required and holds the API's longest name", testName = "b72d23c5-1e20-48ab-8d82-16c51aec3857", priority = 3)
+    @Test(description = "A supplier's name is required and holds the API's longest name", testName = "b72d23c5-1e20-48ab-8d82-16c51aec3857", priority = 3, groups = "UC-017")
     public void aSuppliersNameIsRequiredAndHoldsTheApisLongestName() {
         Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();
@@ -62,7 +62,7 @@ public class SuppliersTest {
         assertFalse(Web.refuses("suppliers.supplierName"), "a name");
     }
 
-    @Test(description = "A VAT number takes only digits up to the API's length", testName = "933cbd81-ee9b-40a5-98ef-272703db3214", priority = 4)
+    @Test(description = "A VAT number takes only digits up to the API's length", testName = "933cbd81-ee9b-40a5-98ef-272703db3214", priority = 4, groups = "UC-017")
     public void aVatNumberTakesOnlyDigitsUpToTheApisLength() {
         Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();
@@ -76,7 +76,7 @@ public class SuppliersTest {
         assertFalse(Web.refuses("suppliers.vatNumber"), "Arabic digits");
     }
 
-    @Test(description = "A supplier's mobile takes digits after one plus at most up to the API's length", testName = "c48d2f1e-0377-415a-bb91-65a82b9be4da", priority = 5)
+    @Test(description = "A supplier's mobile takes digits after one plus at most up to the API's length", testName = "c48d2f1e-0377-415a-bb91-65a82b9be4da", priority = 5, groups = "UC-017")
     public void aSuppliersMobileTakesDigitsAfterOnePlusAtMostUpToTheApisLength() {
         Web.on(Ledger.withNoEntries(), "suppliers");
         element("suppliers.add").click();

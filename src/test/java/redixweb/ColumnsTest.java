@@ -151,7 +151,7 @@ public class ColumnsTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
-    @Test(description = "A column is added, edited and removed, asked first, from its panel, each in the popup", testName = "b510a86c-7785-4fb5-8dc2-142493b7383c", priority = 1)
+    @Test(description = "A column is added, edited and removed, asked first, from its panel, each in the popup", testName = "b510a86c-7785-4fb5-8dc2-142493b7383c", priority = 1, groups = "UC-013")
     public void aColumnIsAddedEditedAndRemovedAskedFirstFromItsPanelEachInThePopup() {
         final @NotNull Page page = onColumns();
         newColumn(page, "Truck", "text");
@@ -170,7 +170,7 @@ public class ColumnsTest {
         assertThat(row(page, "Lorry")).hasCount(0);
     }
 
-    @Test(description = "The four fixed columns are marked fixed, and none of them is removed", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2)
+    @Test(description = "The four fixed columns are marked fixed, and none of them is removed", testName = "d190df12-0ada-4923-a19a-22da569f1efc", priority = 2, groups = "UC-013")
     public void theFourFixedColumnsAreMarkedFixedAndNoneOfThemIsRemoved() {
         final @NotNull Page page = onColumns();
         assertThat(page.locator("[id^='columns.fixed.']")).hasCount(4);
@@ -189,7 +189,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "A fact of the entry the project holds is not offered again, and is once its column is removed", testName = "eb4ac2c1-8f84-4a2e-bcba-0901d4849fd9",
-            priority = 3)
+            priority = 3, groups = "UC-013")
     public void aFactOfTheEntryTheProjectHoldsIsNotOfferedAgainAndIsOnceItsColumnIsRemoved() {
         final @NotNull Page page = onColumns();
         element("columns.add").click();
@@ -203,7 +203,7 @@ public class ColumnsTest {
         assertThat(element("column.holds.supplier")).hasCount(1);
     }
 
-    @Test(description = "A column no table ticks is not on Add entry, and is once its table ticks it", testName = "ae1e5b85-5a23-47e2-95ea-cf69fc1e5ed4", priority = 4)
+    @Test(description = "A column no table ticks is not on Add entry, and is once its table ticks it", testName = "ae1e5b85-5a23-47e2-95ea-cf69fc1e5ed4", priority = 4, groups = "UC-013")
     public void aColumnNoTableTicksIsNotOnAddEntryAndIsOnceItsTableTicksIt() {
         final @NotNull Page page = onColumns();
         newColumn(page, "Truck", "text");
@@ -217,7 +217,7 @@ public class ColumnsTest {
         assertThat(element("addEntry.form")).containsText("Truck");
     }
 
-    @Test(description = "The columns move with Alt and the arrows and keep their places", testName = "b0744790-43d5-40ac-8b13-d1cb6a9fd396", priority = 5)
+    @Test(description = "The columns move with Alt and the arrows and keep their places", testName = "b0744790-43d5-40ac-8b13-d1cb6a9fd396", priority = 5, groups = "UC-013")
     public void theColumnsMoveWithAltAndTheArrowsAndKeepTheirPlaces() {
         final @NotNull Page page = onColumns();
         final @NotNull String last = names(page).last().textContent();
@@ -230,7 +230,7 @@ public class ColumnsTest {
         assertThat(names(page).nth(count - 2)).hasText(last);
     }
 
-    @Test(description = "A column name is required, its longest the API's, and taken once in the project", testName = "33435ae1-ba67-4070-aaa7-4908c7b8a76e", priority = 6)
+    @Test(description = "A column name is required, its longest the API's, and taken once in the project", testName = "33435ae1-ba67-4070-aaa7-4908c7b8a76e", priority = 6, groups = "UC-013")
     public void aColumnNameIsRequiredItsLongestTheApisAndTakenOnceInTheProject() {
         final @NotNull Page page = onColumns();
         element("columns.add").click();
@@ -244,7 +244,7 @@ public class ColumnsTest {
         assertThat(row(page, "المورد")).hasCount(1);
     }
 
-    @Test(description = "A list column is added with its choices, as many as it needs, and a choice is renamed", testName = "03c4b934-bbc4-4759-9d72-d81a2663c74a", priority = 7)
+    @Test(description = "A list column is added with its choices, as many as it needs, and a choice is renamed", testName = "03c4b934-bbc4-4759-9d72-d81a2663c74a", priority = 7, groups = "UC-013")
     public void aListColumnIsAddedWithItsChoicesAsManyAsItNeedsAndAChoiceIsRenamed() {
         final @NotNull Page page = onColumns();
         newList(page, "Kind", List.of("Buy", "Return", "Swap"));
@@ -259,7 +259,7 @@ public class ColumnsTest {
         assertThat(chips).hasText(new String[]{"Purchase", "Return", "Swap"});
     }
 
-    @Test(description = "A choice no longer offered is not on Add entry", testName = "f3a30f19-9208-4b55-b458-7dee5ef8134c", priority = 8)
+    @Test(description = "A choice no longer offered is not on Add entry", testName = "f3a30f19-9208-4b55-b458-7dee5ef8134c", priority = 8, groups = "UC-013")
     public void aChoiceNoLongerOfferedIsNotOnAddEntry() {
         final @NotNull Page page = onColumns();
         newList(page, "Kind", List.of("Buy", "Return"));
@@ -274,7 +274,7 @@ public class ColumnsTest {
         assertThat(page.locator("option[id^='addEntry.columnOption.']")).hasText(new String[]{"Buy"});
     }
 
-    @Test(description = "Add entry offers the choices in the order they are moved to, a renamed one by its new name", testName = "b7a50da8-127f-48bd-aa94-62ac5c5f632d", priority = 9)
+    @Test(description = "Add entry offers the choices in the order they are moved to, a renamed one by its new name", testName = "b7a50da8-127f-48bd-aa94-62ac5c5f632d", priority = 9, groups = "UC-013")
     public void addEntryOffersTheChoicesInTheOrderTheyAreMovedToARenamedOneByItsNewName() {
         final @NotNull Page page = onColumns();
         newList(page, "Kind", List.of("Buy", "Return"));
@@ -292,7 +292,7 @@ public class ColumnsTest {
         assertThat(page.locator("option[id^='addEntry.columnOption.']")).hasText(new String[]{"Return", "Purchase"});
     }
 
-    @Test(description = "A choice renamed to a taken name keeps its own", testName = "70cb50ff-ef42-4c39-9ad8-734363f4c8e3", priority = 10)
+    @Test(description = "A choice renamed to a taken name keeps its own", testName = "70cb50ff-ef42-4c39-9ad8-734363f4c8e3", priority = 10, groups = "UC-013")
     public void aChoiceRenamedToATakenNameKeepsItsOwn() {
         final @NotNull Page page = onColumns();
         newList(page, "Kind", List.of("Buy", "Return"));
@@ -304,7 +304,7 @@ public class ColumnsTest {
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy", "Return"});
     }
 
-    @Test(description = "A blank choice of a new list column is left out, and one taken away is not added", testName = "31020a2d-c66d-44d0-bdc5-c73b440a5fbc", priority = 11)
+    @Test(description = "A blank choice of a new list column is left out, and one taken away is not added", testName = "31020a2d-c66d-44d0-bdc5-c73b440a5fbc", priority = 11, groups = "UC-013")
     public void aBlankChoiceOfANewListColumnIsLeftOutAndOneTakenAwayIsNotAdded() {
         final @NotNull Page page = onColumns();
         askNew("Kind", "list");
@@ -323,7 +323,7 @@ public class ColumnsTest {
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy", "Return"});
     }
 
-    @Test(description = "Whoever does not see the structure finds Items and Columns gray", testName = "a68a2475-45f7-4ec4-9167-8d342a653715", priority = 12)
+    @Test(description = "Whoever does not see the structure finds Items and Columns gray", testName = "a68a2475-45f7-4ec4-9167-8d342a653715", priority = 12, groups = "UC-013")
     public void whoeverDoesNotSeeTheStructureFindsItemsAndColumnsGray() {
         Web.page();
         Web.signIn(People.inAProject());
@@ -335,7 +335,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "Whoever does not see the structure gets none of its pages by their addresses, and changes nothing", testName = "0262490e-59a9-4299-bfbd-eb6b50ee7d01",
-            priority = 13)
+            priority = 13, groups = "UC-013")
     public void whoeverDoesNotSeeTheStructureGetsNoneOfItsPagesByTheirAddressesAndChangesNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.atHome(kept, People.in(kept, "seeReports"));
@@ -349,7 +349,7 @@ public class ColumnsTest {
         assertEquals(page.request().post(Web.URL + "/column/new/add", typed).status(), 403);
     }
 
-    @Test(description = "The columns page speaks English in English", testName = "6d249cd3-1ea0-4a56-ae92-628dd75e6814", priority = 14)
+    @Test(description = "The columns page speaks English in English", testName = "6d249cd3-1ea0-4a56-ae92-628dd75e6814", priority = 14, groups = "UC-013")
     public void theColumnsPageSpeaksEnglishInEnglish() {
         final @NotNull Page page = on(Ledger.withNoEntries(), "columns", "columns.title", "en");
         assertThat(element("columns.title")).hasText("Columns");
@@ -361,7 +361,7 @@ public class ColumnsTest {
         assertThat(element("column.holds.text")).hasText("Text");
     }
 
-    @Test(description = "A finished project keeps its columns as they are", testName = "b4dbb44b-1bb9-4a31-94e6-79323c4d9370", priority = 15)
+    @Test(description = "A finished project keeps its columns as they are", testName = "b4dbb44b-1bb9-4a31-94e6-79323c4d9370", priority = 15, groups = "UC-013")
     public void aFinishedProjectKeepsItsColumnsAsTheyAre() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.close(kept);
@@ -373,7 +373,7 @@ public class ColumnsTest {
         assertThat(element("column.remove")).isDisabled();
     }
 
-    @Test(description = "A column ticked required in its table is asked on Add entry", testName = "ffad070e-c4c4-476d-ba81-16f83d530b38", priority = 16)
+    @Test(description = "A column ticked required in its table is asked on Add entry", testName = "ffad070e-c4c4-476d-ba81-16f83d530b38", priority = 16, groups = "UC-013")
     public void aColumnTickedRequiredInItsTableIsAskedOnAddEntry() {
         final @NotNull Page page = onColumns();
         tickInExcavation(page, "الوصف", true);
@@ -388,7 +388,7 @@ public class ColumnsTest {
         assertThat(element("addEntry.amount")).hasValue("75");
     }
 
-    @Test(description = "A column taken out of the reports leaves the report of the item", testName = "6dcf30a8-42c6-4fbd-bd64-410b9c39e720", priority = 17)
+    @Test(description = "A column taken out of the reports leaves the report of the item", testName = "6dcf30a8-42c6-4fbd-bd64-410b9c39e720", priority = 17, groups = "UC-013")
     public void aColumnTakenOutOfTheReportsLeavesTheReportOfTheItem() {
         final @NotNull Page page = on(Ledger.withEntries(List.of(100), List.of()), "expenses", "itemReports.title", "ar");
         final @NotNull Locator printed = page.locator("th[id^='itemReport.rows.']");
@@ -407,7 +407,7 @@ public class ColumnsTest {
         assertThat(printed.filter(new Locator.FilterOptions().setHasText("المورد"))).hasCount(0);
     }
 
-    @Test(description = "Add entry asks the columns in their order", testName = "9766b8b9-59e6-4712-ad65-56fc3f38be97", priority = 18)
+    @Test(description = "Add entry asks the columns in their order", testName = "9766b8b9-59e6-4712-ad65-56fc3f38be97", priority = 18, groups = "UC-013")
     public void addEntryAsksTheColumnsInTheirOrder() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.withColumn(kept, "Truck", "text", false);
@@ -425,7 +425,7 @@ public class ColumnsTest {
         assertThat(asked).hasText(new String[]{"Driver", "Truck"});
     }
 
-    @Test(description = "A column added where another was removed takes its name", testName = "7ff07181-94e9-4068-a081-cb25464f98a4", priority = 19)
+    @Test(description = "A column added where another was removed takes its name", testName = "7ff07181-94e9-4068-a081-cb25464f98a4", priority = 19, groups = "UC-013")
     public void aColumnAddedWhereAnotherWasRemovedTakesItsName() {
         final @NotNull Page page = onColumns();
         newColumn(page, "Truck", "text");
@@ -434,7 +434,7 @@ public class ColumnsTest {
         assertThat(element("columns.kind." + row(page, "Truck").getAttribute("data-id"))).hasText(Words.of("ar", "columns.typeNumber"));
     }
 
-    @Test(description = "A column name with signs is shown as it was typed", testName = "9a17375a-b6c3-409b-bb23-b7c21b02af6d", priority = 20)
+    @Test(description = "A column name with signs is shown as it was typed", testName = "9a17375a-b6c3-409b-bb23-b7c21b02af6d", priority = 20, groups = "UC-013")
     public void aColumnNameWithSignsIsShownAsItWasTyped() {
         final @NotNull Page page = onColumns();
         final @NotNull String signs = "<b>Bold</b> & \"quoted\"";
@@ -445,7 +445,7 @@ public class ColumnsTest {
         assertThat(element("addEntry.form")).containsText(signs);
     }
 
-    @Test(description = "A name is kept without the spaces around it, and taken once so", testName = "1eaf624c-445d-4aeb-b3c2-4c9e59a6b45a", priority = 21)
+    @Test(description = "A name is kept without the spaces around it, and taken once so", testName = "1eaf624c-445d-4aeb-b3c2-4c9e59a6b45a", priority = 21, groups = "UC-013")
     public void aNameIsKeptWithoutTheSpacesAroundItAndTakenOnceSo() {
         final @NotNull Page page = onColumns();
         newColumn(page, "  Notes  ", "text");
@@ -459,7 +459,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "A column says which tables tick it, and its rename says so first and reaches each of them", testName = "5865107e-ea18-426a-9988-a37648de7511",
-            priority = 22)
+            priority = 22, groups = "UC-013")
     public void aColumnSaysWhichTablesTickItAndItsRenameSaysSoFirstAndReachesEachOfThem() {
         final @NotNull Page page = onColumns();
         open(page, "المورد");
@@ -476,7 +476,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "Removing a value column says how many tables and entries lose it, and removing a fact says the entries keep it",
-            testName = "f843a4b8-77ea-4c51-a48f-396f427928c1", priority = 23)
+            testName = "f843a4b8-77ea-4c51-a48f-396f427928c1", priority = 23, groups = "UC-013")
     public void removingAValueColumnSaysHowManyTablesAndEntriesLoseItAndRemovingAFactSaysTheEntriesKeepIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull String truck = Ledger.withColumn(kept, "Truck", "text", false);
@@ -495,7 +495,7 @@ public class ColumnsTest {
         popupClosed();
     }
 
-    @Test(description = "A fixed column is renamed and moved, and stays fixed and in the reports", testName = "f869fd74-0bbb-472f-b26d-f0689611a4ce", priority = 24)
+    @Test(description = "A fixed column is renamed and moved, and stays fixed and in the reports", testName = "f869fd74-0bbb-472f-b26d-f0689611a4ce", priority = 24, groups = "UC-013")
     public void aFixedColumnIsRenamedAndMovedAndStaysFixedAndInTheReports() {
         final @NotNull Page page = onColumns();
         open(page, "الوصف");
@@ -516,7 +516,7 @@ public class ColumnsTest {
         assertThat(row(page, "Notes").locator("[id^='columns.reports.']")).hasText("✓");
     }
 
-    @Test(description = "Cancel adds no column", testName = "2836306c-74b4-4db6-8739-f8b847c1ab28", priority = 25)
+    @Test(description = "Cancel adds no column", testName = "2836306c-74b4-4db6-8739-f8b847c1ab28", priority = 25, groups = "UC-013")
     public void cancelAddsNoColumn() {
         final @NotNull Page page = onColumns();
         final int count = names(page).count();
@@ -530,7 +530,7 @@ public class ColumnsTest {
         assertThat(names(page)).hasCount(count);
     }
 
-    @Test(description = "Cancel keeps a column whose removal was asked", testName = "b5b8bcd8-20b9-4d87-a002-e9efbaa9880a", priority = 26)
+    @Test(description = "Cancel keeps a column whose removal was asked", testName = "b5b8bcd8-20b9-4d87-a002-e9efbaa9880a", priority = 26, groups = "UC-013")
     public void cancelKeepsAColumnWhoseRemovalWasAsked() {
         final @NotNull Page page = onColumns();
         open(page, "المرفق");
@@ -540,7 +540,7 @@ public class ColumnsTest {
         assertThat(row(page, "المرفق")).isVisible();
     }
 
-    @Test(description = "A column dragged keeps its new place", testName = "f1477c33-5e80-4f8f-a3fe-9c0e35f1b062", priority = 27)
+    @Test(description = "A column dragged keeps its new place", testName = "f1477c33-5e80-4f8f-a3fe-9c0e35f1b062", priority = 27, groups = "UC-013")
     public void aColumnDraggedKeepsItsNewPlace() {
         final @NotNull Page page = onColumns();
         final @NotNull String last = names(page).last().textContent();
@@ -552,7 +552,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "The longest column name is kept whole, one letter more is not typed, and the page stays as wide", testName = "5dbf65e9-5028-499a-b0a5-89f1c262636e",
-            priority = 28)
+            priority = 28, groups = "UC-013")
     public void theLongestColumnNameIsKeptWholeOneLetterMoreIsNotTypedAndThePageStaysAsWide() {
         final @NotNull Page page = onColumns();
         final int longest = Integer.parseInt(Limits.of("nameMaxLength"));
@@ -565,7 +565,7 @@ public class ColumnsTest {
         assertTrue((Boolean) page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), "the page scrolls sideways");
     }
 
-    @Test(description = "A name of spaces is refused with its words, for a column and a choice", testName = "3e5d7242-825a-488a-b326-786b9ae5c81a", priority = 29)
+    @Test(description = "A name of spaces is refused with its words, for a column and a choice", testName = "3e5d7242-825a-488a-b326-786b9ae5c81a", priority = 29, groups = "UC-013")
     public void aNameOfSpacesIsRefusedWithItsWordsForAColumnAndAChoice() {
         final @NotNull Page page = onColumns();
         askNew("   ", "text");
@@ -579,7 +579,7 @@ public class ColumnsTest {
         assertThat(element("column.form.refusal")).hasText(Words.of("ar", "columns.invalidName"));
     }
 
-    @Test(description = "A column renamed to a taken or an empty name keeps its own, and Cancel changes nothing", testName = "42066d66-c24f-4da5-a360-4afc4d6d5418", priority = 30)
+    @Test(description = "A column renamed to a taken or an empty name keeps its own, and Cancel changes nothing", testName = "42066d66-c24f-4da5-a360-4afc4d6d5418", priority = 30, groups = "UC-013")
     public void aColumnRenamedToATakenOrAnEmptyNameKeepsItsOwnAndCancelChangesNothing() {
         final @NotNull Page page = onColumns();
         newColumn(page, "Truck", "text");
@@ -596,7 +596,7 @@ public class ColumnsTest {
         assertThat(row(page, "Lorry")).hasCount(0);
     }
 
-    @Test(description = "A new list column opens with one empty choice, and a text column with none", testName = "c7d41e0a-5b62-4f3e-9a81-2e6f0b9d4c53", priority = 31)
+    @Test(description = "A new list column opens with one empty choice, and a text column with none", testName = "c7d41e0a-5b62-4f3e-9a81-2e6f0b9d4c53", priority = 31, groups = "UC-013")
     public void aNewListColumnOpensWithOneEmptyChoiceAndATextColumnWithNone() {
         final @NotNull Page page = onColumns();
         askNew("Note", "text");
@@ -612,7 +612,7 @@ public class ColumnsTest {
         assertThat(page.locator("[id='column.choiceChips'] > span")).hasText(new String[]{"Buy"});
     }
 
-    @Test(description = "Escape closes the popup and leaves the details panel, then closes the panel", testName = "8ade6a5e-c709-4a82-8bd7-ea7f6ac14ad4", priority = 32)
+    @Test(description = "Escape closes the popup and leaves the details panel, then closes the panel", testName = "8ade6a5e-c709-4a82-8bd7-ea7f6ac14ad4", priority = 32, groups = "UC-012")
     public void escapeClosesThePopupAndLeavesTheDetailsPanelThenClosesThePanel() {
         final @NotNull Page page = onColumns();
         open(page, "المورد");
@@ -624,7 +624,7 @@ public class ColumnsTest {
         assertThat(element("column.title")).isHidden();
     }
 
-    @Test(description = "A new toggle is its name and its kind with no action to choose", testName = "b0087fbc-60c0-49f1-b27b-f4a990b4b46c", priority = 33)
+    @Test(description = "A new toggle is its name and its kind with no action to choose", testName = "b0087fbc-60c0-49f1-b27b-f4a990b4b46c", priority = 33, groups = "UC-013")
     public void aNewToggleIsItsNameAndItsKindWithNoActionToChoose() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "columns");
@@ -637,7 +637,7 @@ public class ColumnsTest {
         assertEquals(Ledger.columns(kept).getString("find { it.name == 'مرتجع' }.holds"), "toggle");
     }
 
-    @Test(description = "A toggle column is ticked on Add entry", testName = "7e9c8f07-c707-41a1-8633-77fdd291e001", priority = 34)
+    @Test(description = "A toggle column is ticked on Add entry", testName = "7e9c8f07-c707-41a1-8633-77fdd291e001", priority = 34, groups = "UC-013")
     public void aToggleColumnIsTickedOnAddEntry() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String key = Ledger.withColumn(kept, "مرتجع", "toggle", true);
@@ -653,7 +653,7 @@ public class ColumnsTest {
         assertThat(element("entry.amount")).hasText("(100.00)");
     }
 
-    @Test(description = "Removing a column entries count below zero says how many and keeps it", testName = "f1aac57a-0b09-4b05-9f0f-f3c95cae06ed", priority = 35)
+    @Test(description = "Removing a column entries count below zero says how many and keeps it", testName = "f1aac57a-0b09-4b05-9f0f-f3c95cae06ed", priority = 35, groups = "UC-013")
     public void removingAColumnEntriesCountBelowZeroSaysHowManyAndKeepsIt() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));
@@ -667,7 +667,7 @@ public class ColumnsTest {
     }
 
     @Test(description = "Add entry is one column of fields of one width each name above its field and the file where its column stands",
-            testName = "8ace3106-baf4-4923-86f9-b018b1fad622", priority = 36)
+            testName = "8ace3106-baf4-4923-86f9-b018b1fad622", priority = 36, groups = "UC-022")
     public void addEntryIsOneColumnEachNameAboveItsFieldAndTheFileWhereItsColumnStands() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "columns");
@@ -688,7 +688,7 @@ public class ColumnsTest {
         assertThat(fields.nth(1).locator("[id='addEntry.file']")).hasCount(1);
     }
 
-    @Test(description = "The account alone of the fixed columns leaves the reports", testName = "52ff54d6-6f1d-427b-9ed8-ecc3229fce40", priority = 37)
+    @Test(description = "The account alone of the fixed columns leaves the reports", testName = "52ff54d6-6f1d-427b-9ed8-ecc3229fce40", priority = 37, groups = "UC-013")
     public void theAccountAloneOfTheFixedColumnsLeavesTheReports() {
         final @NotNull Page page = onColumns();
         for (final @NotNull String fixed : List.of("التاريخ", "الوصف", "المبلغ")) {
@@ -707,7 +707,7 @@ public class ColumnsTest {
         assertThat(element("column.inReports")).hasText("—");
     }
 
-    @Test(description = "Add entry names the file as its column is and asks no file where the table holds none", testName = "9652153b-42e6-46e4-a902-96332e9f1424", priority = 38)
+    @Test(description = "Add entry names the file as its column is and asks no file where the table holds none", testName = "9652153b-42e6-46e4-a902-96332e9f1424", priority = 38, groups = "UC-013")
     public void addEntryNamesTheFileAsItsColumnIsAndAsksNoFileWhereTheTableHoldsNone() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.addContractToExcavation(kept, "Contractor Z", 1000);

@@ -52,7 +52,7 @@ public class ProjectsAndTheHomeTest {
         return id;
     }
 
-    @Test(description = "With no default project, the home lists my projects and choosing one opens its home", testName = "b5123465-502b-407e-83db-c0917f9e95b2", priority = 1)
+    @Test(description = "With no default project, the home lists my projects and choosing one opens its home", testName = "b5123465-502b-407e-83db-c0917f9e95b2", priority = 1, groups = "UC-049")
     public void withNoDefaultProjectTheHomeListsMyProjectsAndChoosingOneOpensItsHome() {
         final @NotNull Page page = onTheList();
         assertThat(element("web.project")).containsText(Words.of("ar", "projects.choose"));
@@ -64,7 +64,7 @@ public class ProjectsAndTheHomeTest {
     }
 
     @Test(description = "The home lists no entries, and Add entry stands gray for whoever may not enter them", testName = "450b3eed-31a2-480d-8962-ce60d2d6c63a",
-            priority = 2)
+            priority = 2, groups = "UC-049")
     public void theHomeListsNoEntriesAndAddEntryStandsGrayForWhoeverMayNotEnterThem() {
         final @NotNull Page page = onTheList();
         final @NotNull String id = atHome(page);
@@ -74,7 +74,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.pending")).hasCount(0);
     }
 
-    @Test(description = "Revenue and Expenses show their categories side by side, and neither side folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3)
+    @Test(description = "Revenue and Expenses show their categories side by side, and neither side folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3, groups = "UC-049")
     public void revenueAndExpensesShowTheirCategoriesSideBySideAndNeitherSideFolds() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.atHome(kept);
@@ -86,7 +86,7 @@ public class ProjectsAndTheHomeTest {
         Assert.assertTrue(Math.abs((page.x + page.width / 2) - (content.x + content.width / 2)) < 20, "the home stands in the middle of the page");
     }
 
-    @Test(description = "The home shows the summary always, with no Hide details", testName = "9a7484ac-812b-4fd8-9c44-32a075f836fc", priority = 4)
+    @Test(description = "The home shows the summary always, with no Hide details", testName = "9a7484ac-812b-4fd8-9c44-32a075f836fc", priority = 4, groups = "UC-049")
     public void theHomeShowsTheSummaryAlwaysWithNoHideDetails() {
         final @NotNull Page page = onTheList();
         atHome(page);
@@ -96,7 +96,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.card")).isVisible();
     }
 
-    @Test(description = "A tab's buttons stand at its head's far end, away from its title", testName = "03e67e78-2aa2-48e3-a17f-21ba8d4a7625", priority = 5)
+    @Test(description = "A tab's buttons stand at its head's far end, away from its title", testName = "03e67e78-2aa2-48e3-a17f-21ba8d4a7625", priority = 5, groups = "UC-049")
     public void aTabsButtonsStandAtItsHeadsFarEndAwayFromItsTitle() {
         final @NotNull Page page = onTheList();
         atHome(page);
@@ -108,7 +108,7 @@ public class ProjectsAndTheHomeTest {
         Assert.assertTrue(actions.x - content.x < 40, "at the head's far end: " + (actions.x - content.x));
     }
 
-    @Test(description = "The project button lists my projects and opens one's home", testName = "6755d992-2ec1-4db7-9217-b7a0515070be", priority = 6)
+    @Test(description = "The project button lists my projects and opens one's home", testName = "6755d992-2ec1-4db7-9217-b7a0515070be", priority = 6, groups = "UC-049")
     public void theProjectButtonListsMyProjectsAndOpensOnesHome() {
         final @NotNull Page page = onTheList();
         final @NotNull String id = firstChoice(page).getAttribute("id").substring("projects.card.".length());
@@ -125,7 +125,7 @@ public class ProjectsAndTheHomeTest {
     }
 
     @Test(description = "A category of several sheets unfolds on them, with no arrow, and a sheet opens its report", testName = "ad339adc-6e97-45c0-a02c-c865c6b60237",
-            priority = 7)
+            priority = 7, groups = "UC-049")
     public void aCategoryOfSeveralSheetsUnfoldsOnThemAndASheetOpensItsReport() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull String concrete = Ledger.addSheetToWorks(kept, "Concrete");
@@ -148,7 +148,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
-    @Test(description = "A category holding one sheet opens that sheet's report at once, unfolding nothing", testName = "c19e1894-6701-4875-8cfc-c7ee590077a6", priority = 18)
+    @Test(description = "A category holding one sheet opens that sheet's report at once, unfolding nothing", testName = "c19e1894-6701-4875-8cfc-c7ee590077a6", priority = 18, groups = "UC-049")
     public void aCategoryHoldingOneSheetOpensItsReportAtOnce() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept);
@@ -157,7 +157,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
-    @Test(description = "An item standing alone in the summary opens its report", testName = "4526063f-397a-4808-a254-a63b4943d936", priority = 8)
+    @Test(description = "An item standing alone in the summary opens its report", testName = "4526063f-397a-4808-a254-a63b4943d936", priority = 8, groups = "UC-049")
     public void anItemStandingAloneInTheSummaryOpensItsReport() {
         final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
         final @NotNull Page page = Web.atHome(kept);
@@ -165,7 +165,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("itemReport.path.item")).hasText("رأس المال");
     }
 
-    @Test(description = "A line of the summary opens nothing for whoever may not see reports", testName = "df15abad-1cad-4867-84c3-2718e3088c51", priority = 9)
+    @Test(description = "A line of the summary opens nothing for whoever may not see reports", testName = "df15abad-1cad-4867-84c3-2718e3088c51", priority = 9, groups = "UC-049")
     public void aLineOfTheSummaryOpensNothingForWhoeverMayNotSeeReports() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept, People.in(kept));
@@ -175,7 +175,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.item." + Ledger.excavation(kept) + ".open")).hasCount(0);
     }
 
-    @Test(description = "A revenue category of several sheets unfolds on them as an expenses one does", testName = "bee165a4-98de-42c9-89b9-644061d4c8a8", priority = 10)
+    @Test(description = "A revenue category of several sheets unfolds on them as an expenses one does", testName = "bee165a4-98de-42c9-89b9-644061d4c8a8", priority = 10, groups = "UC-049")
     public void aRevenueCategoryOfSeveralSheetsUnfoldsOnThemAsAnExpensesOneDoes() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String sales = Ledger.addCategory(kept, "Sales", true);
@@ -187,7 +187,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("itemReport.title")).hasText("Shops");
     }
 
-    @Test(description = "A category showing no sheet opens nothing", testName = "23dabb44-d05e-45c3-b1cb-4d77aeed19a7", priority = 11)
+    @Test(description = "A category showing no sheet opens nothing", testName = "23dabb44-d05e-45c3-b1cb-4d77aeed19a7", priority = 11, groups = "UC-049")
     public void aCategoryShowingNoSheetOpensNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.addCategory(kept, "Landscaping", false);
@@ -198,7 +198,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("home.title")).isVisible();
     }
 
-    @Test(description = "A star makes a project the default saying so the next visit opens its home straight and a second star clears it", testName = "4dac153f-07ad-461a-b113-6e12fa31d65c", priority = 12)
+    @Test(description = "A star makes a project the default saying so the next visit opens its home straight and a second star clears it", testName = "4dac153f-07ad-461a-b113-6e12fa31d65c", priority = 12, groups = "UC-049")
     public void aStarMakesAProjectTheDefaultSayingSoTheNextVisitOpensItsHomeStraightAndASecondStarClearsIt() {
         final @NotNull Page page = onTheList();
         final @NotNull String id = firstChoice(page).getAttribute("id").substring("projects.card.".length());
@@ -214,7 +214,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("projects.star." + id)).hasAttribute("aria-pressed", "false");
     }
 
-    @Test(description = "What waits shows on the home to whoever sees approvals and to no one else", testName = "f12145a8-0079-49f5-b5da-1f3508e456fc", priority = 13)
+    @Test(description = "What waits shows on the home to whoever sees approvals and to no one else", testName = "f12145a8-0079-49f5-b5da-1f3508e456fc", priority = 13, groups = "UC-049")
     public void whatWaitsShowsOnTheHomeToWhoeverSeesApprovalsAndToNoOneElse() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(100));
         Web.atHome(kept);
@@ -224,7 +224,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.pending")).hasCount(0);
     }
 
-    @Test(description = "My custody shows on the home of whoever holds it while it is active", testName = "99c1a4cd-e4ab-43d3-9cde-e73cae7a846f", priority = 14)
+    @Test(description = "My custody shows on the home of whoever holds it while it is active", testName = "99c1a4cd-e4ab-43d3-9cde-e73cae7a846f", priority = 14, groups = "UC-049")
     public void myCustodyShowsOnTheHomeOfWhoeverHoldsItWhileItIsActive() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String token = People.token(kept.manager());
@@ -241,7 +241,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("home.custody." + custody)).hasCount(0);
     }
 
-    @Test(description = "A project one may not open is neither chosen nor starred", testName = "f1627642-83f6-4e0f-961c-d9f4b2cdc5d1", priority = 15)
+    @Test(description = "A project one may not open is neither chosen nor starred", testName = "f1627642-83f6-4e0f-961c-d9f4b2cdc5d1", priority = 15, groups = "UC-049")
     public void aProjectOneMayNotOpenIsNeitherChosenNorStarred() {
         final @NotNull Ledger.Kept other = Ledger.withNoEntries();
         final @NotNull Page page = onTheList();
@@ -251,7 +251,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("projects.title")).hasText(Words.of("ar", "projects.choose"));
     }
 
-    @Test(description = "Without see expenses the homes category lines stay with their totals and open nothing", testName = "5f467227-fef4-4ff1-973e-51ee7e480373", priority = 16)
+    @Test(description = "Without see expenses the homes category lines stay with their totals and open nothing", testName = "5f467227-fef4-4ff1-973e-51ee7e480373", priority = 16, groups = "UC-049")
     public void withoutSeeExpensesTheHomesCategoryLinesStayWithTheirTotalsAndOpenNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept, People.in(kept, "seeItemReports"));
@@ -265,7 +265,7 @@ public class ProjectsAndTheHomeTest {
     }
 
     @Test(description = "An entry or an account of another project is not found by its address, and Change says the entry cannot be changed",
-            testName = "a526b3db-7045-4d49-a093-b130098b620a", priority = 17)
+            testName = "a526b3db-7045-4d49-a093-b130098b620a", priority = 17, groups = "UC-049")
     public void anEntryOrAnAccountOfAnotherProjectIsNotFoundByItsAddressAndChangeSaysTheEntryCannotBeChanged() {
         final @NotNull Ledger.Kept other = Ledger.withEntries(List.of(), List.of(300));
         final @NotNull String entry = other.entryIds().get(0);

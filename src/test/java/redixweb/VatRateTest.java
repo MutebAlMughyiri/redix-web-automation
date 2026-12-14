@@ -42,7 +42,7 @@ public class VatRateTest {
     }
 
     @Test(description = "Whoever holds ChangeVatRate changes the rate in Settings, and its line under the field says from and to; the same rate again adds none",
-            testName = "af90d636-4f67-4fd2-9dbd-50dd3f0b61ee", priority = 1)
+            testName = "af90d636-4f67-4fd2-9dbd-50dd3f0b61ee", priority = 1, groups = "UC-070")
     public void whoeverHoldsChangeVatRateChangesTheRateAndItsLineSaysFromAndTo() {
         final @NotNull Page page = Web.page();
         Web.signIn(Admin.email());
@@ -67,7 +67,7 @@ public class VatRateTest {
         }
     }
 
-    @Test(description = "A rate over 100, with three decimals, or no number is refused with its words, and the rate stays", testName = "4f488d93-9335-4047-a056-f350d3c2887c", priority = 2)
+    @Test(description = "A rate over 100, with three decimals, or no number is refused with its words, and the rate stays", testName = "4f488d93-9335-4047-a056-f350d3c2887c", priority = 2, groups = "UC-070")
     public void aRateOver100OrWithThreeDecimalsIsRefusedAndTheRateStays() {
         final @NotNull Page page = Web.page();
         Web.signIn(Admin.email());
@@ -92,7 +92,7 @@ public class VatRateTest {
     }
 
     @Test(description = "Without ChangeVatRate the rate and its changes show, the field and Save gray saying which permission they need, and a rate sent is refused",
-            testName = "3d6a1b87-6103-4155-abfa-7fa23c599e37", priority = 3)
+            testName = "3d6a1b87-6103-4155-abfa-7fa23c599e37", priority = 3, groups = "UC-070")
     public void withoutChangeVatRateTheRateAndItsChangesShowAndSaveIsGray() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();

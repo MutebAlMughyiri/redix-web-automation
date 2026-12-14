@@ -15,7 +15,7 @@ import static redix.support.Web.element;
 
 /** What a phone's browser gets at the web's address (redix-api #176, UC-002): the page sending it to the app, and the web only when asked for. */
 public class PhoneGetsTheAppPageTest {
-    @Test(description = "A phone's browser gets the page naming the app's stores, not the sign-in", testName = "9937539f-3ea6-4049-bd3f-24d05a88865a", priority = 1)
+    @Test(description = "A phone's browser gets the page naming the app's stores, not the sign-in", testName = "9937539f-3ea6-4049-bd3f-24d05a88865a", priority = 1, groups = "UC-002")
     public void aPhoneBrowserGetsThePhonePageNotTheSignIn() {
         Web.phone();
         assertThat(element("phone.title")).hasText(Words.of("ar", "phone.title"));
@@ -26,14 +26,14 @@ public class PhoneGetsTheAppPageTest {
         assertThat(element("signIn.login")).hasCount(0);
     }
 
-    @Test(description = "A computer's browser gets the sign-in, never the phone page", testName = "fa10ef89-1c72-4bba-9a0c-e46c16051ef3", priority = 2)
+    @Test(description = "A computer's browser gets the sign-in, never the phone page", testName = "fa10ef89-1c72-4bba-9a0c-e46c16051ef3", priority = 2, groups = "UC-002")
     public void aComputerBrowserGetsTheSignIn() {
         Web.page();
         assertThat(element("signIn.login")).isVisible();
         assertThat(element("phone.page")).hasCount(0);
     }
 
-    @Test(description = "Open the web anyway opens the sign-in on the phone and keeps the choice there", testName = "208357b9-2db9-4611-995e-f2d9a3be1d77", priority = 3)
+    @Test(description = "Open the web anyway opens the sign-in on the phone and keeps the choice there", testName = "208357b9-2db9-4611-995e-f2d9a3be1d77", priority = 3, groups = "UC-002")
     public void openTheWebAnywayOpensTheSignInAndKeepsTheChoice() {
         final @NotNull Page page = Web.phone();
         element("phone.webAnyway").click();

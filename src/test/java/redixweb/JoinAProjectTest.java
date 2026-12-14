@@ -54,7 +54,7 @@ public class JoinAProjectTest {
     }
 
     @Test(description = "Access existing project sends a UUID, a malformed one refused before sending, and the menu shows it waiting with no name", testName = "1702ea37-3b0b-41ce-87dd-897d7c0c16c7",
-            priority = 1)
+            priority = 1, groups = "UC-075")
     public void accessExistingProjectSendsAUuidAMalformedOneRefusedBeforeSendingAndTheMenuShowsItWaitingWithNoName() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
@@ -79,7 +79,7 @@ public class JoinAProjectTest {
     }
 
     @Test(description = "The user manager finds the request in Join requests, and someone who may not see join requests finds the item gray",
-            testName = "23044afc-3132-4c15-a039-3a75c3b7d8e0", priority = 2)
+            testName = "23044afc-3132-4c15-a039-3a75c3b7d8e0", priority = 2, groups = "UC-075")
     public void theUserManagerFindsTheRequestInJoinRequestsAndSomeoneWhoMayNotSeeJoinRequestsFindsTheItemGray() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
@@ -94,7 +94,7 @@ public class JoinAProjectTest {
         assertThat(element("web.item.joinRequests")).hasAttribute("title", Words.needs("seeJoinRequests"));
     }
 
-    @Test(description = "Approving with ticks lets the person in holding what was ticked", testName = "b4035e4a-daac-4159-8191-14198be65da2", priority = 3)
+    @Test(description = "Approving with ticks lets the person in holding what was ticked", testName = "b4035e4a-daac-4159-8191-14198be65da2", priority = 3, groups = "UC-075")
     public void approvingWithTicksLetsThePersonInHoldingWhatWasTicked() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
@@ -114,7 +114,7 @@ public class JoinAProjectTest {
         assertTrue(held.contains("recordEntries") && held.contains("readProject"), "held after approval: " + held);
     }
 
-    @Test(description = "A rejection's reason shows on the person's row until dismissed", testName = "1ab22f5b-f065-46aa-a707-304332d84065", priority = 4)
+    @Test(description = "A rejection's reason shows on the person's row until dismissed", testName = "1ab22f5b-f065-46aa-a707-304332d84065", priority = 4, groups = "UC-075")
     public void aRejectionsReasonShowsOnThePersonsRowUntilDismissed() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
@@ -133,7 +133,7 @@ public class JoinAProjectTest {
         assertEquals(mine(person), List.of());
     }
 
-    @Test(description = "Withdraw takes a waiting request back", testName = "841c23f7-75bc-4a41-b1ef-03ff69b1876e", priority = 5)
+    @Test(description = "Withdraw takes a waiting request back", testName = "841c23f7-75bc-4a41-b1ef-03ff69b1876e", priority = 5, groups = "UC-075")
     public void withdrawTakesAWaitingRequestBack() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person person = People.newcomer();
@@ -145,7 +145,7 @@ public class JoinAProjectTest {
     }
 
     @Test(description = "Copy UUID puts the project's UUID on the clipboard and says so, for a member holding nothing else", testName = "250e9c50-9f78-4e9c-a06d-532364dd2f14",
-            priority = 6)
+            priority = 6, groups = "UC-075")
     public void copyUuidPutsTheProjectsUuidOnTheClipboardAndSaysSoForAMemberHoldingNothingElse() {
         final @NotNull Ledger.Kept kept = Ledger.empty();
         final @NotNull Person member = People.in(kept);
@@ -159,7 +159,7 @@ public class JoinAProjectTest {
         assertEquals(page.evaluate("() => navigator.clipboard.readText()"), kept.projectId());
     }
 
-    @Test(description = "Approving keeps the role name typed and the table left unticked", testName = "83a1d522-f690-42f1-9e8b-34136e745d1f", priority = 7)
+    @Test(description = "Approving keeps the role name typed and the table left unticked", testName = "83a1d522-f690-42f1-9e8b-34136e745d1f", priority = 7, groups = "UC-075")
     public void approvingKeepsTheRoleNameTypedAndTheTableLeftUnticked() {
         final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
         final @NotNull Person person = People.newcomer();

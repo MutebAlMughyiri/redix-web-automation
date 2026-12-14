@@ -23,7 +23,7 @@ import static redix.support.Web.element;
 /** The notices mailed on the web (redix-api #124, UC-077): Settings' email, a tick for each kind the bell tells, and the welcome's bell row. */
 public class EmailsTest {
     @Test(description = "UC-077 R2, R7: Settings' email ticks the welcome and the day's withdrawals until changed, each kind named as the bell names it, and keeps what is ticked",
-            testName = "ccf348e0-7d64-4bee-9427-ecb03e66461b", priority = 1)
+            testName = "ccf348e0-7d64-4bee-9427-ecb03e66461b", priority = 1, groups = "UC-077")
     public void theEmailChoicesSetOnTheWebAreKept() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
@@ -50,7 +50,7 @@ public class EmailsTest {
     }
 
     @Test(description = "UC-077 R3: the bell welcomes a person added to a project, and opening it brings the project's Home in front", testName = "1b25d174-8993-4d09-9cc8-98bff4fb7ca3",
-            priority = 2)
+            priority = 2, groups = "UC-077")
     public void theWelcomeOpensTheProjectsHome() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull People.Person added = People.in(kept);

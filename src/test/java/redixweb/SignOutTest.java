@@ -21,7 +21,7 @@ import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
 
 public class SignOutTest {
-    @Test(description = "Sign out returns to the sign-in form, and a reload stays signed out", testName = "ce38b992-ebc0-4c6c-8e45-4ce24e5f3ac1", priority = 1)
+    @Test(description = "Sign out returns to the sign-in form, and a reload stays signed out", testName = "ce38b992-ebc0-4c6c-8e45-4ce24e5f3ac1", priority = 1, groups = "UC-062")
     public void signOutReturnsToTheSignInFormAndAReloadStaysSignedOut() {
         final @NotNull Person person = People.inAProject();
         final @NotNull Page page = Web.page();
@@ -38,7 +38,7 @@ public class SignOutTest {
     }
 
     @Test(description = "A session ended elsewhere answers the next form sent with the sign-in form saying the session expired, and keeps nothing",
-            testName = "2c98dc1f-9b8d-40b7-95bf-a3e2f0117533", priority = 2)
+            testName = "2c98dc1f-9b8d-40b7-95bf-a3e2f0117533", priority = 2, groups = "UC-062")
     public void aSessionEndedElsewhereAnswersTheNextFormSentWithTheSignInFormSayingTheSessionExpiredAndKeepsNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.on(kept, "entries");

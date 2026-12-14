@@ -36,7 +36,7 @@ public class DailyNoticeTest {
     private static final @NotNull ZoneId RIYADH = ZoneId.of("Asia/Riyadh");
 
     @Test(description = "UC-076 R6, R12: the day's notice set in Settings is kept, its line saying Off once it is turned off, and a time that is not HH:mm is refused with its words",
-            testName = "3e8b5d27-9c1f-4a64-b2d0-7f5a9e1c4b86", priority = 1)
+            testName = "3e8b5d27-9c1f-4a64-b2d0-7f5a9e1c4b86", priority = 1, groups = "Settings")
     public void theDailyNoticeSetOnTheWebIsKept() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
@@ -60,7 +60,7 @@ public class DailyNoticeTest {
     }
 
     @Test(description = "UC-076 R5, R7, R12: a day's notice opens Entries searched by the day entered, purchases and contractor payments, an entry dated earlier but entered that day in it",
-            testName = "6b1d9f43-2e7a-4c85-a9f0-5d3c8b2e7a14", priority = 2)
+            testName = "6b1d9f43-2e7a-4c85-a9f0-5d3c8b2e7a14", priority = 2, groups = "UC-036")
     public void aDaysNoticeOpensEntriesEnteredThatDay() throws InterruptedException {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
         final @NotNull RequestSpecification manager = Api.as(People.token(kept.manager()));

@@ -23,7 +23,7 @@ import static redix.support.Web.element;
 
 /** The web's project history and My history (redix-api #172, UC-069), on a new manager's project made through the API. */
 public class HistoryTest {
-    @Test(description = "The project history lists the entries approved, and narrows to a kind", testName = "ef14bcf2-2bf6-459f-8980-d6c8baca4c19", priority = 1)
+    @Test(description = "The project history lists the entries approved, and narrows to a kind", testName = "ef14bcf2-2bf6-459f-8980-d6c8baca4c19", priority = 1, groups = "UC-069")
     public void theProjectHistoryListsTheEntriesApprovedAndNarrowsToAKind() {
         final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(100), List.of()));
         element("web.item.projectHistory").click();
@@ -38,7 +38,7 @@ public class HistoryTest {
         assertThat(page.locator("[id^='projectHistory.line.']").filter(new Locator.FilterOptions().setHasText("Bank")).first()).isVisible();
     }
 
-    @Test(description = "My history, from the top bar, lists my signing in", testName = "7f48c39b-09af-4d0e-b148-89c69a4f39d9", priority = 2)
+    @Test(description = "My history, from the top bar, lists my signing in", testName = "7f48c39b-09af-4d0e-b148-89c69a4f39d9", priority = 2, groups = "UC-069")
     public void myHistoryFromTheTopBarListsMySigningIn() {
         final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
         Web.openAccount("web.myHistory");
@@ -46,7 +46,7 @@ public class HistoryTest {
         assertThat(page.locator("[id^='myHistory.line.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "history.login.signIn"))).first()).isVisible();
     }
 
-    @Test(description = "My history narrows to signing in, the fingerprint and the details, and offers no password kind", testName = "58e69b2e-e3d4-4b94-a652-1180c612a662", priority = 3)
+    @Test(description = "My history narrows to signing in, the fingerprint and the details, and offers no password kind", testName = "58e69b2e-e3d4-4b94-a652-1180c612a662", priority = 3, groups = "UC-069")
     public void myHistoryNarrowsToSigningInTheFingerprintAndTheDetailsAndOffersNoPasswordKind() {
         final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
         Web.openAccount("web.myHistory");
@@ -57,7 +57,7 @@ public class HistoryTest {
                 List.of("myHistory.kind.signIn", "myHistory.kind.biometrics", "myHistory.kind.details"));
     }
 
-    @Test(description = "A choice added to a list column on its own is a line of its own", testName = "8440e90c-5665-4bed-9046-ee74c6dc2ed7", priority = 4)
+    @Test(description = "A choice added to a list column on its own is a line of its own", testName = "8440e90c-5665-4bed-9046-ee74c6dc2ed7", priority = 4, groups = "UC-069")
     public void aChoiceAddedToAListColumnOnItsOwnIsALineOfItsOwn() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String token = People.token(kept.manager());

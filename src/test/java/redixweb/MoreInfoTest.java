@@ -30,7 +30,7 @@ public class MoreInfoTest {
     /** A map link no place answers, which a project's location may hold. */
     private static final @NotNull String MAP_LINK = "https://maps.app.goo.gl/AbC123xYz";
 
-    @Test(description = "More info's Rename, Add unit and the description are kept as the app's dialogs", testName = "9a4e2c7b-5d1f-4b3a-8e6c-0f2d7a9c4b15", priority = 1)
+    @Test(description = "More info's Rename, Add unit and the description are kept as the app's dialogs", testName = "9a4e2c7b-5d1f-4b3a-8e6c-0f2d7a9c4b15", priority = 1, groups = "UC-006")
     public void moreInfosRenameAddUnitAndTheDescriptionAreKeptAsTheAppsDialogs() {
         final @NotNull Page page = onProjectInfo();
         element("projectInfo.rename").click();
@@ -47,7 +47,7 @@ public class MoreInfoTest {
         assertThat(element("projectInfo.notice")).hasText(Words.of("ar", "projectInfo.saved"));
     }
 
-    @Test(description = "Close the project, asked first, leaves it read only", testName = "c5d8a1f3-7b2e-4c9d-a4f6-3e1b0c8d2a74", priority = 2)
+    @Test(description = "Close the project, asked first, leaves it read only", testName = "c5d8a1f3-7b2e-4c9d-a4f6-3e1b0c8d2a74", priority = 2, groups = "UC-006")
     public void closeTheProjectAskedFirstLeavesItReadOnly() {
         onProjectInfo();
         element("projectInfo.close").click();
@@ -59,7 +59,7 @@ public class MoreInfoTest {
         assertThat(element("projectInfo.changeLocation")).isDisabled();
     }
 
-    @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3)
+    @Test(description = "A project's time zone is chosen among the API's own", testName = "3768c941-21d7-4621-84ed-f8749f4d836f", priority = 3, groups = "UC-005")
     public void aProjectsTimeZoneIsChosenAmongTheApisOwn() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
@@ -71,7 +71,7 @@ public class MoreInfoTest {
         }
     }
 
-    @Test(description = "A manager keeps a location and it opens in a new tab", testName = "2e0f1941-45c3-4ec3-a672-390188fc799c", priority = 4)
+    @Test(description = "A manager keeps a location and it opens in a new tab", testName = "2e0f1941-45c3-4ec3-a672-390188fc799c", priority = 4, groups = "UC-006")
     public void aManagerKeepsALocationAndItOpensInANewTab() {
         onProjectInfo();
         assertThat(element("projectInfo.noLocation")).hasText(Words.of("ar", "projectInfo.noLocation"));
@@ -85,7 +85,7 @@ public class MoreInfoTest {
         assertThat(element("projectInfo.noLocation")).hasCount(0);
     }
 
-    @Test(description = "A link that is not https is refused by the field before it is sent", testName = "7b55d706-4ec0-41ee-85d9-b6bd7af2646a", priority = 5)
+    @Test(description = "A link that is not https is refused by the field before it is sent", testName = "7b55d706-4ec0-41ee-85d9-b6bd7af2646a", priority = 5, groups = "UC-006")
     public void aLinkThatIsNotHttpsIsRefusedByTheFieldBeforeItIsSent() {
         onProjectInfo();
         element("projectInfo.changeLocation").click();
@@ -99,7 +99,7 @@ public class MoreInfoTest {
         assertThat(element("projectInfo.noLocation")).isVisible();
     }
 
-    @Test(description = "A member reads the location with its change button gray", testName = "c82869de-ba1c-45c0-a579-79ce88642981", priority = 6)
+    @Test(description = "A member reads the location with its change button gray", testName = "c82869de-ba1c-45c0-a579-79ce88642981", priority = 6, groups = "UC-006")
     public void aMemberReadsTheLocationWithItsChangeButtonGray() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         given(Api.as(People.token(kept.manager()))).body(Map.of("location", MAP_LINK)).put("/projects/" + kept.projectId() + "/location").then().statusCode(200);

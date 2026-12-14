@@ -21,7 +21,7 @@ public class AppInTheStoresTest {
     private static final @NotNull String GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=redix.made.up";
 
     @Test(description = "The sign-in names the App Store, Google Play and AppGallery, and a store whose listing is set opens it in a new tab", testName = "651e3f14-5522-4b84-adfd-802ce1d56f89",
-            priority = 1)
+            priority = 1, groups = "UC-002")
     public void theSignInNamesTheThreeStoresAndASetLinkOpensItsStore() {
         Web.page("en");
         assertThat(element("signIn.stores")).hasText(Words.of("en", "signIn.stores") + " App Store · Google Play · AppGallery");
@@ -33,7 +33,7 @@ public class AppInTheStoresTest {
     }
 
     @Test(description = "A store with no listing stands gray, no link, saying REDIX is not in it yet; its name is the store's own, also in Arabic", testName = "8af5b0ea-1df5-4939-80be-76c095c17e4f",
-            priority = 2)
+            priority = 2, groups = "UC-002")
     public void aStoreWithNoLinkStandsGrayAndSaysWhy() {
         Web.page();
         for (final @NotNull String store : List.of("appStore", "appGallery")) {

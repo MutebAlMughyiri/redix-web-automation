@@ -35,7 +35,7 @@ public class PaymentMethodsTest {
         return page.locator("tr[id^='paymentMethods.row.']").filter(new Locator.FilterOptions().setHasText(name));
     }
 
-    @Test(description = "New payment method, Rename, Disable and Enable, as the app's dialog and menu", testName = "6d3f9b2a-7e1c-4a8d-b5f4-0c2e8a6d9b13", priority = 1)
+    @Test(description = "New payment method, Rename, Disable and Enable, as the app's dialog and menu", testName = "6d3f9b2a-7e1c-4a8d-b5f4-0c2e8a6d9b13", priority = 1, groups = "UC-014")
     public void newPaymentMethodRenameDisableAndEnableAsTheAppsDialogAndMenu() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");
@@ -51,7 +51,7 @@ public class PaymentMethodsTest {
         assertThat(panelAction("paymentMethod", "paymentMethods.disable")).isVisible();
     }
 
-    @Test(description = "A payment method's Delete is asked first, and one an expense used is refused", testName = "a1c7e4f9-3b6d-4c2a-8e5b-9f0d2a7c4e68", priority = 2)
+    @Test(description = "A payment method's Delete is asked first, and one an expense used is refused", testName = "a1c7e4f9-3b6d-4c2a-8e5b-9f0d2a7c4e68", priority = 2, groups = "UC-014")
     public void aPaymentMethodsDeleteIsAskedFirstAndOneAnExpenseUsedIsRefused() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "paymentMethods");
         final @NotNull Locator used = page.locator("tr[id^='paymentMethods.row.']").first();
@@ -68,7 +68,7 @@ public class PaymentMethodsTest {
         assertThat(element("paymentMethod.refusal")).hasText(Words.of("ar", "paymentMethods.paymentMethodUsed"));
     }
 
-    @Test(description = "A payment method's name is required and holds the API's longest name", testName = "dec36daf-4140-4a16-8bf0-1476d856a44f", priority = 3)
+    @Test(description = "A payment method's name is required and holds the API's longest name", testName = "dec36daf-4140-4a16-8bf0-1476d856a44f", priority = 3, groups = "UC-012")
     public void aPaymentMethodsNameIsRequiredAndHoldsTheApisLongestName() {
         Web.on(Ledger.withNoEntries(), "paymentMethods");
         element("paymentMethods.add").click();
@@ -78,7 +78,7 @@ public class PaymentMethodsTest {
         assertFalse(Web.refuses("paymentMethod.name"), "a name");
     }
 
-    @Test(description = "A payment method left paying from no account is refused with its words", testName = "5d5e765f-87b4-4abf-872b-6ad9c2567be8", priority = 4)
+    @Test(description = "A payment method left paying from no account is refused with its words", testName = "5d5e765f-87b4-4abf-872b-6ad9c2567be8", priority = 4, groups = "UC-012")
     public void aPaymentMethodLeftPayingFromNoAccountIsRefusedWithItsWords() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");
@@ -92,7 +92,7 @@ public class PaymentMethodsTest {
         assertThat(element("paymentMethod.refusal")).hasText(Words.of("ar", "paymentMethods.paysFromNothing"));
     }
 
-    @Test(description = "A payment method's accounts are the project's own and no other", testName = "b3b4218e-e29a-4bd3-87e5-08a0d4518de0", priority = 5)
+    @Test(description = "A payment method's accounts are the project's own and no other", testName = "b3b4218e-e29a-4bd3-87e5-08a0d4518de0", priority = 5, groups = "UC-012")
     public void aPaymentMethodsAccountsAreTheProjectsOwnAndNoOther() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "paymentMethods");
         newMethod("Transfer");

@@ -207,7 +207,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "New main category, beside New item on Items, closes its popup once kept, and New item in it and Rename show the item there",
-            testName = "a7e2c9d4-1b3f-4e6a-9c8d-2f5b7e0a1c36", priority = 1)
+            testName = "a7e2c9d4-1b3f-4e6a-9c8d-2f5b7e0a1c36", priority = 1, groups = "UC-012")
     public void newMainCategoryBesideNewItemClosesItsPopupOnceKeptAndNewItemInItAndRenameShowTheItemThere() {
         final @NotNull Page page = onItems();
         assertThat(element("web.item.categories")).hasCount(0);
@@ -224,7 +224,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("items.table.expenses")).containsText("Finishing");
     }
 
-    @Test(description = "An item moved with Alt+Down, or dragged, keeps its new place", testName = "d4b8f1e3-6c2a-4b7d-8e9f-3a1c5d7b2e60", priority = 2)
+    @Test(description = "An item moved with Alt+Down, or dragged, keeps its new place", testName = "d4b8f1e3-6c2a-4b7d-8e9f-3a1c5d7b2e60", priority = 2, groups = "UC-012")
     public void anItemMovedWithAltDownOrDraggedKeepsItsNewPlace() {
         final @NotNull Page page = onItems();
         addItem(page, "Works", "Tiles");
@@ -242,7 +242,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A main category, or an item standing alone, moved with Alt+Down or dragged keeps its new place among its side's lines, the order of the periodic report",
-            testName = "b549666a-f400-471b-8411-cfa05ef30272", priority = 46)
+            testName = "b549666a-f400-471b-8411-cfa05ef30272", priority = 46, groups = "UC-012")
     public void aMainCategoryOrAnItemStandingAloneMovedWithAltDownOrDraggedKeepsItsNewPlaceAmongItsSidesLines() {
         final @NotNull Page page = onItems();
         newItem(page, "Safety");
@@ -265,7 +265,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "New table from an item's ⋮, and from a table's chip its Edit, a move with Alt+Up and Delete asked first", testName = "3c7a9e15-8b2d-4f6c-a1e9-5d0b7f2c4e83",
-            priority = 3)
+            priority = 3, groups = "UC-012")
     public void newTableFromAnItemsMenuAndFromATablesChipItsEditAMoveWithAltUpAndDeleteAskedFirst() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "Ground floor");
@@ -290,7 +290,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasText(new String[]{"Excavation"});
     }
 
-    @Test(description = "Every name in the structure is required and holds the API's longest name", testName = "fe06e797-a4d6-414f-b92a-04c76e950107", priority = 4)
+    @Test(description = "Every name in the structure is required and holds the API's longest name", testName = "fe06e797-a4d6-414f-b92a-04c76e950107", priority = 4, groups = "UC-008")
     public void everyNameInTheStructureIsRequiredAndHoldsTheApisLongestName() {
         final @NotNull Page page = onItems();
         element("categories.add").click();
@@ -309,7 +309,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "An item stands alone under its side, a line of its own on Items, until it is moved to a main category, and out again",
-            testName = "87c9eb08-65c4-4218-954c-3041c6a23d3a", priority = 5)
+            testName = "87c9eb08-65c4-4218-954c-3041c6a23d3a", priority = 5, groups = "UC-012")
     public void anItemStandsAloneUnderItsSideALineOfItsOwnOnItemsUntilItIsMovedToAMainCategoryAndOutAgain() {
         final @NotNull Page page = onItems();
         newItem(page, "Safety");
@@ -329,7 +329,7 @@ public class CategoriesAndItemsTest {
         assertThat(itemsOf(page, "Works")).hasText(new String[]{"Excavation"});
     }
 
-    @Test(description = "An item added in a revenue category takes its side", testName = "32c0b452-d948-4ec3-96bb-46ed82ac05d6", priority = 6)
+    @Test(description = "An item added in a revenue category takes its side", testName = "32c0b452-d948-4ec3-96bb-46ed82ac05d6", priority = 6, groups = "UC-012")
     public void anItemAddedInARevenueCategoryTakesItsSide() {
         final @NotNull Page page = onItems();
         newRevenueCategory("Sales");
@@ -344,7 +344,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("items.table.expenses")).not().containsText("Villa sales");
     }
 
-    @Test(description = "A main category is deleted, asked first, only while it is empty", testName = "b012d0cc-a010-44c0-a3a8-3c9eae37bedc", priority = 7)
+    @Test(description = "A main category is deleted, asked first, only while it is empty", testName = "b012d0cc-a010-44c0-a3a8-3c9eae37bedc", priority = 7, groups = "UC-012")
     public void aMainCategoryIsDeletedAskedFirstOnlyWhileItIsEmpty() {
         final @NotNull Page page = onItems();
         newCategory(page, "Finishing");
@@ -366,7 +366,7 @@ public class CategoriesAndItemsTest {
         assertThat(aloneLine(page, "Paint")).isVisible();
     }
 
-    @Test(description = "A main category and an item are disabled and enabled again from their ⋮", testName = "a5125f3d-04a7-45eb-8809-c16deb1fb3e8", priority = 47)
+    @Test(description = "A main category and an item are disabled and enabled again from their ⋮", testName = "a5125f3d-04a7-45eb-8809-c16deb1fb3e8", priority = 47, groups = "UC-012")
     public void aMainCategoryAndAnItemAreDisabledAndEnabledAgainFromTheirMenu() {
         final @NotNull Page page = onItems();
         final @NotNull String disabled = Words.of("ar", "categories.disabled");
@@ -382,7 +382,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "An item's ⋮ holds New table, Rename, Change side, Main category, Disable, and last the table percentages, kept once ticked; its row opens no popup",
-            testName = "e6a07581-ca51-42ea-a0ed-5110e5bd583f", priority = 45)
+            testName = "e6a07581-ca51-42ea-a0ed-5110e5bd583f", priority = 45, groups = "UC-012")
     public void anItemsMenuHoldsItsActionsAndLastTheTablePercentagesKeptOnceTickedAndItsRowOpensNoPopup() {
         final @NotNull Page page = onItems();
         itemRow(page, "Excavation").locator("[id^='items.name.']").click();
@@ -402,7 +402,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A table holds the four fixed columns, locked, the three besides the description required and locked", testName = "a2961b12-cfdc-428d-b8a8-23242021b8fb",
-            priority = 8)
+            priority = 8, groups = "UC-012")
     public void aTableHoldsTheFourFixedColumnsLockedTheThreeBesidesTheDescriptionRequiredAndLocked() {
         final @NotNull Page page = onItems();
         askNewTable(page, "Excavation");
@@ -425,7 +425,7 @@ public class CategoriesAndItemsTest {
         assertThat(required(page, "الوصف")).isChecked();
     }
 
-    @Test(description = "A new project's first table holds the four fixed columns alone", testName = "27a60cdb-5b14-411a-837b-78e528000c3a", priority = 9)
+    @Test(description = "A new project's first table holds the four fixed columns alone", testName = "27a60cdb-5b14-411a-837b-78e528000c3a", priority = 9, groups = "UC-012")
     public void aNewProjectsFirstTableHoldsTheFourFixedColumnsAlone() {
         final @NotNull Page page = Web.on(Ledger.empty(), "items");
         assertThat(element("items.empty.expenses")).isVisible();
@@ -442,7 +442,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Plumbing")).hasText(new String[]{"Plumbing"});
     }
 
-    @Test(description = "Column missing? opens Columns and closes the popup", testName = "0774b015-c6a8-49fb-96f0-7ae25d6faa54", priority = 10)
+    @Test(description = "Column missing? opens Columns and closes the popup", testName = "0774b015-c6a8-49fb-96f0-7ae25d6faa54", priority = 10, groups = "UC-012")
     public void columnMissingOpensColumnsAndClosesThePopup() {
         askNewTable(onItems(), "Excavation");
         assertThat(element("table.missingColumn")).hasText(Words.of("ar", "tables.missingColumn"));
@@ -451,7 +451,7 @@ public class CategoriesAndItemsTest {
         popupClosed();
     }
 
-    @Test(description = "New table ticked a contract asks its value and no contractor", testName = "47d470b2-23bd-4927-a05a-287963ae6a5b", priority = 11)
+    @Test(description = "New table ticked a contract asks its value and no contractor", testName = "47d470b2-23bd-4927-a05a-287963ae6a5b", priority = 11, groups = "UC-012")
     public void newTableTickedAContractAsksItsValueAndNoContractor() {
         final @NotNull Page page = onItems();
         askContract(page, "Earthworks");
@@ -467,7 +467,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A contract named as another table of its item is refused with its words, and what was typed stays", testName = "302a32d1-cc79-4939-8e0d-0dfcc7aef3f1",
-            priority = 12)
+            priority = 12, groups = "UC-012")
     public void aContractNamedAsAnotherTableOfItsItemIsRefusedWithItsWordsAndWhatWasTypedStays() {
         final @NotNull Page page = onItems();
         askNewTable(page, "Excavation");
@@ -482,7 +482,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasCount(1);
     }
 
-    @Test(description = "An item's side changes while nothing is entered in it", testName = "71a73b21-c8db-4da5-a7c1-419a9880f074", priority = 13)
+    @Test(description = "An item's side changes while nothing is entered in it", testName = "71a73b21-c8db-4da5-a7c1-419a9880f074", priority = 13, groups = "UC-012")
     public void anItemsSideChangesWhileNothingIsEnteredInIt() {
         final @NotNull Page page = onItems();
         newItem(page, "Rent");
@@ -495,7 +495,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "Unticking a column whose values entries hold asks first, then takes the values from that table alone", testName = "0d0ead63-b3b1-4d0d-8f63-8063d5393e17",
-            priority = 14)
+            priority = 14, groups = "UC-012")
     public void untickingAColumnWhoseValuesEntriesHoldAsksFirstThenTakesTheValuesFromThatTableAlone() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String truck = Ledger.withColumn(kept, "Truck", "text", false);
@@ -521,7 +521,7 @@ public class CategoriesAndItemsTest {
         assertThat(inTable(page, "Truck")).not().isChecked();
     }
 
-    @Test(description = "A table without a name shows the name of its item, whatever the item is called", testName = "cc3817e7-24f7-4238-9a2d-11f823f2ca78", priority = 17)
+    @Test(description = "A table without a name shows the name of its item, whatever the item is called", testName = "cc3817e7-24f7-4238-9a2d-11f823f2ca78", priority = 17, groups = "UC-012")
     public void aTableWithoutANameShowsTheNameOfItsItemWhateverTheItemIsCalled() {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
@@ -534,7 +534,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Pipes")).hasText(new String[]{"Pipes"});
     }
 
-    @Test(description = "A second table without a name, or named as the item, is refused", testName = "4bf2b192-5ba1-4e90-adf9-f05118ced5f9", priority = 19)
+    @Test(description = "A second table without a name, or named as the item, is refused", testName = "4bf2b192-5ba1-4e90-adf9-f05118ced5f9", priority = 19, groups = "UC-012")
     public void aSecondTableWithoutANameOrNamedAsTheItemIsRefused() {
         final @NotNull Page page = onItems();
         for (final @NotNull String taken : List.of("", "Excavation", "  Excavation  ")) {
@@ -548,7 +548,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasCount(1);
     }
 
-    @Test(description = "A table renamed to the name of another keeps its own", testName = "b28d4a02-6e60-4685-bba2-d52548dc9bd8", priority = 20)
+    @Test(description = "A table renamed to the name of another keeps its own", testName = "b28d4a02-6e60-4685-bba2-d52548dc9bd8", priority = 20, groups = "UC-012")
     public void aTableRenamedToTheNameOfAnotherKeepsItsOwn() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "Ground floor");
@@ -561,7 +561,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasText(new String[]{"Excavation", "Ground floor"});
     }
 
-    @Test(description = "A table name with signs is shown as it was typed", testName = "c5326ed5-76b0-4666-9fa1-ca6c202dab1f", priority = 21)
+    @Test(description = "A table name with signs is shown as it was typed", testName = "c5326ed5-76b0-4666-9fa1-ca6c202dab1f", priority = 21, groups = "UC-012")
     public void aTableNameWithSignsIsShownAsItWasTyped() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "<b>Bold</b> & \"quoted\"");
@@ -569,7 +569,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation").last()).hasText("<b>Bold</b> & \"quoted\"");
     }
 
-    @Test(description = "A table holding entries becomes a contract its entries paid into but is not deleted", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22)
+    @Test(description = "A table holding entries becomes a contract its entries paid into but is not deleted", testName = "bd3b1137-c470-4de8-bfef-be413f1b36c7", priority = 22, groups = "UC-012")
     public void aTableHoldingEntriesBecomesAContractItsEntriesPaidIntoButIsNotDeleted() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "items");
         refusesToGo(page);
@@ -586,12 +586,12 @@ public class CategoriesAndItemsTest {
         refusesToGo(page);
     }
 
-    @Test(description = "A table with an entry waiting for approval is not deleted", testName = "50ae5c7e-21a5-4171-812b-651ba2050f33", priority = 23)
+    @Test(description = "A table with an entry waiting for approval is not deleted", testName = "50ae5c7e-21a5-4171-812b-651ba2050f33", priority = 23, groups = "UC-012")
     public void aTableWithAnEntryWaitingForApprovalIsNotDeleted() {
         refusesToGo(Web.on(Ledger.withEntries(List.of(), List.of(100)), "items"));
     }
 
-    @Test(description = "A table whose entry was removed after its approval is not deleted, and the message says why", testName = "a417c914-6d9f-4d2a-a370-7f8743ab58dd", priority = 24)
+    @Test(description = "A table whose entry was removed after its approval is not deleted, and the message says why", testName = "a417c914-6d9f-4d2a-a370-7f8743ab58dd", priority = 24, groups = "UC-012")
     public void aTableWhoseEntryWasRemovedAfterItsApprovalIsNotDeletedAndTheMessageSaysWhy() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.removeApproved(kept, kept.entryIds().getFirst());
@@ -602,7 +602,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("table.deleteForm.refusal")).containsText("حُذفت بعد اعتمادها");
     }
 
-    @Test(description = "An item holding entries, or one removed after its approval, does not change its side", testName = "9e43edab-e6a1-46f7-ba80-ee270d1f6b6c", priority = 25)
+    @Test(description = "An item holding entries, or one removed after its approval, does not change its side", testName = "9e43edab-e6a1-46f7-ba80-ee270d1f6b6c", priority = 25, groups = "UC-012")
     public void anItemHoldingEntriesOrOneRemovedAfterItsApprovalDoesNotChangeItsSide() {
         for (final boolean isRemoved : List.of(false, true)) {
             final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
@@ -615,13 +615,13 @@ public class CategoriesAndItemsTest {
         }
     }
 
-    @Test(description = "An item holding a contract does not change its side", testName = "dcba2887-baf3-4e19-aa0f-67a79f568811", priority = 26)
+    @Test(description = "An item holding a contract does not change its side", testName = "dcba2887-baf3-4e19-aa0f-67a79f568811", priority = 26, groups = "UC-012")
     public void anItemHoldingAContractDoesNotChangeItsSide() {
         asksForRevenue(Web.on(Ledger.withContract(1000), "items"));
         assertThat(element("item.form.refusal")).hasText(Words.of("ar", "categories.itemHasContract"));
     }
 
-    @Test(description = "A revenue item's table is never a contract", testName = "c8d37a58-1cc6-4bda-893f-a02de2b1a48b", priority = 27)
+    @Test(description = "A revenue item's table is never a contract", testName = "c8d37a58-1cc6-4bda-893f-a02de2b1a48b", priority = 27, groups = "UC-012")
     public void aRevenueItemsTableIsNeverAContract() {
         final @NotNull Page page = onItems();
         newRevenueItem("Rent");
@@ -630,7 +630,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("table.name")).isVisible();
     }
 
-    @Test(description = "New table makes a contract, which says what remains of it", testName = "6771504a-6efe-4062-b6b0-94bddfa1a4f7", priority = 28)
+    @Test(description = "New table makes a contract, which says what remains of it", testName = "6771504a-6efe-4062-b6b0-94bddfa1a4f7", priority = 28, groups = "UC-012")
     public void newTableMakesAContractWhichSaysWhatRemainsOfIt() {
         final @NotNull Page page = onItems();
         askContract(page, "Earthworks");
@@ -644,7 +644,7 @@ public class CategoriesAndItemsTest {
         assertThat(said).containsText("5,000.00");
     }
 
-    @Test(description = "A contract with its value left empty has none and says so", testName = "2d84e1be-26bd-4dc7-982c-ddd5494e2f84", priority = 29)
+    @Test(description = "A contract with its value left empty has none and says so", testName = "2d84e1be-26bd-4dc7-982c-ddd5494e2f84", priority = 29, groups = "UC-012")
     public void aContractWithItsValueLeftEmptyHasNoneAndSaysSo() {
         final @NotNull Page page = onItems();
         askContract(page, "Earthworks");
@@ -656,7 +656,7 @@ public class CategoriesAndItemsTest {
         assertThat(said).not().containsText(Words.of("ar", "contracts.remaining"));
     }
 
-    @Test(description = "A contract takes a value not below zero with two decimals at most", testName = "6662c124-4235-4d53-b0d3-8e13b49ebe8e", priority = 30)
+    @Test(description = "A contract takes a value not below zero with two decimals at most", testName = "6662c124-4235-4d53-b0d3-8e13b49ebe8e", priority = 30, groups = "UC-012")
     public void aContractTakesAValueNotBelowZeroWithTwoDecimalsAtMost() {
         final @NotNull Page page = onItems();
         askContract(page, "Earthworks");
@@ -671,7 +671,7 @@ public class CategoriesAndItemsTest {
         assertThat(lineOf(page, "Earthworks")).containsText("12.50");
     }
 
-    @Test(description = "An empty table becomes a contract, and a table again", testName = "c9b2baf9-e446-43b0-9e24-95c36e5876d1", priority = 32)
+    @Test(description = "An empty table becomes a contract, and a table again", testName = "c9b2baf9-e446-43b0-9e24-95c36e5876d1", priority = 32, groups = "UC-012")
     public void anEmptyTableBecomesAContractAndATableAgain() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "Ground floor");
@@ -694,7 +694,7 @@ public class CategoriesAndItemsTest {
         assertThat(page.locator("[id^='contracts.row.']")).hasCount(0);
     }
 
-    @Test(description = "Cancel keeps a table whose deletion was asked", testName = "b9e3bf87-c2f8-4021-b598-6d30bc27eb3e", priority = 33)
+    @Test(description = "Cancel keeps a table whose deletion was asked", testName = "b9e3bf87-c2f8-4021-b598-6d30bc27eb3e", priority = 33, groups = "UC-012")
     public void cancelKeepsATableWhoseDeletionWasAsked() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "Ground floor");
@@ -706,7 +706,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "The search finds an item by its name or its main category's, and says when none matches", testName = "3e610dac-dd4e-4da6-9789-a7fd39606ba5",
-            priority = 34)
+            priority = 34, groups = "UC-012")
     public void theSearchFindsAnItemByItsNameOrItsMainCategorysAndSaysWhenNoneMatches() {
         final @NotNull Page page = onItems();
         newItem(page, "Safety");
@@ -722,7 +722,7 @@ public class CategoriesAndItemsTest {
         assertThat(page.locator("tr[id^='items.item.']")).hasCount(2);
     }
 
-    @Test(description = "A table dragged keeps its new place", testName = "cf6e04f3-6d46-4ba6-aa69-fdc3f4c2985e", priority = 35)
+    @Test(description = "A table dragged keeps its new place", testName = "cf6e04f3-6d46-4ba6-aa69-fdc3f4c2985e", priority = 35, groups = "UC-012")
     public void aTableDraggedKeepsItsNewPlace() {
         final @NotNull Page page = onItems();
         newTable(page, "Excavation", "Ground floor");
@@ -735,7 +735,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasText(new String[]{"Ground floor", "Excavation"});
     }
 
-    @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37)
+    @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37, groups = "UC-012")
     public void whoeverHoldsNoContractPermissionAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
         final @NotNull Page page = Web.on(kept, People.in(kept, "seeStructure", "addTables", "editTables", "deleteTables"), "items");
@@ -749,7 +749,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("table.delete")).isDisabled();
     }
 
-    @Test(description = "A new table is offered the columns of the newest table of its side", testName = "93541dc5-40d4-42ea-a388-b32f58b5c273", priority = 38)
+    @Test(description = "A new table is offered the columns of the newest table of its side", testName = "93541dc5-40d4-42ea-a388-b32f58b5c273", priority = 38, groups = "UC-012")
     public void aNewTableIsOfferedTheColumnsOfTheNewestTableOfItsSide() {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
@@ -768,7 +768,7 @@ public class CategoriesAndItemsTest {
         assertThat(inTable(page, "الاتفاقية")).isChecked();
     }
 
-    @Test(description = "An item is added with no table, and one is added to it after from its ⋮", testName = "1fb6929f-b27c-439b-9569-9ecfcc25187f", priority = 43)
+    @Test(description = "An item is added with no table, and one is added to it after from its ⋮", testName = "1fb6929f-b27c-439b-9569-9ecfcc25187f", priority = 43, groups = "UC-012")
     public void anItemIsAddedWithNoTableAndOneIsAddedToItAfterFromItsMenu() {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
@@ -779,7 +779,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Plumbing")).hasText(new String[]{"Plumbing"});
     }
 
-    @Test(description = "A finished project keeps its categories, items and tables as they are", testName = "b77c4d7a-cb19-4ec7-8f87-ed63c5841484", priority = 44)
+    @Test(description = "A finished project keeps its categories, items and tables as they are", testName = "b77c4d7a-cb19-4ec7-8f87-ed63c5841484", priority = 44, groups = "UC-012")
     public void aFinishedProjectKeepsItsCategoriesItemsAndTablesAsTheyAre() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.close(kept);
@@ -795,7 +795,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A table's Edit moves it with its entries to the item chosen in «البند», which offers the enabled items of its side alone",
-            testName = "88e5c4fb-5259-4f04-91b6-96bf5d34c41d", priority = 48)
+            testName = "88e5c4fb-5259-4f04-91b6-96bf5d34c41d", priority = 48, groups = "UC-012")
     public void aTablesEditMovesItWithItsEntriesToTheItemChosenWhichOffersTheEnabledItemsOfItsSideAlone() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "items");
         newItem(page, "Plumbing");
@@ -816,7 +816,7 @@ public class CategoriesAndItemsTest {
         assertThat(element("table.line")).containsText(Words.of("ar", "reports.entriesCount").replace("{0}", "1"));
     }
 
-    @Test(description = "A table's chip dropped on another item's tables moves the table there", testName = "38cc7e46-1d76-403a-9ece-4ff90e10103a", priority = 49)
+    @Test(description = "A table's chip dropped on another item's tables moves the table there", testName = "38cc7e46-1d76-403a-9ece-4ff90e10103a", priority = 49, groups = "UC-012")
     public void aTablesChipDroppedOnAnotherItemsTablesMovesTheTableThere() {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
@@ -830,7 +830,7 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Plumbing")).hasText(new String[]{"Excavation"});
     }
 
-    @Test(description = "A refused drop opens the table's popup saying why, and the chip stays with its item", testName = "9121f8db-d534-40ac-807a-7c47bb916680", priority = 50)
+    @Test(description = "A refused drop opens the table's popup saying why, and the chip stays with its item", testName = "9121f8db-d534-40ac-807a-7c47bb916680", priority = 50, groups = "UC-012")
     public void aRefusedDropOpensTheTablesPopupSayingWhyAndTheChipStaysWithItsItem() {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
@@ -847,7 +847,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "Swapping a toggle for the movement type says what moves first and Save again hands its entries over",
-            testName = "930476b9-dcf4-4476-a0cb-e3f6f032f270", priority = 51)
+            testName = "930476b9-dcf4-4476-a0cb-e3f6f032f270", priority = 51, groups = "UC-012")
     public void swappingAToggleForTheMovementTypeSaysWhatMovesFirstAndSaveAgainHandsItsEntriesOver() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String entry = Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));
@@ -865,7 +865,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A table ticking a second column that turns the amount below zero is refused in its popup and keeps the one it had",
-            testName = "2db78d1a-1b2c-4f7f-b177-592e691e2d71", priority = 52)
+            testName = "2db78d1a-1b2c-4f7f-b177-592e691e2d71", priority = 52, groups = "UC-012")
     public void aTableTickingASecondColumnThatTurnsTheAmountBelowZeroIsRefusedInItsPopupAndKeepsTheOneItHad() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.withColumn(kept, "مرتجع", "toggle", false);
@@ -882,7 +882,7 @@ public class CategoriesAndItemsTest {
     }
 
     @Test(description = "A column that turns entries below zero is not unticked in its popup while they count it", testName = "0cf90d2c-66c0-49e4-80ad-a7dc43bf19f8",
-            priority = 53)
+            priority = 53, groups = "UC-012")
     public void aColumnThatTurnsEntriesBelowZeroIsNotUntickedInItsPopupWhileTheyCountIt() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Ledger.draftWith(kept, Map.of(Ledger.withColumn(kept, "مرتجع", "toggle", false), "true"));

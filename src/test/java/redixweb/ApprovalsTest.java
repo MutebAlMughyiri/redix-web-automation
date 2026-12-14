@@ -23,7 +23,7 @@ public class ApprovalsTest {
         return page.locator("[id^='approvals.card.']");
     }
 
-    @Test(description = "Approvals lists what waits, and a filter narrows it", testName = "4d3331c9-2e20-4e05-92e0-01611bd3f686", priority = 1)
+    @Test(description = "Approvals lists what waits, and a filter narrows it", testName = "4d3331c9-2e20-4e05-92e0-01611bd3f686", priority = 1, groups = "UC-032")
     public void approvalsListsWhatWaitsAndAFilterNarrowsIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of(200, 300));
         final @NotNull Page page = Web.on(kept, "approvals");
@@ -37,7 +37,7 @@ public class ApprovalsTest {
         assertThat(element("approvals.empty")).hasText(Words.of("ar", "approvals.empty"));
     }
 
-    @Test(description = "Approve selected approves the ticked entry, and it leaves the list", testName = "57953f12-d431-4a08-ab9f-f5cdb92dbe07", priority = 2)
+    @Test(description = "Approve selected approves the ticked entry, and it leaves the list", testName = "57953f12-d431-4a08-ab9f-f5cdb92dbe07", priority = 2, groups = "UC-032")
     public void approveSelectedApprovesTheTickedEntryAndItLeavesTheList() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200, 300));
         final @NotNull Page page = Web.on(kept, "approvals");
@@ -48,7 +48,7 @@ public class ApprovalsTest {
         assertThat(element("approvals.card." + kept.entryIds().get(1))).isVisible();
     }
 
-    @Test(description = "Reject with a quick reason sends the entry back, and it leaves Approvals", testName = "e46b5d9d-efaa-4bf1-a88c-92890ea1ec80", priority = 3)
+    @Test(description = "Reject with a quick reason sends the entry back, and it leaves Approvals", testName = "e46b5d9d-efaa-4bf1-a88c-92890ea1ec80", priority = 3, groups = "UC-032")
     public void rejectWithAQuickReasonSendsTheEntryBackAndItLeavesApprovals() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200));
         final @NotNull Page page = Web.on(kept, "approvals");
@@ -61,7 +61,7 @@ public class ApprovalsTest {
         assertThat(rows(page)).hasCount(0);
     }
 
-    @Test(description = "The approval history tells what was approved and by whom", testName = "1f1f6406-e92e-4745-bcf8-12bf71fedff2", priority = 4)
+    @Test(description = "The approval history tells what was approved and by whom", testName = "1f1f6406-e92e-4745-bcf8-12bf71fedff2", priority = 4, groups = "UC-032")
     public void theApprovalHistoryTellsWhatWasApprovedAndByWhom() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.on(kept, "approvals");

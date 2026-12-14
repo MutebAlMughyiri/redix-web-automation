@@ -38,7 +38,7 @@ public class ContractsTest {
         return page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
     }
 
-    @Test(description = "Contracts lists a contract with its value, paid and remaining, and its panel says it has not started", testName = "c235adad-421a-47a6-b19e-887ded11c894", priority = 1)
+    @Test(description = "Contracts lists a contract with its value, paid and remaining, and its panel says it has not started", testName = "c235adad-421a-47a6-b19e-887ded11c894", priority = 1, groups = "UC-020")
     public void contractsListsAContractWithItsValuePaidAndRemainingAndItsPanelSaysItHasNotStarted() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         final @NotNull Locator row = earthworks(page);
@@ -50,7 +50,7 @@ public class ContractsTest {
         assertThat(element("contract.standing")).hasText(Words.of("ar", "contracts.notStarted"));
     }
 
-    @Test(description = "A contract disabled from its panel stays in Contracts, said disabled, and Enable brings it back", testName = "426e87ca-83b7-4db0-8fc7-8e42b49fe307", priority = 2)
+    @Test(description = "A contract disabled from its panel stays in Contracts, said disabled, and Enable brings it back", testName = "426e87ca-83b7-4db0-8fc7-8e42b49fe307", priority = 2, groups = "UC-020")
     public void aContractDisabledFromItsPanelStaysInContractsSaidDisabledAndEnableBringsItBack() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -61,7 +61,7 @@ public class ContractsTest {
     }
 
     @Test(description = "A contract's form asks its name and no contractor, and a name another table of its item has is refused with its words",
-            testName = "e0303063-8067-4d9c-a070-b4329c7b779d", priority = 3)
+            testName = "e0303063-8067-4d9c-a070-b4329c7b779d", priority = 3, groups = "UC-018")
     public void aContractsFormAsksItsNameAndNoContractorAndANameAnotherTableOfItsItemHasIsRefusedWithItsWords() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -78,7 +78,7 @@ public class ContractsTest {
         assertThat(page.locator("[id^='contracts.name.']")).hasText("Main works");
     }
 
-    @Test(description = "A contract's item is chosen among the items of the expenses only", testName = "873d332b-7205-4889-a02a-9e61811afdd6", priority = 4)
+    @Test(description = "A contract's item is chosen among the items of the expenses only", testName = "873d332b-7205-4889-a02a-9e61811afdd6", priority = 4, groups = "UC-018")
     public void aContractsItemIsChosenAmongTheItemsOfTheExpensesOnly() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "type", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
@@ -91,7 +91,7 @@ public class ContractsTest {
         assertThat(page.locator("[id^='contracts.item.option.']:not([id$='.none'])").filter(new Locator.FilterOptions().setHasText("Excavation"))).hasCount(1);
     }
 
-    @Test(description = "A contract's value takes two decimals at most and left empty the contract has none", testName = "f9d506a5-d20b-4c9b-bc82-04327fa7f99a", priority = 5)
+    @Test(description = "A contract's value takes two decimals at most and left empty the contract has none", testName = "f9d506a5-d20b-4c9b-bc82-04327fa7f99a", priority = 5, groups = "UC-018")
     public void aContractsValueTakesTwoDecimalsAtMostAndLeftEmptyTheContractHasNone() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -105,7 +105,7 @@ public class ContractsTest {
         assertThat(earthworks(page).locator("[id^='contracts.valueOf.']")).hasText(Words.of("ar", "contracts.valueNotSet"));
     }
 
-    @Test(description = "A contract's unit price is never below zero nor more than two decimals", testName = "70c238d0-da9b-473d-88a5-ec102e060649", priority = 6)
+    @Test(description = "A contract's unit price is never below zero nor more than two decimals", testName = "70c238d0-da9b-473d-88a5-ec102e060649", priority = 6, groups = "UC-018")
     public void aContractsUnitPriceIsNeverBelowZeroNorMoreThanTwoDecimals() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -118,7 +118,7 @@ public class ContractsTest {
         assertFalse(Web.refuses("contracts.unitPrice"), "a price");
     }
 
-    @Test(description = "A contract's quantity is never below zero nor more than two decimals", testName = "3b8c8ce2-6cdb-4d90-9f0b-3fac25f08874", priority = 7)
+    @Test(description = "A contract's quantity is never below zero nor more than two decimals", testName = "3b8c8ce2-6cdb-4d90-9f0b-3fac25f08874", priority = 7, groups = "UC-018")
     public void aContractsQuantityIsNeverBelowZeroNorMoreThanTwoDecimals() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -131,7 +131,7 @@ public class ContractsTest {
         assertFalse(Web.refuses("contracts.quantity"), "a quantity");
     }
 
-    @Test(description = "A contract's notes hold the API's longest notes", testName = "5d59af93-db61-40fd-bac5-5a0d08857ff7", priority = 8)
+    @Test(description = "A contract's notes hold the API's longest notes", testName = "5d59af93-db61-40fd-bac5-5a0d08857ff7", priority = 8, groups = "UC-018")
     public void aContractsNotesHoldTheApisLongestNotes() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -139,7 +139,7 @@ public class ContractsTest {
         assertThat(element("contracts.notes")).hasAttribute("maxlength", Limits.of("contractNotesMaxLength"));
     }
 
-    @Test(description = "A contract with a payment still offers its item, and moves to another with it", testName = "5db88bde-f36d-45ed-978c-a55f7ff506e5", priority = 9)
+    @Test(description = "A contract with a payment still offers its item, and moves to another with it", testName = "5db88bde-f36d-45ed-978c-a55f7ff506e5", priority = 9, groups = "UC-020")
     public void aContractWithAPaymentStillOffersItsItemAndMovesToAnotherWithIt() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull String token = People.token(kept.manager());
@@ -159,7 +159,7 @@ public class ContractsTest {
         assertThat(earthworks(page).locator("[id^='contracts.item.']")).hasText("Plumbing");
     }
 
-    @Test(description = "Add entry on a contract asks no supplier even when its table ticks the supplier", testName = "0c8411db-8ed2-4c65-a80b-7c433d3ffeaa", priority = 10)
+    @Test(description = "Add entry on a contract asks no supplier even when its table ticks the supplier", testName = "0c8411db-8ed2-4c65-a80b-7c433d3ffeaa", priority = 10, groups = "UC-020")
     public void addEntryOnAContractAsksNoSupplierEvenWhenItsTableTicksTheSupplier() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Map<String, Object> supplier = Map.of("columnId", Ledger.columns(kept).getString("find { it.holds == 'supplier' }.id"), "isRequired", false);
@@ -175,7 +175,7 @@ public class ContractsTest {
         assertThat(element("addEntry.supplier.label")).hasCount(0);
     }
 
-    @Test(description = "A contract whose table is unticked for the person keeps its Report gray, saying the table is hidden from them", testName = "c4a21f48-949b-4702-b292-cd6984f8ac21", priority = 11)
+    @Test(description = "A contract whose table is unticked for the person keeps its Report gray, saying the table is hidden from them", testName = "c4a21f48-949b-4702-b292-cd6984f8ac21", priority = 11, groups = "UC-020")
     public void aContractWhoseTableIsUntickedForThePersonKeepsItsReportGraySayingTheTableIsHidden() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull People.Person reader = People.in(kept, "seeContracts", "seeContractReports");
@@ -190,7 +190,7 @@ public class ContractsTest {
         assertThat(panelAction("contract", "contract.report")).hasAttribute("title", Words.of("ar", "permissions.tableHidden"));
     }
 
-    @Test(description = "Without see contract reports a contracts PDF and Excel stay gray saying so and its file is refused", testName = "2987988a-bce4-44c5-9b43-b680de886b92", priority = 12)
+    @Test(description = "Without see contract reports a contracts PDF and Excel stay gray saying so and its file is refused", testName = "2987988a-bce4-44c5-9b43-b680de886b92", priority = 12, groups = "UC-020")
     public void withoutSeeContractReportsAContractsPdfAndExcelStayGraySayingSoAndItsFileIsRefused() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull Page page = Web.on(kept, People.in(kept, "seeContracts", "downloadReports"), "contracts");
@@ -202,7 +202,7 @@ public class ContractsTest {
         Assert.assertEquals(page.request().get(Web.URL + "/report-file/contract/" + contract + "/pdf").status(), 403);
     }
 
-    @Test(description = "A contracts documents are kept through a refused form and its panel hands each over", testName = "af11179e-cb3d-4cdf-92bc-22e4bc1cfa53", priority = 13)
+    @Test(description = "A contracts documents are kept through a refused form and its panel hands each over", testName = "af11179e-cb3d-4cdf-92bc-22e4bc1cfa53", priority = 13, groups = "UC-020")
     public void aContractsDocumentsAreKeptThroughARefusedFormAndItsPanelHandsEachOver() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -219,7 +219,7 @@ public class ContractsTest {
         Assert.assertEquals(page.waitForDownload(document::click).suggestedFilename(), "scope.txt");
     }
 
-    @Test(description = "A contracts documents stand gray for whoever may not attach them saying so", testName = "e4c4409b-e056-45db-9446-c6212b29529f", priority = 14)
+    @Test(description = "A contracts documents stand gray for whoever may not attach them saying so", testName = "e4c4409b-e056-45db-9446-c6212b29529f", priority = 14, groups = "UC-020")
     public void aContractsDocumentsStandGrayForWhoeverMayNotAttachThemSayingSo() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         Web.on(kept, People.in(kept, "addContracts"), "contracts");
@@ -228,7 +228,7 @@ public class ContractsTest {
         assertThat(element("contracts.documents")).hasAttribute("title", Words.needs("attachContractDocuments"));
     }
 
-    @Test(description = "A contracts form sending several documents at once keeps every one", testName = "b6f1d3a2-5c84-4e1f-9a37-2d0c8e4b7f15", priority = 15)
+    @Test(description = "A contracts form sending several documents at once keeps every one", testName = "b6f1d3a2-5c84-4e1f-9a37-2d0c8e4b7f15", priority = 15, groups = "UC-020")
     public void aContractsFormSendingSeveralDocumentsAtOnceKeepsEveryOne() {
         final @NotNull Page page = Web.on(Ledger.withContract(100), "contracts");
         earthworks(page).click();
@@ -243,7 +243,7 @@ public class ContractsTest {
         }
     }
 
-    @Test(description = "A contracts form whose second document is too large leaves neither file on disk", testName = "f306a9e5-9d31-4d4b-81fa-a6d226dc975c", priority = 16)
+    @Test(description = "A contracts form whose second document is too large leaves neither file on disk", testName = "f306a9e5-9d31-4d4b-81fa-a6d226dc975c", priority = 16, groups = "UC-020")
     public void aContractsFormWhoseSecondDocumentIsTooLargeLeavesNeitherFileOnDisk() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull Page page = Web.on(kept, "contracts");

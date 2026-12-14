@@ -24,7 +24,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "With Telegram on a mobile's code goes to it with nothing to choose", testName = "0bd95bce-1753-4612-b0bd-1b5ed1ed3dd0", priority = 1,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void withTelegramOnAMobilesCodeGoesToItWithNothingToChoose() {
         sendMobileOf(People.inAProject());
         assertThat(element("signIn.codeSent")).hasText(Words.of("ar", "signIn.codeSentToTelegram"));
@@ -36,7 +36,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "With Telegram on an email still signs in by its emailed code", testName = "e8d23ad9-e494-430e-aa4d-38e1b4e7f02b", priority = 2,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void withTelegramOnAnEmailStillSignsInByItsEmailedCode() {
         final @NotNull Person person = People.inAProject();
         Web.page();

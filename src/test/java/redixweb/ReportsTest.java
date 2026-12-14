@@ -31,7 +31,7 @@ import static redix.support.Web.element;
 
 /** The web's Reports, a side's item reports and an item's report (redix-api #171, UC-053, UC-050), on a new manager's project made through the API. */
 public class ReportsTest {
-    @Test(description = "Issue report 1, asked first, lists report 1 and offers report 2", testName = "e9ba8cbe-e48c-47c3-b882-7efbb1123c01", priority = 1)
+    @Test(description = "Issue report 1, asked first, lists report 1 and offers report 2", testName = "e9ba8cbe-e48c-47c3-b882-7efbb1123c01", priority = 1, groups = "UC-053")
     public void issueReport1AskedFirstListsReport1AndOffersReport2() {
         Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         assertThat(element("reports.noneIssued")).hasText(Words.of("ar", "reports.noneIssued"));
@@ -44,7 +44,7 @@ public class ReportsTest {
     }
 
     @Test(description = "An item holding one table opens on it at once, and the way back names neither its lone category nor the table", testName = "7b9e8311-1644-4299-867d-4f9a0eff8d47",
-            priority = 2)
+            priority = 2, groups = "UC-050")
     public void anItemOfOneTableOpensOnItAndTheWayBackNamesNeitherCategoryNorTable() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         openExcavation(page);
@@ -56,7 +56,7 @@ public class ReportsTest {
     }
 
     @Test(description = "Expenses, from the side menu, folds its categories open onto their items; an item of several tables lists them under its category, and a table opens alone with its payments",
-            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 11)
+            testName = "806982f0-58f0-492f-9ce8-3084fa7e4e9a", priority = 11, groups = "UC-050")
     public void anItemOfSeveralTablesListsThemAndATableOpensAloneUnderItsCategory() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.addContractToExcavation(kept, "Finishing", 500);
@@ -85,7 +85,7 @@ public class ReportsTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
 
-    @Test(description = "Report 1, once issued, opens with its expenses against the previous report", testName = "fcace67f-7155-4843-b16e-3f459e2a804a", priority = 3)
+    @Test(description = "Report 1, once issued, opens with its expenses against the previous report", testName = "fcace67f-7155-4843-b16e-3f459e2a804a", priority = 3, groups = "UC-053")
     public void report1OnceIssuedOpensWithItsExpensesAgainstThePreviousReport() {
         Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         element("reports.issue").click();
@@ -95,7 +95,7 @@ public class ReportsTest {
         assertThat(element("periodicReport.difference")).hasText("100.00");
     }
 
-    @Test(description = "Report 1 hands its PDF and its Excel", testName = "d14c3940-84ef-4331-9b97-9e8ebaf0d228", priority = 4)
+    @Test(description = "Report 1 hands its PDF and its Excel", testName = "d14c3940-84ef-4331-9b97-9e8ebaf0d228", priority = 4, groups = "UC-054")
     public void report1HandsItsPdfAndItsExcel() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         element("reports.issue").click();
@@ -108,7 +108,7 @@ public class ReportsTest {
         Assert.assertEquals(excel.suggestedFilename(), "report-1.xlsx");
     }
 
-    @Test(description = "Back on Expenses from an item's report, Expenses stays in front", testName = "117c7313-7171-4156-8402-64aee15b3f9e", priority = 5)
+    @Test(description = "Back on Expenses from an item's report, Expenses stays in front", testName = "117c7313-7171-4156-8402-64aee15b3f9e", priority = 5, groups = "UC-050")
     public void backOnExpensesFromAnItemsReportExpensesStaysInFront() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         Web.openItem("expenses");
@@ -122,7 +122,7 @@ public class ReportsTest {
         assertThat(element("itemReport.title")).not().isAttached();
     }
 
-    @Test(description = "An item's report, after a reload and Expenses, still shows its item", testName = "c24ba704-3b4d-4460-af7f-50e080db5bc0", priority = 6)
+    @Test(description = "An item's report, after a reload and Expenses, still shows its item", testName = "c24ba704-3b4d-4460-af7f-50e080db5bc0", priority = 6, groups = "UC-050")
     public void anItemsReportAfterAReloadAndExpensesStillShowsItsItem() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         Web.openItem("expenses");
@@ -138,7 +138,7 @@ public class ReportsTest {
     }
 
     @Test(description = "Reports, Issue and a report's files each ask their own permission, gray with its reason without it",
-            testName = "3bf0bf72-3fee-46de-97c3-b0d3b6f5bfdb", priority = 7)
+            testName = "3bf0bf72-3fee-46de-97c3-b0d3b6f5bfdb", priority = 7, groups = "UC-053")
     public void reportsIssueAndAReportsFilesEachAskTheirOwnPermissionGrayWithItsReasonWithoutIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.on(kept, People.in(kept, "seeReports"), "reports");
@@ -158,7 +158,7 @@ public class ReportsTest {
         assertThat(element("web.item.reports")).hasAttribute("title", Words.needs("seeReports"));
     }
 
-    @Test(description = "A person who no longer sees a table still reads the periodic report whole", testName = "b0dd6b97-bc9f-44e2-9c13-5e666d9f41ae", priority = 8)
+    @Test(description = "A person who no longer sees a table still reads the periodic report whole", testName = "b0dd6b97-bc9f-44e2-9c13-5e666d9f41ae", priority = 8, groups = "UC-053")
     public void aPersonWhoNoLongerSeesATableStillReadsThePeriodicReportWhole() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.on(kept, "reports");
@@ -173,7 +173,7 @@ public class ReportsTest {
         assertThat(element("periodicReport.difference")).hasText("100.00");
     }
 
-    @Test(description = "An item reports row says its value in a money column the item prints written as money", testName = "a49f15f2-6dd4-4ee9-a12d-4727015d8c1b", priority = 9)
+    @Test(description = "An item reports row says its value in a money column the item prints written as money", testName = "a49f15f2-6dd4-4ee9-a12d-4727015d8c1b", priority = 9, groups = "UC-053")
     public void anItemReportsRowSaysItsValueInAMoneyColumnTheItemPrintsWrittenAsMoney() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String token = People.token(kept.manager());
@@ -191,7 +191,7 @@ public class ReportsTest {
     }
 
     @Test(description = "A receipt's link in an item report's workbook opens its file without signing in, and a changed or unknown link is not found",
-            testName = "326c89bf-3f82-4ea6-86ee-ea54d5c9dec0", priority = 10)
+            testName = "326c89bf-3f82-4ea6-86ee-ea54d5c9dec0", priority = 10, groups = "UC-050")
     public void aReceiptsLinkInAnItemReportsWorkbookOpensItsFileWithoutSigningInAndAChangedOrUnknownLinkIsNotFound() throws Exception {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull String token = People.token(kept.manager());

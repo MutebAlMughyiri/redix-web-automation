@@ -77,7 +77,7 @@ public class RegisterAProjectTest {
         element("registered.reject." + pending).click();
     }
 
-    @Test(description = "Register new project opens its form in a tab of its own, and Cancel closes it", testName = "1f475da5-779f-475d-a87c-0e04ecb2c2e5", priority = 1)
+    @Test(description = "Register new project opens its form in a tab of its own, and Cancel closes it", testName = "1f475da5-779f-475d-a87c-0e04ecb2c2e5", priority = 1, groups = "UC-066")
     public void registerNewProjectOpensItsFormInATabOfItsOwnAndCancelClosesIt() {
         onTheForm();
         assertThat(element("newProject.title")).hasText(Words.of("ar", "projects.new"));
@@ -90,7 +90,7 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.title")).hasCount(0);
     }
 
-    @Test(description = "Units are added one at a time, by Enter or Add, and removed", testName = "ca44adb9-bce5-4fcf-8836-4aacf0eead9c", priority = 2)
+    @Test(description = "Units are added one at a time, by Enter or Add, and removed", testName = "ca44adb9-bce5-4fcf-8836-4aacf0eead9c", priority = 2, groups = "UC-066")
     public void unitsAreAddedOneAtATimeByEnterOrAddAndRemoved() {
         onTheForm();
         added("newProject.unitName", "A1");
@@ -104,7 +104,7 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.unit.1")).hasCount(0);
     }
 
-    @Test(description = "A registration waits for the admin, and its manager follows it in their list", testName = "360d5384-8921-464e-bb39-8d050566892b", priority = 3)
+    @Test(description = "A registration waits for the admin, and its manager follows it in their list", testName = "360d5384-8921-464e-bb39-8d050566892b", priority = 3, groups = "UC-066")
     public void aRegistrationWaitsForTheAdminAndItsManagerFollowsItInTheirList() {
         onTheForm();
         final @NotNull String name = filled();
@@ -117,7 +117,7 @@ public class RegisterAProjectTest {
         assertThat(card).containsText(Words.of("ar", "projects.pending"));
     }
 
-    @Test(description = "Signed in, the project menu registers a project the person manages", testName = "a78f3037-9347-4ca3-974f-500e77a0fac4", priority = 4)
+    @Test(description = "Signed in, the project menu registers a project the person manages", testName = "a78f3037-9347-4ca3-974f-500e77a0fac4", priority = 4, groups = "UC-066")
     public void signedInTheProjectMenuRegistersAProjectThePersonManages() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.atHome(kept);
@@ -131,7 +131,7 @@ public class RegisterAProjectTest {
         assertThat(element("web.projects")).containsText(name);
     }
 
-    @Test(description = "A new project's name is required and it and its units hold the API's longest name", testName = "5bb4c74f-7d30-493d-b638-77b3a07320f3", priority = 5)
+    @Test(description = "A new project's name is required and it and its units hold the API's longest name", testName = "5bb4c74f-7d30-493d-b638-77b3a07320f3", priority = 5, groups = "UC-066")
     public void aNewProjectsNameIsRequiredAndItAndItsUnitsHoldTheApisLongestName() {
         onTheForm();
         for (final @NotNull String field : List.of("newProject.name", "newProject.unitName")) {
@@ -142,13 +142,13 @@ public class RegisterAProjectTest {
         assertFalse(Web.refuses("newProject.name"), "a name");
     }
 
-    @Test(description = "A new project's description holds the API's longest description", testName = "19a70c8f-e34b-4256-b074-a01f7c458d31", priority = 6)
+    @Test(description = "A new project's description holds the API's longest description", testName = "19a70c8f-e34b-4256-b074-a01f7c458d31", priority = 6, groups = "UC-066")
     public void aNewProjectsDescriptionHoldsTheApisLongestDescription() {
         onTheForm();
         assertThat(element("newProject.description")).hasAttribute("maxlength", Limits.of("projectDescriptionMaxLength"));
     }
 
-    @Test(description = "Two units of one name are refused with the API's words and what was typed stays", testName = "b26a44b6-2a12-4b1b-9105-0fa738d6f1f9", priority = 7)
+    @Test(description = "Two units of one name are refused with the API's words and what was typed stays", testName = "b26a44b6-2a12-4b1b-9105-0fa738d6f1f9", priority = 7, groups = "UC-066")
     public void twoUnitsOfOneNameAreRefusedWithTheApisWordsAndWhatWasTypedStays() {
         onTheForm();
         final @NotNull String name = filled();
@@ -159,7 +159,7 @@ public class RegisterAProjectTest {
         assertThat(element("newProject.unit.1")).containsText("A2");
     }
 
-    @Test(description = "Rejecting a registered project asks for a reason", testName = "93dd62c2-addd-45c8-a170-51db12b87c46", priority = 8)
+    @Test(description = "Rejecting a registered project asks for a reason", testName = "93dd62c2-addd-45c8-a170-51db12b87c46", priority = 8, groups = "UC-066")
     public void rejectingARegisteredProjectAsksForAReason() {
         rejecting(pending());
         assertTrue(Web.refuses("registered.reason"), "no reason");
@@ -167,7 +167,7 @@ public class RegisterAProjectTest {
         assertFalse(Web.refuses("registered.reason"), "a reason");
     }
 
-    @Test(description = "A rejection's reason holds the API's longest reason", testName = "a06e1cd1-09ff-433f-8a60-fbc7937c6a90", priority = 9)
+    @Test(description = "A rejection's reason holds the API's longest reason", testName = "a06e1cd1-09ff-433f-8a60-fbc7937c6a90", priority = 9, groups = "UC-066")
     public void aRejectionsReasonHoldsTheApisLongestReason() {
         rejecting(pending());
         assertThat(element("registered.reason")).hasAttribute("maxlength", Limits.of("projectReasonMaxLength"));

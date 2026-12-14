@@ -55,7 +55,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "Settings opens as a list beside My account, with no tab, and before a project is chosen no side-menu item stands gray but VAT refund",
-            testName = "03cdbc0f-a1f7-4872-b54b-0d962f91913f", priority = 1)
+            testName = "03cdbc0f-a1f7-4872-b54b-0d962f91913f", priority = 1, groups = "#161")
     public void settingsOpensInATabFromMyAccountAndNoSideMenuItemStandsGray() {
         final @NotNull Page page = signedIn();
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
@@ -68,7 +68,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.item.documents")).hasAttribute("hx-get", "/tab/documents");
     }
 
-    @Test(description = "Closing the last tab asks to pick from the side menu", testName = "90259f56-671c-4054-88f6-cfddafcefd62", priority = 2)
+    @Test(description = "Closing the last tab asks to pick from the side menu", testName = "90259f56-671c-4054-88f6-cfddafcefd62", priority = 2, groups = "#161")
     public void closingTheLastTabAsksToPickFromTheSideMenu() {
         signedIn();
         Web.openAccount("web.myHistory");
@@ -82,7 +82,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.item.home")).hasAttribute("aria-current", "false");
     }
 
-    @Test(description = "The side menu folds with its arrow and comes back with the other", testName = "3d98276a-60dc-46b4-a5da-e3d7b16cc65f", priority = 3)
+    @Test(description = "The side menu folds with its arrow and comes back with the other", testName = "3d98276a-60dc-46b4-a5da-e3d7b16cc65f", priority = 3, groups = "#161")
     public void theSideMenuFoldsWithItsArrowAndComesBackWithTheOther() {
         signedIn();
         assertThat(element("web.fold")).hasText("»");
@@ -96,7 +96,7 @@ public class WorkInTheShellTest {
         assertEquals(sideMenuWidth(), 248, "unfolded, the side menu is back at its width");
     }
 
-    @Test(description = "Alt+1 folds and unfolds the side menu", testName = "d2af2916-06cd-49bc-afb5-9a53a97c2d54", priority = 4)
+    @Test(description = "Alt+1 folds and unfolds the side menu", testName = "d2af2916-06cd-49bc-afb5-9a53a97c2d54", priority = 4, groups = "#161")
     public void alt1FoldsAndUnfoldsTheSideMenu() {
         final @NotNull Page page = signedIn();
         page.keyboard().press("Alt+1");
@@ -109,7 +109,7 @@ public class WorkInTheShellTest {
         Web.sideMenuSettled(false);
     }
 
-    @Test(description = "The View menu hides the top bar and the status bar, My account with it", testName = "31603eea-62cd-4ae3-90a5-5369f9dd6a6a", priority = 5)
+    @Test(description = "The View menu hides the top bar and the status bar, My account with it", testName = "31603eea-62cd-4ae3-90a5-5369f9dd6a6a", priority = 5, groups = "#161")
     public void theViewMenuHidesTheTopBarAndTheStatusBarMyAccountWithIt() {
         signedIn();
         element("web.view").click();
@@ -125,7 +125,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.topBar")).isVisible();
     }
 
-    @Test(description = "The side menu's line drags wider and narrower within its limits", testName = "55563c48-3b35-451e-be1d-0d973c3eb982", priority = 6)
+    @Test(description = "The side menu's line drags wider and narrower within its limits", testName = "55563c48-3b35-451e-be1d-0d973c3eb982", priority = 6, groups = "#161")
     public void theSideMenusLineDragsWiderAndNarrowerWithinItsLimits() {
         final @NotNull Page page = signedIn();
         final int before = sideMenuWidth();
@@ -137,7 +137,7 @@ public class WorkInTheShellTest {
         assertEquals(sideMenuWidth(), 180, "no narrower than 180");
     }
 
-    @Test(description = "A reload keeps the top bar, the side menu, its width and the open tab", testName = "7da7c1ee-7523-4db9-82dd-846d0dfef39c", priority = 7)
+    @Test(description = "A reload keeps the top bar, the side menu, its width and the open tab", testName = "7da7c1ee-7523-4db9-82dd-846d0dfef39c", priority = 7, groups = "#161")
     public void aReloadKeepsTheTopBarTheSideMenuItsWidthAndTheOpenTab() {
         final @NotNull Page page = signedIn();
         Web.openAccount("web.myHistory");
@@ -154,7 +154,7 @@ public class WorkInTheShellTest {
         assertTrue(Math.abs(sideMenuWidth() - width) <= 1, "the width is kept: " + sideMenuWidth() + " for " + width);
     }
 
-    @Test(description = "The language is chosen in Settings' list, not in the top bar", testName = "adc698ce-41cb-4b89-8c89-6a4d51b0a772", priority = 8)
+    @Test(description = "The language is chosen in Settings' list, not in the top bar", testName = "adc698ce-41cb-4b89-8c89-6a4d51b0a772", priority = 8, groups = "#161")
     public void theLanguageIsChosenInSettingsNotInTheTopBar() {
         final @NotNull Page page = signedIn();
         final @NotNull Locator topBar = element("web.topBar");
@@ -167,7 +167,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.fold")).hasText("«");
     }
 
-    @Test(description = "The page never scrolls", testName = "fff489e1-517b-4d6b-a81e-f8792ce3e9b5", priority = 9)
+    @Test(description = "The page never scrolls", testName = "fff489e1-517b-4d6b-a81e-f8792ce3e9b5", priority = 9, groups = "#161")
     public void thePageNeverScrolls() {
         final @NotNull Page page = signedIn();
         Web.openAccount("web.myHistory");
@@ -179,7 +179,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "My account in the status bar opens My history, Shared settings and Sign out", testName = "fcbd40c5-62bd-4511-8b65-12a298695356",
-            priority = 10)
+            priority = 10, groups = "#161")
     public void myAccountInTheStatusBarOpensMyHistorySharedSettingsAndSignOut() {
         signedIn();
         assertThat(element("web.topBar").locator("[id='myAccount.signOut']")).hasCount(0);
@@ -201,7 +201,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "More folds the side menu's items used now and then until it is clicked, and opens with them when one is in front",
-            testName = "3fe0ba62-3eec-4700-b2aa-47112660bcf5", priority = 11)
+            testName = "3fe0ba62-3eec-4700-b2aa-47112660bcf5", priority = 11, groups = "#161")
     public void moreFoldsTheSideMenusItemsUsedNowAndThenUntilItIsClicked() {
         final @NotNull Page page = signedIn();
         assertThat(element("web.item.documents")).isHidden();
@@ -214,7 +214,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.item.myPermissions")).hasAttribute("aria-current", "true");
     }
 
-    @Test(description = "Alt+W closes the tab in front", testName = "6e608b7c-5c32-44ad-af97-c53edbd6f5c1", priority = 12)
+    @Test(description = "Alt+W closes the tab in front", testName = "6e608b7c-5c32-44ad-af97-c53edbd6f5c1", priority = 12, groups = "#161")
     public void altWClosesTheTabInFront() {
         final @NotNull Page page = signedIn();
         Web.openAccount("web.myHistory");
@@ -225,7 +225,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
     }
 
-    @Test(description = "Every side menu item a person may not open is gray with the permission it needs", testName = "6f5b2ad1-a00d-440e-a88c-c9df0160ce49", priority = 13)
+    @Test(description = "Every side menu item a person may not open is gray with the permission it needs", testName = "6f5b2ad1-a00d-440e-a88c-c9df0160ce49", priority = 13, groups = "#161")
     public void everySideMenuItemAPersonMayNotOpenIsGrayWithThePermissionItNeeds() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.on(kept, People.in(kept), "home");
@@ -238,7 +238,7 @@ public class WorkInTheShellTest {
         assertThat(element("summary.refused")).hasText(Words.needs("seeSummary"));
     }
 
-    @Test(description = "Every control of a page a person may not use is gray with the permission it needs", testName = "a3cad8a7-0046-4bb6-a4be-80c995e0089d", priority = 14)
+    @Test(description = "Every control of a page a person may not use is gray with the permission it needs", testName = "a3cad8a7-0046-4bb6-a4be-80c995e0089d", priority = 14, groups = "#161")
     public void everyControlOfAPageAPersonMayNotUseIsGrayWithThePermissionItNeeds() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         controlsGrayOn(kept, "accounts", Map.of("accounts.add", "addAccounts", "accounts.transfer", "transferMoney"));
@@ -271,7 +271,7 @@ public class WorkInTheShellTest {
         });
     }
 
-    @Test(description = "Every action of a records panel a person may not use is gray with the permission it needs", testName = "243a860f-a63c-465b-bec0-a4e9f261e13c", priority = 15)
+    @Test(description = "Every action of a records panel a person may not use is gray with the permission it needs", testName = "243a860f-a63c-465b-bec0-a4e9f261e13c", priority = 15, groups = "#161")
     public void everyActionOfARecordsPanelAPersonMayNotUseIsGrayWithThePermissionItNeeds() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         actionsGrayOn(kept, "accounts", "[id^='accounts.row.']", "account", Map.of("accounts.edit", "editAccounts", "accounts.disable", "disableAccounts", "accounts.delete", "deleteAccounts"));
@@ -293,7 +293,7 @@ public class WorkInTheShellTest {
         });
     }
 
-    @Test(description = "A tab left open when its permission is taken shows only why on the next visit", testName = "b2255416-9493-457b-82d1-87830cfff596", priority = 16)
+    @Test(description = "A tab left open when its permission is taken shows only why on the next visit", testName = "b2255416-9493-457b-82d1-87830cfff596", priority = 16, groups = "#161")
     public void aTabLeftOpenWhenItsPermissionIsTakenShowsOnlyWhyOnTheNextVisit() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Person checker = People.in(kept, "seeApprovals");
@@ -304,7 +304,7 @@ public class WorkInTheShellTest {
         assertThat(element("approvals.page")).hasCount(0);
     }
 
-    @Test(description = "A form another site posts is refused before it does anything", testName = "ea533853-0455-4c54-9389-9c70e75fceec", priority = 17)
+    @Test(description = "A form another site posts is refused before it does anything", testName = "ea533853-0455-4c54-9389-9c70e75fceec", priority = 17, groups = "#161")
     public void aFormAnotherSitePostsIsRefusedBeforeItDoesAnything() {
         final @NotNull Page page = signedIn();
         for (final @NotNull Map.Entry<String, String> foreign : Map.of("Origin", "https://another.example", "Sec-Fetch-Site", "cross-site").entrySet()) {
@@ -315,7 +315,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.sideMenu")).isVisible();
     }
 
-    @Test(description = "A tab no feature opens is not found, and the shell keeps its tabs", testName = "88f6db45-f2e5-4132-b5d5-7f13e4ed6327", priority = 18)
+    @Test(description = "A tab no feature opens is not found, and the shell keeps its tabs", testName = "88f6db45-f2e5-4132-b5d5-7f13e4ed6327", priority = 18, groups = "#161")
     public void aTabNoFeatureOpensIsNotFoundAndTheShellKeepsItsTabs() {
         final @NotNull Page page = signedIn();
         assertEquals(page.request().get(Web.URL + "/tab/nothing").status(), 404);
@@ -325,7 +325,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "A report tab left open in a project the person no longer works in is titled by its page's word", testName = "d65cbbb2-3d63-4e4a-a1b7-f7c8d08658ec",
-            priority = 19)
+            priority = 19, groups = "#161")
     public void aReportTabLeftOpenInAProjectThePersonNoLongerWorksInIsTitledByItsPagesWord() {
         final @NotNull Ledger.Kept left = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Ledger.Kept staying = Ledger.withNoEntries();
@@ -349,7 +349,7 @@ public class WorkInTheShellTest {
         assertThat(element("web.tab.itemReport.title")).hasText(Words.of("ar", "contracts.item"));
     }
 
-    @Test(description = "A record's panel of a page the person may not open is refused by its address", testName = "766251b6-99e1-4840-9bb8-a74272768810", priority = 20)
+    @Test(description = "A record's panel of a page the person may not open is refused by its address", testName = "766251b6-99e1-4840-9bb8-a74272768810", priority = 20, groups = "#161")
     public void aRecordsPanelOfAPageThePersonMayNotOpenIsRefusedByItsAddress() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull String token = People.token(kept.manager());
@@ -372,7 +372,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "The shell's stylesheet and script are served from addresses kept a year, and a file the web has not is not found",
-            testName = "1fba5f57-ecce-4bee-9704-3d54f61e5a27", priority = 21)
+            testName = "1fba5f57-ecce-4bee-9704-3d54f61e5a27", priority = 21, groups = "#161")
     public void theShellsStylesheetAndScriptAreServedFromAddressesKeptAYearAndAFileTheWebHasNotIsNotFound() {
         final @NotNull Page page = Web.page();
         final @NotNull Map<String, String> kinds = Map.of(page.locator("link[rel=stylesheet]").getAttribute("href"), "text/css; charset=utf-8",
@@ -387,7 +387,7 @@ public class WorkInTheShellTest {
     }
 
     @Test(description = "A page sets where it may be framed, sent and embedded, and the files it shows keep only what every answer carries",
-            testName = "a507a2e2-4b33-4c84-8401-7ccd07510d33", priority = 22)
+            testName = "a507a2e2-4b33-4c84-8401-7ccd07510d33", priority = 22, groups = "#161")
     public void aPageSetsWhereItMayBeFramedSentAndEmbeddedAndTheFilesItShowsKeepOnlyWhatEveryAnswerCarries() {
         final @NotNull Page page = Web.page();
         final @NotNull APIResponse shell = page.request().get(Web.URL + "/");

@@ -44,7 +44,7 @@ public class SettingsTest {
     }
 
     @Test(description = "Settings keeps the appearance chosen, and has no count of the home's entries", testName = "2d9f6b1e-8a3c-4f5d-b7e2-6c4a0e8d1f95",
-            priority = 1)
+            priority = 1, groups = "Settings")
     public void settingsKeepsTheAppearanceChosenAndHasNoCountOfTheHomesEntries() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
@@ -61,7 +61,7 @@ public class SettingsTest {
     }
 
     @Test(description = "My email asks for the code sent to the new email, and a wrong code is refused with the app's words", testName = "8b4e1d7a-2c9f-4a6e-b3d5-7f0c2a9e6b48",
-            priority = 2)
+            priority = 2, groups = "UC-010")
     public void myEmailAsksForTheCodeSentToTheNewEmailAndAWrongCodeIsRefusedWithTheAppsWords() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
@@ -81,7 +81,7 @@ public class SettingsTest {
     }
 
     @Test(description = "My email's code counts its 2 minutes down, then says the code has expired and grays Save", testName = "b367b4be-cd64-4fa4-be5f-07c6d215008d",
-            priority = 3)
+            priority = 3, groups = "UC-010")
     public void myEmailsCodeCountsItsTwoMinutesDownThenSaysTheCodeHasExpiredAndGraysSave() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
@@ -104,7 +104,7 @@ public class SettingsTest {
         assertThat(element("myEmail.save")).isDisabled();
     }
 
-    @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 4)
+    @Test(description = "My email takes an address and holds the API's longest email", testName = "a517dd82-701e-4149-89e3-294793d11c94", priority = 4, groups = "UC-010")
     public void myEmailTakesAnAddressAndHoldsTheApisLongestEmail() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
@@ -119,7 +119,7 @@ public class SettingsTest {
         assertFalse(Web.refuses("myEmail.email"), "an address");
     }
 
-    @Test(description = "My name and mobile are kept, shown at once in My account", testName = "36a14aab-1e3f-46b5-a727-56ad8d89c39d", priority = 5)
+    @Test(description = "My name and mobile are kept, shown at once in My account", testName = "36a14aab-1e3f-46b5-a727-56ad8d89c39d", priority = 5, groups = "Settings")
     public void myNameAndMobileAreKeptShownAtOnceInMyAccount() {
         final @NotNull People.Person person = People.inAProject();
         final @NotNull String tag = People.tag();
@@ -137,7 +137,7 @@ public class SettingsTest {
         assertThat(element("web.accountMenu.name")).hasText("Renamed " + tag);
     }
 
-    @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 6)
+    @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 6, groups = "Settings")
     public void myNameHoldsTheApisLongestNameAndMyMobileTakesDigitsAlone() {
         Web.page();
         Web.signIn(People.inAProject());
@@ -151,7 +151,7 @@ public class SettingsTest {
         assertFalse(Web.refuses("myDetails.mobile"), "a plus and digits");
     }
 
-    @Test(description = "A mobile another account holds is refused with its words", testName = "8c78ec46-34ec-4ab2-96a0-5cabffe705b8", priority = 7)
+    @Test(description = "A mobile another account holds is refused with its words", testName = "8c78ec46-34ec-4ab2-96a0-5cabffe705b8", priority = 7, groups = "Settings")
     public void aMobileAnotherAccountHoldsIsRefusedWithItsWords() {
         final @NotNull People.Person taken = People.inAProject();
         Web.page();
@@ -163,7 +163,7 @@ public class SettingsTest {
         assertThat(element("myDetails.refusal")).hasText(Words.of("ar", "users.mobileTaken"));
     }
 
-    @Test(description = "Registered projects stands gray in Settings for a project's manager, saying it needs approving projects", testName = "45c10aea-6678-462c-a85f-0c8741316304", priority = 8)
+    @Test(description = "Registered projects stands gray in Settings for a project's manager, saying it needs approving projects", testName = "45c10aea-6678-462c-a85f-0c8741316304", priority = 8, groups = "Settings")
     public void registeredProjectsStandsGrayInSettingsForAProjectsManagerSayingItNeedsApprovingProjects() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
@@ -173,7 +173,7 @@ public class SettingsTest {
         assertThat(element("sharedSettings.registered")).hasAttribute("title", Words.needs("approveProjects"));
     }
 
-    @Test(description = "My email refuses an email another account holds with its words, and sends no code", testName = "e6b282c9-857e-4992-b504-165295a59583", priority = 9)
+    @Test(description = "My email refuses an email another account holds with its words, and sends no code", testName = "e6b282c9-857e-4992-b504-165295a59583", priority = 9, groups = "UC-010")
     public void myEmailRefusesAnEmailAnotherAccountHoldsWithItsWordsAndSendsNoCode() {
         final @NotNull People.Person taken = People.inAProject();
         Web.page();
@@ -188,7 +188,7 @@ public class SettingsTest {
     }
 
     @Test(description = "Gray text stands at 4.5 to 1 or more against what is behind it, in the light theme and the dark", testName = "30c64b04-83c6-44df-9b29-776355a31e0f",
-            priority = 10)
+            priority = 10, groups = "UC-010")
     public void grayTextStandsAtFourAndAHalfToOneOrMoreAgainstWhatIsBehindItInTheLightThemeAndTheDark() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();

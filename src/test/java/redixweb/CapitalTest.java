@@ -53,7 +53,7 @@ public class CapitalTest {
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.approved"));
     }
 
-    @Test(description = "Money put in and taken out are entered from Add entry, and each is named by its table", testName = "4d8151a3-e15b-4e97-864e-3c05ebfa7633", priority = 1)
+    @Test(description = "Money put in and taken out are entered from Add entry, and each is named by its table", testName = "4d8151a3-e15b-4e97-864e-3c05ebfa7633", priority = 1, groups = "UC-016")
     public void moneyPutInAndTakenOutAreEnteredFromAddEntryAndEachIsNamedByItsTable() {
         final @NotNull Page page = Web.atHome(Ledger.withCapital("Partner A", "Partner B"));
         moved("Partner A", PUT_IN, "900");
@@ -64,7 +64,7 @@ public class CapitalTest {
         assertThat(element("itemReports.total")).hasText("600.00 \u20C1");
     }
 
-    @Test(description = "New table adds a partner, and one with no money in it is deleted, asked first", testName = "c764702a-cfc1-48c1-9831-d495a69ea3ab", priority = 2)
+    @Test(description = "New table adds a partner, and one with no money in it is deleted, asked first", testName = "c764702a-cfc1-48c1-9831-d495a69ea3ab", priority = 2, groups = "UC-016")
     public void newTableAddsAPartnerAndOneWithNoMoneyInItIsDeletedAskedFirst() {
         final @NotNull Locator capital = capitalOn(Ledger.withCapital("Partner A"));
         final @NotNull Locator tables = capital.locator("[id^='items.chip.']");
@@ -81,7 +81,7 @@ public class CapitalTest {
         assertThat(tables).hasText(new String[]{"Partner A"});
     }
 
-    @Test(description = "The report of the item shows the share of each of its tables", testName = "34a54463-dbdf-45d5-ba28-b5c9df491c0d", priority = 3)
+    @Test(description = "The report of the item shows the share of each of its tables", testName = "34a54463-dbdf-45d5-ba28-b5c9df491c0d", priority = 3, groups = "UC-016")
     public void theReportOfTheItemShowsTheShareOfEachOfItsTables() {
         final @NotNull Page page = Web.atHome(Ledger.withCapital("Partner A", "Partner B"));
         moved("Partner A", PUT_IN, "600");
@@ -94,7 +94,7 @@ public class CapitalTest {
         assertThat(shares.last()).hasText("33.33%");
     }
 
-    @Test(description = "A table's name is one no other table of its item has and holds the API's longest name", testName = "19ba4d4d-e789-4e6e-ada8-3c677154c879", priority = 4)
+    @Test(description = "A table's name is one no other table of its item has and holds the API's longest name", testName = "19ba4d4d-e789-4e6e-ada8-3c677154c879", priority = 4, groups = "UC-031")
     public void aTablesNameIsOneNoOtherTableOfItsItemHasAndHoldsTheApisLongestName() {
         final @NotNull Locator capital = capitalOn(Ledger.withCapital("Partner A"));
         newTableOf(capital);
@@ -107,7 +107,7 @@ public class CapitalTest {
         assertThat(capital.locator("[id^='items.chip.']")).hasCount(1);
     }
 
-    @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5)
+    @Test(description = "A new project has no capital and nothing of the old partners page", testName = "fe600a64-71cd-4305-b5c5-0aea4722469a", priority = 5, groups = "UC-016")
     public void aNewProjectHasNoCapitalAndNothingOfTheOldPartnersPage() {
         final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
         assertThat(element("web.item.partners")).hasCount(0);
@@ -116,7 +116,7 @@ public class CapitalTest {
         assertThat(page.locator("tr[id^='items.item.']").filter(new Locator.FilterOptions().setHasText(CAPITAL))).hasCount(0);
     }
 
-    @Test(description = "The home shows completion as the app does with a half rounded away from zero", testName = "0565f08f-c830-407b-bccf-27116197f4e5", priority = 6)
+    @Test(description = "The home shows completion as the app does with a half rounded away from zero", testName = "0565f08f-c830-407b-bccf-27116197f4e5", priority = 6, groups = "UC-016")
     public void theHomeShowsCompletionAsTheAppDoesWithAHalfRoundedAwayFromZero() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(1), List.of());
         Ledger.addCapital(kept, "Partner A");

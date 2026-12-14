@@ -52,7 +52,7 @@ public class DocumentsTest {
     }
 
     @Test(description = "Add document keeps a picture under its name and group, shows it, and hands its file over", testName = "3f8a1d6c-9b2e-4c7a-a5d1-6e0b4f8c2a93",
-            priority = 1)
+            priority = 1, groups = "UC-064")
     public void addDocumentKeepsAPictureUnderItsNameAndGroupShowsItAndHandsItsFileOver() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
         assertThat(element("documents.empty")).hasText(Words.of("ar", "documents.none"));
@@ -66,7 +66,7 @@ public class DocumentsTest {
     }
 
     @Test(description = "Remove is asked first, and Add document without a file is stopped by the browser, the name kept", testName = "c4e7b2a9-5d1f-4e8b-9a3c-7b6d0f2e5c18",
-            priority = 2)
+            priority = 2, groups = "UC-064")
     public void removeIsAskedFirstAndAddDocumentWithoutAFileSaysToChooseOne() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
         element("documents.add").click();
@@ -86,7 +86,7 @@ public class DocumentsTest {
     }
 
     @Test(description = "A PDF document shows in a small frame in its panel, and its file is handed over", testName = "186cb968-ae7f-4813-8417-c294a7e4f269",
-            priority = 3)
+            priority = 3, groups = "UC-064")
     public void aPdfDocumentShowsInASmallFrameInItsPanelAndItsFileIsHandedOver() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
         element("documents.add").click();
@@ -122,7 +122,7 @@ public class DocumentsTest {
     }
 
     @Test(description = "The details panel's line drags it wider and narrower within its limits, and a reload keeps its width",
-            testName = "3f3e58ef-68d0-4f54-b198-c6447b8cc404", priority = 4)
+            testName = "3f3e58ef-68d0-4f54-b198-c6447b8cc404", priority = 4, groups = "UC-064")
     public void theDetailsPanelsLineDragsItWiderAndNarrowerWithinItsLimitsAndAReloadKeepsItsWidth() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
         addDocument("Ground floor plan", "Plans", "plan.png");
@@ -141,7 +141,7 @@ public class DocumentsTest {
         Assert.assertTrue(Math.abs(detailsWidth() - width) <= 1, "the width is kept: " + detailsWidth() + " for " + width);
     }
 
-    @Test(description = "A document's name is required and holds the API's longest name", testName = "a6a59358-5494-4b72-8976-591fcd272562", priority = 5)
+    @Test(description = "A document's name is required and holds the API's longest name", testName = "a6a59358-5494-4b72-8976-591fcd272562", priority = 5, groups = "UC-064")
     public void aDocumentsNameIsRequiredAndHoldsTheApisLongestName() {
         Web.on(Ledger.withNoEntries(), "documents");
         element("documents.add").click();
@@ -151,7 +151,7 @@ public class DocumentsTest {
         assertFalse(Web.refuses("documentForm.name"), "a name");
     }
 
-    @Test(description = "A document's group holds the API's longest group", testName = "7d46f827-6c03-45fe-a284-6f0aa4e84e74", priority = 6)
+    @Test(description = "A document's group holds the API's longest group", testName = "7d46f827-6c03-45fe-a284-6f0aa4e84e74", priority = 6, groups = "UC-064")
     public void aDocumentsGroupHoldsTheApisLongestGroup() {
         Web.on(Ledger.withNoEntries(), "documents");
         element("documents.add").click();
@@ -159,7 +159,7 @@ public class DocumentsTest {
         assertFalse(Web.refuses("documentForm.group"), "no group");
     }
 
-    @Test(description = "A file over the API's largest is refused with its words and nothing is kept", testName = "baed9686-4b82-4b35-84c2-ab14bdedeabc", priority = 7)
+    @Test(description = "A file over the API's largest is refused with its words and nothing is kept", testName = "baed9686-4b82-4b35-84c2-ab14bdedeabc", priority = 7, groups = "UC-064")
     public void aFileOverTheApisLargestIsRefusedWithItsWordsAndNothingIsKept() {
         Web.on(Ledger.withNoEntries(), "documents");
         element("documents.add").click();

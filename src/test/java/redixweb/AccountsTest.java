@@ -37,7 +37,7 @@ public class AccountsTest {
         return page.locator("[id^='accounts.row.']").filter(new Locator.FilterOptions().setHasText("Bank"));
     }
 
-    @Test(description = "Accounts lists the bank account with its balance, and says nothing was counted yet", testName = "6a1f9055-f037-4b60-88a7-827a45edad45", priority = 1)
+    @Test(description = "Accounts lists the bank account with its balance, and says nothing was counted yet", testName = "6a1f9055-f037-4b60-88a7-827a45edad45", priority = 1, groups = "UC-015")
     public void accountsListsTheBankAccountWithItsBalanceAndSaysNothingWasCountedYet() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
         assertThat(element("accounts.group.bank")).hasText(Words.of("ar", "accounts.banks"));
@@ -45,7 +45,7 @@ public class AccountsTest {
         assertThat(element("reconciliation.never")).hasText(Words.of("ar", "reconciliations.never"));
     }
 
-    @Test(description = "An account in use is disabled and enabled again, and cannot be deleted", testName = "8c15d310-e393-4056-9406-0857a6ddf6e5", priority = 2)
+    @Test(description = "An account in use is disabled and enabled again, and cannot be deleted", testName = "8c15d310-e393-4056-9406-0857a6ddf6e5", priority = 2, groups = "UC-015")
     public void anAccountInUseIsDisabledAndEnabledAgainAndCannotBeDeleted() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "accounts");
         bank(page).click();
@@ -56,7 +56,7 @@ public class AccountsTest {
         assertThat(bank(page)).not().hasClass(Pattern.compile("disabled"));
     }
 
-    @Test(description = "New account adds a cash custody held by the manager, under the custodies", testName = "9c0dd5fd-1add-4130-87eb-fa29cb1e262f", priority = 3)
+    @Test(description = "New account adds a cash custody held by the manager, under the custodies", testName = "9c0dd5fd-1add-4130-87eb-fa29cb1e262f", priority = 3, groups = "UC-015")
     public void newAccountAddsACashCustodyHeldByTheManagerUnderTheCustodies() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "accounts");
@@ -72,7 +72,7 @@ public class AccountsTest {
         assertThat(page.locator("[id^='accounts.row.']").filter(new Locator.FilterOptions().setHasText("Site cash"))).isVisible();
     }
 
-    @Test(description = "Transfer opens once two accounts are active, and refuses more than the account holds", testName = "927b1cb7-398c-4f58-976b-6e4d2b14ecb8", priority = 4)
+    @Test(description = "Transfer opens once two accounts are active, and refuses more than the account holds", testName = "927b1cb7-398c-4f58-976b-6e4d2b14ecb8", priority = 4, groups = "UC-015")
     public void transferOpensOnceTwoAccountsAreActiveAndRefusesMoreThanTheAccountHolds() {
         Web.on(Ledger.withNoEntries(), "accounts");
         assertThat(element("accounts.transfer")).isDisabled();
@@ -87,7 +87,7 @@ public class AccountsTest {
         assertThat(element("transfer.refusal")).hasText(Words.of("ar", "transfers.insufficientBalance"));
     }
 
-    @Test(description = "Updating the actual balances keeps the count, and Accounts shows its total", testName = "db784129-4839-4483-b064-dc21898e6e4c", priority = 5)
+    @Test(description = "Updating the actual balances keeps the count, and Accounts shows its total", testName = "db784129-4839-4483-b064-dc21898e6e4c", priority = 5, groups = "UC-015")
     public void updatingTheActualBalancesKeepsTheCountAndAccountsShowsItsTotal() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "accounts");
         element("accounts.update").click();
@@ -101,7 +101,7 @@ public class AccountsTest {
         assertThat(element("reconciliation.actualTotal")).hasText("(100.00)");
     }
 
-    @Test(description = "The account history tells an approved entry and who approved it", testName = "eab0890b-d5f5-45e9-8a09-57219791558f", priority = 6)
+    @Test(description = "The account history tells an approved entry and who approved it", testName = "eab0890b-d5f5-45e9-8a09-57219791558f", priority = 6, groups = "UC-015")
     public void theAccountHistoryTellsAnApprovedEntryAndWhoApprovedIt() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.on(kept, "accounts");
@@ -112,7 +112,7 @@ public class AccountsTest {
         assertThat(approved).containsText(kept.manager().displayName());
     }
 
-    @Test(description = "A transfer's date lies between the project's start and today", testName = "b0d83eb8-9dd2-4d4f-9e73-7b8937ff6cdc", priority = 7)
+    @Test(description = "A transfer's date lies between the project's start and today", testName = "b0d83eb8-9dd2-4d4f-9e73-7b8937ff6cdc", priority = 7, groups = "UC-013")
     public void aTransfersDateLiesBetweenTheProjectsStartAndToday() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Ledger.Days days = Ledger.daysOf(kept);
@@ -131,7 +131,7 @@ public class AccountsTest {
         assertFalse(Web.refuses("transfer.date"), "today");
     }
 
-    @Test(description = "An account's name is required and holds the API's longest name", testName = "0c53b831-d654-4605-8efb-744d0342f5e0", priority = 8)
+    @Test(description = "An account's name is required and holds the API's longest name", testName = "0c53b831-d654-4605-8efb-744d0342f5e0", priority = 8, groups = "UC-013")
     public void anAccountsNameIsRequiredAndHoldsTheApisLongestName() {
         Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -141,7 +141,7 @@ public class AccountsTest {
         assertFalse(Web.refuses("accounts.accountName"), "a name");
     }
 
-    @Test(description = "A custody's holder is chosen among the project's people only", testName = "36268eff-f1cb-4de2-a331-e4f8208106d9", priority = 9)
+    @Test(description = "A custody's holder is chosen among the project's people only", testName = "36268eff-f1cb-4de2-a331-e4f8208106d9", priority = 9, groups = "UC-013")
     public void aCustodysHolderIsChosenAmongTheProjectsPeopleOnly() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -149,7 +149,7 @@ public class AccountsTest {
         assertThat(page.locator("[id^='accounts.custodian.option.']")).hasCount(2);
     }
 
-    @Test(description = "A transfer moves money between the project's active accounts only", testName = "495b04a6-9d30-477b-8dfe-40ac91148043", priority = 10)
+    @Test(description = "A transfer moves money between the project's active accounts only", testName = "495b04a6-9d30-477b-8dfe-40ac91148043", priority = 10, groups = "UC-013")
     public void aTransferMovesMoneyBetweenTheProjectsActiveAccountsOnly() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -162,7 +162,7 @@ public class AccountsTest {
         assertThat(page.locator("[id^='transfer.to.option.']")).hasCount(1);
     }
 
-    @Test(description = "A transfer's To never offers its From", testName = "b9ebfc08-40c3-40ff-b946-abbdf0a745a7", priority = 11)
+    @Test(description = "A transfer's To never offers its From", testName = "b9ebfc08-40c3-40ff-b946-abbdf0a745a7", priority = 11, groups = "UC-013")
     public void aTransfersToNeverOffersItsFrom() {
         Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -175,7 +175,7 @@ public class AccountsTest {
         assertThat(element("transfer.to.option." + from)).hasCount(0);
     }
 
-    @Test(description = "A disabled account is offered to no transfer", testName = "bdcbdd74-eac8-43dc-9e2a-637b7df49c39", priority = 12)
+    @Test(description = "A disabled account is offered to no transfer", testName = "bdcbdd74-eac8-43dc-9e2a-637b7df49c39", priority = 12, groups = "UC-013")
     public void aDisabledAccountIsOfferedToNoTransfer() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -193,7 +193,7 @@ public class AccountsTest {
         assertThat(page.locator("[id^='transfer.to.option.']").filter(new Locator.FilterOptions().setHasText("Old safe"))).hasCount(0);
     }
 
-    @Test(description = "A transfer's notes hold the API's longest notes", testName = "5b5c1488-088d-4722-8b24-a1c209f25be1", priority = 13)
+    @Test(description = "A transfer's notes hold the API's longest notes", testName = "5b5c1488-088d-4722-8b24-a1c209f25be1", priority = 13, groups = "UC-013")
     public void aTransfersNotesHoldTheApisLongestNotes() {
         Web.on(Ledger.withNoEntries(), "accounts");
         element("accounts.add").click();
@@ -205,7 +205,7 @@ public class AccountsTest {
         assertThat(element("transfer.notes")).hasAttribute("maxlength", Limits.of("transferNotesMaxLength"));
     }
 
-    @Test(description = "A transfer saved after the project was finished says the project is finished", testName = "47b085c1-a11d-4e9d-b8d3-6999a4d7232e", priority = 14)
+    @Test(description = "A transfer saved after the project was finished says the project is finished", testName = "47b085c1-a11d-4e9d-b8d3-6999a4d7232e", priority = 14, groups = "UC-015")
     public void aTransferSavedAfterTheProjectWasFinishedSaysTheProjectIsFinished() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.on(kept, "accounts");
@@ -221,7 +221,7 @@ public class AccountsTest {
         assertThat(element("transfer.refusal")).hasText(Words.of("ar", "projects.projectFinished"));
     }
 
-    @Test(description = "Update the actual balances is gray with its reason once a table is unticked for the person", testName = "14cc0858-17b2-43cd-b65d-0de81332197a", priority = 15)
+    @Test(description = "Update the actual balances is gray with its reason once a table is unticked for the person", testName = "14cc0858-17b2-43cd-b65d-0de81332197a", priority = 15, groups = "UC-015")
     public void updateTheActualBalancesIsGrayWithItsReasonOnceATableIsUntickedForThePerson() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull People.Person checker = People.in(kept, "reconcileAccounts");
@@ -243,7 +243,7 @@ public class AccountsTest {
         return accountsOf(kept).getString("find { it.name == 'Bank' }.id");
     }
 
-    @Test(description = "An account form whose body cannot be read is not found, and no account changes", testName = "f0a659cc-86b2-43e5-b71c-24cab8c6632d", priority = 16)
+    @Test(description = "An account form whose body cannot be read is not found, and no account changes", testName = "f0a659cc-86b2-43e5-b71c-24cab8c6632d", priority = 16, groups = "UC-015")
     public void anAccountFormWhoseBodyCannotBeReadIsNotFoundAndNoAccountChanges() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.on(kept, "accounts");
@@ -254,7 +254,7 @@ public class AccountsTest {
         assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
     }
 
-    @Test(description = "An account action there is none of, or one on an account already deleted, is not found", testName = "03ca63d8-5bc8-4e16-95f7-354c21b19e27", priority = 17)
+    @Test(description = "An account action there is none of, or one on an account already deleted, is not found", testName = "03ca63d8-5bc8-4e16-95f7-354c21b19e27", priority = 17, groups = "UC-015")
     public void anAccountActionThereIsNoneOfOrOneOnAnAccountAlreadyDeletedIsNotFound() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Reserve", "type", "bank")).post("/projects/" + kept.projectId() + "/accounts").then().statusCode(200);
@@ -266,7 +266,7 @@ public class AccountsTest {
         assertEquals(accountsOf(kept).getList("name"), List.of("Bank"));
     }
 
-    @Test(description = "Edit opens an account's form with its name and no type, and saving renames it", testName = "02977ad8-b665-4b84-8870-c7ef712fd458", priority = 18)
+    @Test(description = "Edit opens an account's form with its name and no type, and saving renames it", testName = "02977ad8-b665-4b84-8870-c7ef712fd458", priority = 18, groups = "UC-015")
     public void editOpensAnAccountsFormWithItsNameAndNoTypeAndSavingRenamesIt() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
         bank(page).click();
@@ -280,7 +280,7 @@ public class AccountsTest {
     }
 
     @Test(description = "Whoever may not add, edit, disable or delete accounts is refused each by its address, and no account changes",
-            testName = "710dfdab-52c2-45de-9e81-774bcaf9a215", priority = 19)
+            testName = "710dfdab-52c2-45de-9e81-774bcaf9a215", priority = 19, groups = "UC-015")
     public void whoeverMayNotAddEditDisableOrDeleteAccountsIsRefusedEachByItsAddressAndNoAccountChanges() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String bank = bankOf(kept);

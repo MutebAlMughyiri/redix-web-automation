@@ -23,7 +23,7 @@ import static redix.support.Web.element;
 /** The web's Notifications (redix-api #175, UC-036), for a new manager whose project the admin approved through the API. */
 public class NotificationsTest {
     @Test(description = "A project's approval shows in Notifications, counted in the top bar, and opening it brings the project's Home in front",
-            testName = "7e3a1c5b-9d4f-4b2e-a6c8-2d0f5b9e3a71", priority = 1)
+            testName = "7e3a1c5b-9d4f-4b2e-a6c8-2d0f5b9e3a71", priority = 1, groups = "UC-036")
     public void aProjectsApprovalShowsInNotificationsCountedInTheTopBarAndOpeningItBringsTheProjectsHomeInFront() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
@@ -39,7 +39,7 @@ public class NotificationsTest {
         assertThat(element("web.notifications.count")).isHidden();
     }
 
-    @Test(description = "The unread count keeps its name for a screen reader once a notification is opened", testName = "c0c518d8-94d1-4cd1-9795-37d7144ce531", priority = 2)
+    @Test(description = "The unread count keeps its name for a screen reader once a notification is opened", testName = "c0c518d8-94d1-4cd1-9795-37d7144ce531", priority = 2, groups = "UC-036")
     public void theUnreadCountKeepsItsNameForAScreenReaderOnceANotificationIsOpened() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         given(Api.as(People.token(People.newcomer()))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201);
@@ -54,7 +54,7 @@ public class NotificationsTest {
         assertThat(count).hasAttribute("aria-label", Words.of("ar", "notifications.title"));
     }
 
-    @Test(description = "A notification about an entry opens Entries with the entry in the details panel", testName = "b586b31a-b4da-4822-aadb-a0773aa78bb5", priority = 3)
+    @Test(description = "A notification about an entry opens Entries with the entry in the details panel", testName = "b586b31a-b4da-4822-aadb-a0773aa78bb5", priority = 3, groups = "UC-036")
     public void aNotificationAboutAnEntryOpensEntriesWithTheEntryInTheDetailsPanel() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
         given(Api.as(People.token(People.in(kept, "rejectEntries")))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + kept.entryIds().get(0) + "/reject")
@@ -67,7 +67,7 @@ public class NotificationsTest {
         assertThat(element("entry.reason")).hasText("Wrong amount");
     }
 
-    @Test(description = "A request to join opens Join requests with the request in its list, as the app's notification does", testName = "cfd93f93-f850-4e3c-966a-d945c1f0f0d1", priority = 4)
+    @Test(description = "A request to join opens Join requests with the request in its list, as the app's notification does", testName = "cfd93f93-f850-4e3c-966a-d945c1f0f0d1", priority = 4, groups = "UC-036")
     public void aRequestToJoinOpensJoinRequestsWithTheRequestInItsList() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull People.Person person = People.newcomer();
@@ -80,7 +80,7 @@ public class NotificationsTest {
         assertThat(element("joinRequests.row." + request + ".title")).hasText(person.displayName());
     }
 
-    @Test(description = "A join approved opens the project's Home for the person let in, as the app's notification does", testName = "8a9b3584-9eaa-4463-b901-d026b27371f9", priority = 5)
+    @Test(description = "A join approved opens the project's Home for the person let in, as the app's notification does", testName = "8a9b3584-9eaa-4463-b901-d026b27371f9", priority = 5, groups = "UC-036")
     public void aJoinApprovedOpensTheProjectsHomeForThePersonLetIn() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull People.Person person = People.newcomer();

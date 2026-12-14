@@ -33,7 +33,7 @@ public class PermissionRequestsTest {
     }
 
     @Test(description = "Ask for permissions sends a request, My permissions says it waits, and Withdraw takes it back", testName = "8d2c7b51-3e4a-4f6b-9c1d-7a5e2f8b0c63",
-            priority = 1)
+            priority = 1, groups = "UC-008")
     public void askForPermissionsSendsARequestMyPermissionsSaysItWaitsAndWithdrawTakesItBack() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.generateReports.input")).isChecked();
@@ -46,7 +46,7 @@ public class PermissionRequestsTest {
     }
 
     @Test(description = "A request rejected with its reason is said rejected; one approved changes the permissions", testName = "4f9e1a27-6b3c-4d8e-a5f2-0c7b9d3e6a14",
-            priority = 2)
+            priority = 2, groups = "UC-008")
     public void aRequestRejectedWithItsReasonIsSaidRejectedOneApprovedChangesThePermissions() {
         final @NotNull Page page = Web.on(Ledger.withNoEntries(), "myPermissions");
         askToGiveUpGeneratingReports("Reports are someone else's");
@@ -65,7 +65,7 @@ public class PermissionRequestsTest {
         assertThat(element("myPermissions.generateReports.input")).not().isChecked();
     }
 
-    @Test(description = "A request never asks for a server-wide permission nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3)
+    @Test(description = "A request never asks for a server-wide permission nor for reading the project", testName = "cad2a5d4-1ed3-44a7-bf10-2105aa06efdd", priority = 3, groups = "UC-007")
     public void aRequestNeverAsksForAServerWidePermissionNorForReadingTheProject() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
@@ -75,7 +75,7 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.readProject.input")).isDisabled();
     }
 
-    @Test(description = "A request starts from what the person holds so it asks only for what they lack", testName = "43576d5a-8f56-4f3b-836a-b558e0e68440", priority = 4)
+    @Test(description = "A request starts from what the person holds so it asks only for what they lack", testName = "43576d5a-8f56-4f3b-836a-b558e0e68440", priority = 4, groups = "UC-007")
     public void aRequestStartsFromWhatThePersonHoldsSoItAsksOnlyForWhatTheyLack() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.generateReports.input")).isChecked();
@@ -83,7 +83,7 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.generateReports.input")).isChecked();
     }
 
-    @Test(description = "A request gives up only a permission the person holds", testName = "638e8ee2-c7fb-4dd1-b0fc-e571e14f091e", priority = 5)
+    @Test(description = "A request gives up only a permission the person holds", testName = "638e8ee2-c7fb-4dd1-b0fc-e571e14f091e", priority = 5, groups = "UC-007")
     public void aRequestGivesUpOnlyAPermissionThePersonHolds() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         assertThat(element("myPermissions.removeApprovedEntries.input")).not().isChecked();
@@ -91,7 +91,7 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.removeApprovedEntries.input")).not().isChecked();
     }
 
-    @Test(description = "A request asks for a reason", testName = "3a1aa4b6-dfd9-432e-9675-17d6db7a39db", priority = 6)
+    @Test(description = "A request asks for a reason", testName = "3a1aa4b6-dfd9-432e-9675-17d6db7a39db", priority = 6, groups = "UC-007")
     public void aRequestAsksForAReason() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
@@ -102,7 +102,7 @@ public class PermissionRequestsTest {
         assertFalse(Web.refuses("permissionRequest.reason"), "a reason");
     }
 
-    @Test(description = "A request's reason holds the API's longest reason", testName = "8903fe52-956f-4de6-9938-47c6759e0382", priority = 7)
+    @Test(description = "A request's reason holds the API's longest reason", testName = "8903fe52-956f-4de6-9938-47c6759e0382", priority = 7, groups = "UC-007")
     public void aRequestsReasonHoldsTheApisLongestReason() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
@@ -111,7 +111,7 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.reason")).hasAttribute("maxlength", Limits.of("permissionReasonMaxLength"));
     }
 
-    @Test(description = "A request that changes nothing cannot be sent", testName = "ee6dbef5-2e5d-4718-bc5f-6d2e6e06df84", priority = 8)
+    @Test(description = "A request that changes nothing cannot be sent", testName = "ee6dbef5-2e5d-4718-bc5f-6d2e6e06df84", priority = 8, groups = "UC-007")
     public void aRequestThatChangesNothingCannotBeSent() {
         Web.on(Ledger.withNoEntries(), "myPermissions");
         element("myPermissions.ask").click();
@@ -122,7 +122,7 @@ public class PermissionRequestsTest {
         assertThat(element("permissionRequest.send")).isDisabled();
     }
 
-    @Test(description = "My permissions keeps the tables' heading over their ticks", testName = "88cacb77-eee1-4c79-82be-591d2fc41635", priority = 9)
+    @Test(description = "My permissions keeps the tables' heading over their ticks", testName = "88cacb77-eee1-4c79-82be-591d2fc41635", priority = 9, groups = "UC-007")
     public void myPermissionsKeepsTheTablesHeadingOverTheirTicks() {
         Web.on(Ledger.withEntries(List.of(1200), List.of()), "myPermissions");
         final @NotNull BoundingBox heading = element("tables.heading").boundingBox(), ticks = element("tables.ticks").boundingBox();
