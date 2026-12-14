@@ -113,6 +113,17 @@ public final class Ledger {
         return new Kept(project.manager(), project.projectId(), ids);
     }
 
+    /** A new manager's approved project whose bank holds amount: an approved entry of amount on Excavation, its movement minus, money coming back. */
+    public static @NotNull Kept withMoneyBack(final int amount) {
+        final @NotNull Started project = started();
+        final @NotNull String id = UUID.randomUUID().toString();
+        given(Api.as(project.token())).body(Map.of("id", id, "itemId", project.item(), "tableId", project.table(), "date", LocalDate.now().minusDays(1).toString(),
+                "amount", amount, "movement", "minus", "accountId", project.account(), "paymentMethodId", project.method(), "description", "Refund", "submit", true))
+                .post(project.path() + "/entries").then().statusCode(201);
+        given(Api.as(project.token())).body(Map.of("entryIds", List.of(id))).post(project.path() + "/entries/approve").then().statusCode(200);
+        return new Kept(project.manager(), project.projectId(), List.of(id));
+    }
+
     /** A new manager's approved project with a waiting entry of 100 for each of names, each naming a supplier of that name added for it, newest last. */
     public static @NotNull Kept withEntriesNaming(final @NotNull List<String> names) {
         final @NotNull Started project = started();
