@@ -11,6 +11,10 @@ import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.FilePayload;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
+import java.util.UUID;
+import redix.support.People;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -168,5 +172,48 @@ public class DocumentsTest {
         element("documentForm.save").click();
         assertThat(element("documentForm.refusal")).hasText(Words.of("ar", "documents.fileTooLarge"));
         assertThat(element("documents.empty")).hasText(Words.of("ar", "documents.none"));
+    }
+
+    @Test(description = "Add document offers each group the documents are in once", testName = "c13ea8a9-e47c-44e7-918a-8af9bf9123c2", priority = 8, groups = "UC-064")
+    public void addDocumentOffersEachGroupTheDocumentsAreInOnce() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
+        addDocument("Ground floor plan", "Plans", "ground.png");
+        addDocument("First floor plan", "Plans", "first.png");
+        addDocument("Permit", "", "permit.png");
+        element("documents.add").click();
+        assertThat(page.locator("[id^='documentForm.groupOption.']")).hasCount(1);
+        assertThat(element("documentForm.groupOption.0")).hasAttribute("value", "Plans");
+    }
+
+    @Test(description = "A document form sent without a file is answered with its form saying a file is required", testName = "66547695-50fa-4247-a2af-aca8193bc950", priority = 9, groups = "UC-064")
+    public void aDocumentFormSentWithoutAFileIsAnsweredWithItsFormSayingAFileIsRequired() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
+        final @NotNull String answer = page.request().post(Web.URL + "/document/new/add", RequestOptions.create().setMultipart(FormData.create().set("name", "Permit"))).text();
+        assertTrue(answer.contains(Words.of("ar", "documents.fileRequired")), "the form says a file is required");
+        page.reload();
+        assertThat(element("documents.empty")).isVisible();
+    }
+
+    @Test(description = "Adding or removing a document without its permission, one the project does not hold, and any document outside a project are refused by their addresses",
+            testName = "8b5a2070-329e-4990-b543-18f682c52b55", priority = 10, groups = "UC-064")
+    public void addingOrRemovingADocumentWithoutItsPermissionOneTheProjectDoesNotHoldAndAnyDocumentOutsideAProjectAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page managers = Web.on(kept, "documents");
+        addDocument("Permit", "", "permit.png");
+        final @NotNull String permit = row(managers, "Permit").getAttribute("id").substring("documents.document.".length());
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull RequestOptions file = RequestOptions.create().setMultipart(FormData.create().set("name", "Deed").set("file", new FilePayload("deed.png", "image/png", PICTURE)));
+        Assert.assertEquals(managers.request().get(Web.URL + "/details/document/" + elsewhere).status(), 404);
+        Assert.assertEquals(managers.request().post(Web.URL + "/document/" + elsewhere + "/remove").status(), 404);
+        final @NotNull Page reader = Web.on(kept, People.bare(kept, "seeDocuments"), "documents");
+        Assert.assertEquals(reader.request().get(Web.URL + "/details/document/new").status(), 404);
+        Assert.assertEquals(reader.request().post(Web.URL + "/document/new/add", file).status(), 403);
+        Assert.assertEquals(reader.request().post(Web.URL + "/document/" + permit + "/remove").status(), 403);
+        final @NotNull Page outside = Web.page();
+        Web.signIn(People.newcomer());
+        Assert.assertEquals(outside.request().post(Web.URL + "/document/new/add", file).status(), 404);
+        Assert.assertEquals(outside.request().post(Web.URL + "/document/" + permit + "/remove").status(), 404);
+        Assert.assertEquals(outside.request().get(Web.URL + "/attachment/" + permit).status(), 404);
+        assertThat(row(Web.on(kept, "documents"), "Permit")).isVisible();
     }
 }
