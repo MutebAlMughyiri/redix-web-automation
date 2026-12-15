@@ -95,4 +95,19 @@ public class HistoryTest {
         Web.signIn(People.newcomer());
         assertEquals(outsider.request().get(Web.URL + "/project-history").status(), 404);
     }
+
+    @Test(description = "The project history says a permission by its word and the name a renamed account had", testName = "f88fa7b4-b33d-4187-9baf-b4bd49481dd3", priority = 6, groups = "UC-069")
+    public void theProjectHistorySaysAPermissionByItsWordAndTheNameARenamedAccountHad() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String accounts = "/projects/" + kept.projectId() + "/accounts";
+        final @NotNull String bank = given(Api.as(token)).get(accounts).then().statusCode(200).extract().path("find { it.type == 'bank' }.id");
+        given(Api.as(token)).body(Map.of("name", "Reserve")).put(accounts + "/" + bank).then().statusCode(200);
+        People.in(kept, "seeAccounts");
+        final @NotNull Page page = Web.atHome(kept);
+        element("web.item.projectHistory").click();
+        final @NotNull Locator lines = page.locator("[id^='projectHistory.what.']");
+        assertThat(lines.filter(new Locator.FilterOptions().setHasText(Words.of("ar", "history.nameWas").replace("{0}", "Bank"))).first()).containsText("Reserve");
+        assertThat(lines.filter(new Locator.FilterOptions().setHasText(Words.of("ar", "permissions.seeAccounts"))).first()).isVisible();
+    }
 }
