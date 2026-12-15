@@ -13,6 +13,13 @@ on:
 jobs:
   web:
     runs-on: ubuntu-latest
+    # Every case in the light theme and in the dark, side by side, which the web follows until Settings chooses one (redix-api #158).
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+    env:
+      REDIX_WEB_THEME: ${{ matrix.theme }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,6 +53,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: report
+          name: report-${{ matrix.theme }}
           path: redix-web-automation/reports
           if-no-files-found: ignore

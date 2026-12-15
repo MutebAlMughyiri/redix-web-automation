@@ -41,6 +41,7 @@ assertThat(element("web.person")).hasText(person.displayName());
 | `REDIX_ADMIN_EMAIL` | The admin's email, that server's `REDIX_Admin__Email` | required |
 | `REDIX_EMAIL_FOLDER` | The Dev server's email folder (its `REDIX_Email__Folder`), where the tests read the codes it would have sent | `emails` |
 | `REDIX_HEADLESS` | `false` shows Chrome while the tests run | `true` |
+| `REDIX_WEB_THEME` | The theme the browser asks for, `light` or `dark`, which the web follows until Settings chooses one; CI runs the suite in both (redix-api #158) | `light` |
 
 Start the Dev server from redix-api (`go-backend`, `REDIX_Environment=Dev`, which serves its web on 5020), then run `mvn test`, or a test
 from Testin with `F5`. Never point them at qa: they make projects and people. They drive the Chrome installed on the machine; Playwright

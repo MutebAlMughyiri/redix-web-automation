@@ -8,11 +8,13 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.ColorScheme;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import com.microsoft.playwright.Playwright;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -25,6 +27,9 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 public final class Web {
     /** The web's address: REDIX_WEB_URL, or the Dev server's web on this machine, never qa. */
     public static final @NotNull String URL = System.getenv().getOrDefault("REDIX_WEB_URL", "http://127.0.0.1:5020");
+
+    /** The theme every case's browser asks for, REDIX_WEB_THEME, light or dark: the web follows it until Settings chooses one, so the suite runs in both (redix-api #158). */
+    private static final @NotNull ColorScheme THEME = ColorScheme.valueOf(System.getenv().getOrDefault("REDIX_WEB_THEME", "light").toUpperCase(Locale.ROOT));
 
     /** The window a case opens, a laptop's: wide enough for the side menu, the content and a panel. */
     public static final int WIDTH = 1366, HEIGHT = 700;
@@ -60,7 +65,7 @@ public final class Web {
 
     private static synchronized @NotNull Page opened(final @NotNull Browser.NewContextOptions options) {
         close();
-        context = browser.newContext(options);
+        context = browser.newContext(options.setColorScheme(THEME));
         page = context.newPage();
         page.navigate("/");
         return page;
