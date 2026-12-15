@@ -15,9 +15,11 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 
 /** The web's Notifications (redix-api #175, UC-036), for a new manager whose project the admin approved through the API. */
@@ -92,5 +94,24 @@ public class NotificationsTest {
         page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.joinRequestApproved"))).click();
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
         assertThat(element("home.title")).isVisible();
+    }
+
+    @Test(description = "A rejected request to join, about a project the person may not open, stays on Notifications once opened; one that is not theirs is refused by its address",
+            testName = "09828548-af40-44fb-8937-5c82cd4a75f7", priority = 6, groups = "UC-036")
+    public void aRejectedRequestToJoinAboutAProjectThePersonMayNotOpenStaysOnNotificationsOnceOpenedOneThatIsNotTheirsIsRefusedByItsAddress() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person person = People.newcomer();
+        final @NotNull String request = given(Api.as(People.token(person))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201).extract().path("id");
+        given(Api.as(People.token(kept.manager()))).body(Map.of("reason", "We are full this year")).post("/projects/" + kept.projectId() + "/join-requests/" + request + "/reject")
+                .then().statusCode(200);
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("web.notifications").click();
+        final @NotNull Locator rejected = page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.joinRequestRejected")));
+        assertThat(rejected).hasClass("unread");
+        rejected.click();
+        assertThat(element("notifications.title")).isVisible();
+        assertThat(rejected).not().hasClass("unread");
+        assertEquals(page.request().get(Web.URL + "/notification/" + UUID.randomUUID() + "/open").status(), 404);
     }
 }
