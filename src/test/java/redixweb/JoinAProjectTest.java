@@ -5,6 +5,8 @@ package redixweb;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
@@ -18,6 +20,7 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -174,5 +177,38 @@ public class JoinAProjectTest {
         final @NotNull String in = "find { it.email == '" + person.email() + "' }.projects.find { it.projectId == '" + kept.projectId() + "' }";
         assertEquals(held.getString(in + ".roleName"), "Site engineer");
         assertEquals(held.getList(in + ".unseenTables").size(), 1);
+    }
+
+    @Test(description = "Access existing project says why a project that does not exist cannot be joined", testName = "8c49c480-559f-40b5-9bd2-cd9759c91ccb", priority = 8, groups = "UC-075")
+    public void accessExistingProjectSaysWhyAProjectThatDoesNotExistCannotBeJoined() {
+        final @NotNull Person person = People.newcomer();
+        onTheProjectMenu(person);
+        element("projects.join").click();
+        element("joinProject.projectId").fill(UUID.randomUUID().toString());
+        element("joinProject.send").click();
+        assertThat(element("web.content")).containsText(Words.of("ar", "joinProject.noSuchProject"));
+        assertEquals(mine(person), List.of());
+    }
+
+    @Test(description = "A join request is refused by its address with no reason, signed out, outside the project, without the permission to decide it, or once it is not waiting",
+            testName = "39a6b492-a58a-4983-bd78-29c06b162ec6", priority = 9, groups = "UC-075")
+    public void aJoinRequestIsRefusedByItsAddressWithNoReasonSignedOutOutsideTheProjectWithoutThePermissionToDecideItOrOnceItIsNotWaiting() {
+        final @NotNull Ledger.Kept kept = Ledger.empty();
+        final @NotNull String request = asked(People.newcomer(), kept);
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull Page managers = Web.on(kept, "joinRequests");
+        assertTrue(managers.request().get(Web.URL + "/tab/joinRequest?request=" + elsewhere).text().contains("joinRequests.title"), "Join requests in its place");
+        assertEquals(managers.request().get(Web.URL + "/details/join-request/" + elsewhere + "/reject").status(), 404);
+        final @NotNull String noReason = managers.request().post(Web.URL + "/join-request/" + request + "/reject", RequestOptions.create().setForm(FormData.create().set("reason", "")))
+                .text();
+        assertTrue(noReason.contains(Words.of("ar", "permissionRequests.reasonRequired")), noReason);
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        assertEquals(member.request().post(Web.URL + "/join-request/" + request + "/approve").status(), 403);
+        final @NotNull Page outsider = Web.page();
+        Web.signIn(People.newcomer());
+        assertEquals(outsider.request().post(Web.URL + "/join-request/" + request + "/approve").status(), 404);
+        assertTrue(Web.page().request().post(Web.URL + "/join-request/" + request + "/reject").text().contains("signIn.login"), "signed out");
+        Web.on(kept, "joinRequests");
+        assertThat(element("joinRequests.row." + request + ".title")).isVisible();
     }
 }
