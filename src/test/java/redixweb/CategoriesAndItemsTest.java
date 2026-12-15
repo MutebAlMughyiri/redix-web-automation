@@ -5,6 +5,8 @@ package redixweb;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SelectOption;
 import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
@@ -18,6 +20,7 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -895,5 +898,42 @@ public class CategoriesAndItemsTest {
         popupClosed();
         openTable(page, "Excavation", "Excavation");
         assertThat(inTable(page, "مرتجع")).isChecked();
+    }
+
+    @Test(description = "A main category is renamed from its menu, and a blank name sent by its address is refused in the popup that asked it",
+            testName = "6840ccf2-95da-4981-82f0-94c67d6bfb20", priority = 54, groups = "UC-012")
+    public void aMainCategoryIsRenamedFromItsMenuAndABlankNameSentByItsAddressIsRefusedInThePopupThatAskedIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String finishing = Ledger.addCategory(kept, "Finishing", false);
+        final @NotNull Page page = Web.on(kept, "items");
+        categoryAct(page, "Finishing", "rename");
+        assertThat(element("category.name")).hasValue("Finishing");
+        element("category.name").fill("Fit-out");
+        element("category.save").click();
+        popupClosed();
+        assertThat(category(page, "Fit-out")).isVisible();
+        final @NotNull String invalid = Words.of("ar", "categories.invalidName");
+        for (final @NotNull String path : List.of("/structure/category/" + finishing + "/rename", "/structure/category/new/add", "/structure/item/new/add")) {
+            final @NotNull String answer = page.request().post(Web.URL + path, RequestOptions.create().setForm(FormData.create().set("name", " ").set("side", "revenue"))).text();
+            assertTrue(answer.contains(invalid), path + ": " + answer);
+        }
+        assertThat(category(page, "Fit-out")).isVisible();
+    }
+
+    @Test(description = "Items is refused by its address for a line the project does not hold, a popup there is none of, and whoever may not change the structure",
+            testName = "19abbe42-ea44-47bd-b45e-dfc14b86fc08", priority = 55, groups = "UC-012")
+    public void itemsIsRefusedByItsAddressForALineTheProjectDoesNotHoldAPopupThereIsNoneOfAndWhoeverMayNotChangeTheStructure() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String finishing = Ledger.addCategory(kept, "Finishing", false);
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull Page managers = Web.on(kept, "items");
+        assertEquals(managers.request().get(Web.URL + "/popup/structure/category/" + elsewhere + "?asking=rename").status(), 404);
+        assertEquals(managers.request().get(Web.URL + "/popup/structure/category/" + finishing + "?asking=side").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/structure/category/" + elsewhere + "/rename").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/structure/category/abc/reorder").status(), 404);
+        final @NotNull Page reader = Web.on(kept, People.in(kept, "seeStructure"), "items");
+        assertEquals(reader.request().post(Web.URL + "/structure/category/new/add").status(), 403);
+        assertEquals(reader.request().post(Web.URL + "/structure/reorder").status(), 403);
+        assertEquals(reader.request().post(Web.URL + "/structure/category/" + finishing + "/reorder").status(), 403);
     }
 }
