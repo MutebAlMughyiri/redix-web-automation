@@ -14,6 +14,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -60,5 +61,19 @@ public class EmailsTest {
         page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.addedToProject"))).click();
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
         assertThat(element("home.title")).isVisible();
+    }
+
+    @Test(description = "UC-077 R3: a notice's emailed link opens its notification on the web, after the sign-in when no one is signed in", testName = "11c9d795-6240-43b7-a855-6a313f871a6b",
+            priority = 3, groups = "UC-077")
+    public void aNoticesEmailedLinkOpensItsNotificationAfterTheSignIn() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
+        given(Api.as(People.token(People.in(kept, "rejectEntries")))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + kept.entryIds().get(0) + "/reject")
+                .then().statusCode(200);
+        final @NotNull String notice = given(Api.as(People.token(kept.manager()))).get("/notifications").then().statusCode(200).extract().path("find { it.kind == 'entryRejected' }.id");
+        final @NotNull Page page = Web.page();
+        page.navigate("/notification/" + notice + "/open");
+        Web.signIn(kept.manager());
+        assertThat(element("web.tab.entries")).hasAttribute("aria-selected", "true");
+        assertThat(element("entry.reason")).hasText("Wrong amount");
     }
 }

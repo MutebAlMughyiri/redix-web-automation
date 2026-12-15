@@ -4,10 +4,13 @@
 package redixweb;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Web;
 import redix.support.Words;
+
+import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
@@ -42,5 +45,24 @@ public class PhoneGetsTheAppPageTest {
         page.navigate("/");
         assertThat(element("signIn.login")).isVisible();
         assertThat(element("phone.page")).hasCount(0);
+    }
+
+    @Test(description = "Safari and Chrome on a phone get the phone page; an iPad, a computer and a phone asking for the desktop site get the sign-in", testName = "c6c3f85b-06dc-4270-8102-8e9aff68b010",
+            priority = 4, groups = "UC-002")
+    public void eachBrowserGetsItsPageByWhatItSaysItIs() {
+        final @NotNull Page page = Web.page();
+        final @NotNull String computer = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+        final @NotNull Map<String, RequestOptions> phonePage = Map.of(
+                "iPhone's Safari", RequestOptions.create().setHeader("User-Agent",
+                        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"),
+                "Android's Chrome", RequestOptions.create().setHeader("User-Agent",
+                        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36").setHeader("Sec-CH-UA-Mobile", "?1"));
+        final @NotNull Map<String, RequestOptions> signIn = Map.of(
+                "iPad's Safari", RequestOptions.create().setHeader("User-Agent",
+                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"),
+                "a computer's Chrome", RequestOptions.create().setHeader("User-Agent", computer).setHeader("Sec-CH-UA-Mobile", "?0"),
+                "a phone's Chrome asking for the desktop site", RequestOptions.create().setHeader("User-Agent", computer).setHeader("Sec-CH-UA-Mobile", "?0"));
+        phonePage.forEach((browser, asked) -> assertEquals(page.request().get(Web.URL + "/", asked).text().contains("id=\"phone.page\""), true, browser));
+        signIn.forEach((browser, asked) -> assertEquals(page.request().get(Web.URL + "/", asked).text().contains("id=\"phone.page\""), false, browser));
     }
 }

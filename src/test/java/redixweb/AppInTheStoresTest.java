@@ -4,6 +4,7 @@
 package redixweb;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Web;
@@ -45,5 +46,15 @@ public class AppInTheStoresTest {
         }
         assertThat(element("stores.appStore")).hasText("App Store");
         assertThat(element("stores.appGallery")).hasText("AppGallery");
+    }
+
+    @Test(description = "On a window 360 pixels wide the stores' line wraps inside the card and the page does not scroll sideways", testName = "20c56ca0-160c-465f-8417-bdbb44d63f9a",
+            priority = 3, groups = "UC-002")
+    public void onANarrowWindowTheLineWrapsAndThePageDoesNotScroll() {
+        final @NotNull Page page = Web.page("en");
+        page.setViewportSize(360, 700);
+        assertThat(element("signIn.stores")).isVisible();
+        assertThat(element("stores.appGallery")).isInViewport();
+        assertEquals(page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), true, "the page scrolls sideways");
     }
 }
