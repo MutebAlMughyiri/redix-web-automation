@@ -248,4 +248,30 @@ public class ProjectFilesTest {
         final @NotNull Page signedOut = Web.page();
         Assert.assertTrue(signedOut.request().post(Web.URL + "/load-file/preview").text().contains("signIn.login"), "signed out");
     }
+
+    @Test(description = "A refused entry row is placed by its number in its table", testName = "18738e42-d704-4419-a44a-38778c6a716a", priority = 12, groups = "UC-071")
+    public void aRefusedEntryRowIsPlacedByItsNumberInItsTable() {
+        Web.atHome(Ledger.withNoEntries());
+        final @NotNull String day = LocalDate.now().minusDays(1).toString();
+        final @NotNull FilePayload file = projectFile("\"columns\":[{\"name\":\"التكلفة\",\"holds\":\"entryAmount\",\"showInReports\":true}],"
+                + "\"categories\":[{\"name\":\"\",\"isRevenue\":false,\"items\":[{\"name\":\"الحراسة\",\"side\":\"expenses\",\"tables\":[{\"name\":\"الحراسة\","
+                + "\"columns\":[{\"name\":\"التكلفة\"}],\"rows\":[{\"التاريخ\":\"" + day + "\",\"الوصف\":\"Night guard\",\"الحساب\":\"Bank\",\"التكلفة\":75},"
+                + "{\"التاريخ\":\"" + day + "\",\"الوصف\":\"Day guard\",\"الحساب\":\"Nowhere\",\"التكلفة\":60}]}]}]}]");
+        fromMoreInfo("importFile");
+        element("loadFile.file").setInputFiles(file);
+        assertThat(element("loadFile.place.0")).hasText("الحراسة · الحراسة · #2");
+    }
+
+    @Test(description = "A file naming its periodic report says its number once loaded", testName = "e695ac58-0893-4d6b-a6d8-a1031242713a", priority = 13, groups = "UC-071")
+    public void aFileNamingItsPeriodicReportSaysItsNumberOnceLoaded() {
+        Web.atHome(Ledger.withNoEntries());
+        final @NotNull String day = LocalDate.now().minusDays(1).toString();
+        final @NotNull FilePayload file = projectFile("\"report\":{\"number\":3,\"date\":\"" + day + "\",\"time\":\"10:00\"}," + "\"columns\":[{\"name\":\"التكلفة\",\"holds\":\"entryAmount\",\"showInReports\":true}],"
+                + "\"categories\":[{\"name\":\"\",\"isRevenue\":false,\"items\":[{\"name\":\"الحراسة\",\"side\":\"expenses\",\"tables\":[{\"name\":\"الحراسة\","
+                + "\"columns\":[{\"name\":\"التكلفة\"}],\"rows\":[{\"التاريخ\":\"" + day + "\",\"الوصف\":\"Night guard\",\"الحساب\":\"Bank\",\"التكلفة\":75}]}]}]}]");
+        fromMoreInfo("importFile");
+        element("loadFile.file").setInputFiles(file);
+        element("loadFile.confirm").click();
+        assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.loadFileDone").replace("{0}", "1").replace("{1}", "1").replace("{2}", "3"));
+    }
 }

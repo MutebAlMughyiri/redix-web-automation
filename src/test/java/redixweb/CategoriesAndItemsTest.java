@@ -952,4 +952,13 @@ public class CategoriesAndItemsTest {
         final @NotNull Page member = Web.atHome(kept, People.in(kept, "seeStructure"));
         assertEquals(member.request().post(Web.URL + "/table/" + item + "/new/add", typed).status(), 403);
     }
+
+    @Test(description = "A contract's value typed that is no number is refused", testName = "d29cf85a-4569-4abd-b3c8-bcf4050f73cd", priority = 57, groups = "UC-012")
+    public void aContractsValueTypedThatIsNoNumberIsRefused() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.atHome(kept);
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("typed", "on").set("name", "Earthworks").set("contract", "on")
+                .set("value", "abc"));
+        assertTrue(page.request().post(Web.URL + "/table/" + Ledger.excavation(kept) + "/new/add", typed).text().contains(Words.of("ar", "categories.invalidValue")));
+    }
 }

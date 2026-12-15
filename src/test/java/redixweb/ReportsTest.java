@@ -7,6 +7,7 @@ import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -17,6 +18,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -248,5 +250,35 @@ public class ReportsTest {
         assertThat(page.locator("tr[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first()).isVisible();
         element("itemReports.search").fill("No such item");
         assertThat(page.locator("tbody[id^='itemReports.category.']")).hasCount(0);
+    }
+
+    @Test(description = "A periodic report lists its revenue by category, and what waits on each side", testName = "e8903923-3b6a-45dd-8ae2-bf6df6cda28c", priority = 14, groups = "UC-053")
+    public void aPeriodicReportListsItsRevenueByCategoryAndWhatWaitsOnEachSide() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of(50));
+        Ledger.addCapital(kept, "Partner A");
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull JsonPath tables = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract().jsonPath();
+        final @NotNull String capital = "collectMany { it.items }.find { it.isRevenue }";
+        final @NotNull String account = given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id");
+        final @NotNull List<String> ids = new ArrayList<>();
+        for (final int amount : List.of(900, 300)) {
+            final @NotNull String id = UUID.randomUUID().toString();
+            given(Api.as(token)).body(Map.of("id", id, "itemId", tables.getString(capital + ".id"), "tableId", tables.getString(capital + ".tables[0].id"),
+                    "date", LocalDate.now().minusDays(1).toString(), "amount", amount, "movement", "plus", "accountId", account, "description", "Capital", "submit", true))
+                    .post(path + "/entries").then().statusCode(201);
+            ids.add(id);
+        }
+        given(Api.as(token)).body(Map.of("entryIds", List.of(ids.get(0)))).post(path + "/entries/approve").then().statusCode(200);
+        Web.on(kept, "reports");
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        element("reports.periodic.1").click();
+        assertThat(element("periodicReport.line.revenue.0.label")).hasText("رأس المال");
+        assertThat(element("periodicReport.line.revenue.0")).hasText("900.00");
+        assertThat(element("periodicReport.line.surplus.pendingExpenses.label")).hasText(Words.of("ar", "reports.pendingExpenses") + " (1)");
+        assertThat(element("periodicReport.line.surplus.pendingExpenses")).hasText("50.00");
+        assertThat(element("periodicReport.line.surplus.pendingRevenue.label")).hasText(Words.of("ar", "reports.pendingRevenue") + " (1)");
+        assertThat(element("periodicReport.line.surplus.pendingRevenue")).hasText("300.00");
     }
 }
