@@ -87,4 +87,35 @@ public class ApprovalsTest {
         assertThat(page.locator("td.rejected")).hasCount(1);
         assertThat(page.locator("td.rejected")).containsText("Duplicate invoice");
     }
+
+    @Test(description = "The approval history narrows to a kind of entry", testName = "5dcd7575-38a8-4190-beaa-89dec6859dcb", priority = 6, groups = "UC-032")
+    public void theApprovalHistoryNarrowsToAKindOfEntry() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = Web.on(kept, "approvals");
+        element("approvals.history").click();
+        final @NotNull Locator lines = page.locator("[id^='approvalHistory.line.']");
+        assertThat(lines).hasCount(1);
+        Web.openSearch("approvalHistory");
+        for (final @NotNull String kind : List.of("contractorPayment", "purchase")) {
+            element("approvalHistory.filter").click();
+            element("approvalHistory.kindChoice.label").click();
+            element("approvalHistory.kind." + kind).click();
+            page.keyboard().press("Escape");
+            assertThat(lines).hasCount(kind.equals("purchase") ? 1 : 0);
+        }
+        assertThat(element("approvalHistory.kindChoice.chosen")).hasText(Words.of("ar", "approvals.purchases"));
+    }
+
+    @Test(description = "A reason typed is the rejection's reason, over a quick one chosen", testName = "632b9c02-49ff-47ad-b4aa-89449d442ceb", priority = 7, groups = "UC-032")
+    public void aReasonTypedIsTheRejectionsReasonOverAQuickOneChosen() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200));
+        Web.on(kept, "approvals");
+        element("approvals.item." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.reject").click();
+        element("reasonSheet.quickReason.3").click();
+        element("reasonSheet.reason").fill("The invoice is of another project");
+        element("reasonSheet.send").click();
+        assertThat(element("entry.status")).hasText(Words.of("ar", "entries.rejected"));
+        assertThat(element("entry.reason")).hasText("The invoice is of another project");
+    }
 }

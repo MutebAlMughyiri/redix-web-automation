@@ -26,6 +26,8 @@ import redix.support.Words;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -967,5 +969,29 @@ public class EntriesTest {
                 .text().contains(Words.of("ar", "expenses.invalidDescription")), "describe");
         Ledger.close(kept);
         assertTrue(managers.request().post(Web.URL + "/entry/" + approved + "/approve").text().contains(Words.of("ar", "projects.projectFinished")), "finished");
+    }
+
+    @Test(description = "The kind filter counts more than two chosen, and the period says from or until a date alone", testName = "cde5004c-963c-46eb-88e8-57a881db2fbd", priority = 128, groups = "UC-028")
+    public void theKindFilterCountsMoreThanTwoChosenAndThePeriodSaysFromOrUntilADateAlone() {
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "entries");
+        Web.openSearch("entries");
+        element("entries.filter").click();
+        element("entries.kindChoice.label").click();
+        for (final @NotNull String kind : List.of("purchase", "contractorPayment", "revenue")) {
+            element("entries.kind." + kind).click();
+        }
+        page.keyboard().press("Escape");
+        assertThat(element("entries.kindChoice.chosen")).hasText(Words.of("ar", "filters.chosenCount").replace("{0}", "3"));
+        final @NotNull LocalDate day = LocalDate.now().minusDays(40);
+        final @NotNull String said = day.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        for (final @NotNull List<String> typed : List.of(List.of("entries.from", "filters.since"), List.of("entries.to", "filters.until"))) {
+            element("entries.filter").click();
+            element("entries.period.label").click();
+            element("entries.from").fill("");
+            element("entries.to").fill("");
+            element(typed.get(0)).fill(day.toString());
+            page.keyboard().press("Escape");
+            assertThat(element("entries.period.chosen")).hasText(Words.of("ar", typed.get(1)).replace("{0}", said));
+        }
     }
 }

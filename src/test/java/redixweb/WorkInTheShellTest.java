@@ -411,12 +411,24 @@ public class WorkInTheShellTest {
         assertEquals(page.request().get(Web.URL + "/details/permission-request").status(), 404);
     }
 
-    @Test(description = "A language or a look there is none of is not found, and a tab or a project asked with no session answers the sign-in form", testName = "5f7c1803-ca66-45b0-9516-629fa5489f27", priority = 24, groups = "#161")
-    public void aLanguageOrALookThereIsNoneOfIsNotFoundAndATabOrAProjectAskedWithNoSessionAnswersTheSignInForm() {
+    @Test(description = "A language, a look or a list's columns there is none of is not found, and a tab, a project or a change asked with no session answers the sign-in form", testName = "5f7c1803-ca66-45b0-9516-629fa5489f27", priority = 24, groups = "#161")
+    public void aLanguageALookOrAListsColumnsThereIsNoneOfIsNotFoundAndATabAProjectOrAChangeAskedWithNoSessionAnswersTheSignInForm() {
         final @NotNull Page page = Web.page();
         assertEquals(page.request().get(Web.URL + "/language/fr").status(), 404);
         assertEquals(page.request().get(Web.URL + "/theme/sepia").status(), 404);
         assertTrue(page.request().get(Web.URL + "/tab/entries").text().contains("signIn.login"), "a tab");
         assertTrue(page.request().post(Web.URL + "/project/" + UUID.randomUUID()).text().contains("signIn.login"), "a project");
+        assertTrue(page.request().post(Web.URL + "/column/new/add").text().contains("signIn.login"), "a change");
+        assertEquals(page.request().post(Web.URL + "/columns/suppliers").status(), 404);
+    }
+
+    @Test(description = "A member without a form's permission is refused it by its address", testName = "364a4f97-b67f-4a16-a4d0-ff72d12dd1d5", priority = 25, groups = "#208")
+    public void aMemberWithoutAFormsPermissionIsRefusedItByItsAddress() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(100));
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/users/new", "/reports/issue")) {
+            assertEquals(member.request().post(Web.URL + path).status(), 403, path);
+        }
+        assertEquals(member.request().get(Web.URL + "/details/transfer").status(), 404);
     }
 }

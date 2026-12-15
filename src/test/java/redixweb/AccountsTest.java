@@ -370,4 +370,13 @@ public class AccountsTest {
         assertEquals(member.request().post(Web.URL + "/count").status(), 403);
         assertEquals(member.request().get(Web.URL + "/details/account/new").status(), 404);
     }
+
+    @Test(description = "Updating the actual balances needs every table, as its tab says", testName = "2f87e56a-2973-48a0-9106-6df8bfd9309b", priority = 24, groups = "UC-041")
+    public void updatingTheActualBalancesNeedsEveryTableAsItsTabSays() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull People.Person person = People.in(kept, "reconcileAccounts");
+        People.untick(kept, person, Ledger.excavationTable(kept));
+        final @NotNull Page member = Web.atHome(kept, person);
+        assertTrue(member.request().get(Web.URL + "/tab/reconcile").text().contains(Words.of("ar", "permissions.needsEveryTable")));
+    }
 }
