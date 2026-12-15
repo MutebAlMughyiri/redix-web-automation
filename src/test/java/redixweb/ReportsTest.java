@@ -238,4 +238,15 @@ public class ReportsTest {
         Web.signIn(People.newcomer());
         Assert.assertEquals(outsider.request().get(Web.URL + "/report-file/item/" + item + "/pdf").status(), 404);
     }
+
+    @Test(description = "The item reports' search keeps an item holding the text, and hides a category none holds", testName = "65c97603-4204-4296-b14b-5748f2764ad7", priority = 13, groups = "UC-050")
+    public void theItemReportsSearchKeepsAnItemHoldingTheTextAndHidesACategoryNoneHolds() {
+        final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(100), List.of()));
+        Web.openItem("expenses");
+        Web.openSearch("itemReports");
+        element("itemReports.search").fill("Exca");
+        assertThat(page.locator("tr[id^='itemReports.item.']").filter(new Locator.FilterOptions().setHasText("Excavation")).first()).isVisible();
+        element("itemReports.search").fill("No such item");
+        assertThat(page.locator("tbody[id^='itemReports.category.']")).hasCount(0);
+    }
 }

@@ -322,4 +322,35 @@ public class ContractsTest {
         earthworks(seer).click();
         assertThat(panelAction("contract", "contracts.disable")).isVisible();
     }
+
+    @Test(description = "A contract with no value says what waits without what will remain, and its report says its value is not set", testName = "68c6b598-29a0-42fc-a462-07e6a8a5f695", priority = 20, groups = "UC-020")
+    public void aContractWithNoValueSaysWhatWaitsWithoutWhatWillRemainAndItsReportSaysItsValueIsNotSet() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(0);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 60, true)))).post("/projects/" + kept.projectId() + "/entries/approve")
+                .then().statusCode(200);
+        paid(kept, 40, true);
+        final @NotNull Page page = Web.on(kept, "contracts");
+        earthworks(page).click();
+        assertThat(element("contract.pending")).containsText(Words.of("ar", "contracts.pending"));
+        assertThat(element("contract.pending")).not().containsText(Words.of("ar", "contracts.afterApproval"));
+        panelAction("contract", "contract.report").click();
+        final @NotNull Locator line = page.locator("[id^='itemReport.contract.']");
+        assertThat(line).containsText(Words.of("ar", "reports.valueNotSet"));
+        assertThat(line).not().containsText(Words.of("ar", "reports.remaining"));
+    }
+
+    @Test(description = "A contract's report says its value, what was paid and what remains, and is refused to whoever may not see contract reports", testName = "4fd0b859-b13f-4b6f-8a76-0b1129707510", priority = 21, groups = "UC-020")
+    public void aContractsReportSaysItsValueWhatWasPaidAndWhatRemainsAndIsRefusedToWhoeverMayNotSeeContractReports() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull Page page = Web.on(kept, "contracts");
+        earthworks(page).click();
+        panelAction("contract", "contract.report").click();
+        final @NotNull Locator line = page.locator("[id^='itemReport.contract.']");
+        assertThat(line).containsText(Words.of("ar", "reports.contractValue"));
+        assertThat(line).containsText(Words.of("ar", "reports.remaining"));
+        final @NotNull String contract = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/contracts").then().statusCode(200).extract()
+                .path("[0].id");
+        final @NotNull Page member = Web.atHome(kept, People.in(kept, "seeItemReports"));
+        assertTrue(member.request().get(Web.URL + "/tab/itemReport?contract=" + contract).text().contains(Words.needs("seeContractReports")));
+    }
 }
