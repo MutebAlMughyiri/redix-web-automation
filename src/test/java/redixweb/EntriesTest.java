@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -909,13 +910,15 @@ public class EntriesTest {
         assertThat(element("addEntry.column." + load)).hasValue("12.5");
     }
 
-    @Test(description = "A payment on a contract of no value draws its bar full, and an amount that is no number is refused by its address", testName = "7c8574b1-a4a7-496b-8fa6-fe3f7cfdbb01",
+    @Test(description = "A payment on a contract of no value says its value is not set and draws no bar, and an amount that is no number is refused by its address", testName = "7c8574b1-a4a7-496b-8fa6-fe3f7cfdbb01",
             priority = 124, groups = "UC-022")
-    public void aPaymentOnAContractOfNoValueDrawsItsBarFullAndAnAmountThatIsNoNumberIsRefusedByItsAddress() {
+    public void aPaymentOnAContractOfNoValueSaysItsValueIsNotSetAndDrawsNoBarAndAnAmountThatIsNoNumberIsRefusedByItsAddress() {
         final @NotNull Page page = Web.on(Ledger.withContract(0), "entries");
         element("entries.new").click();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Earthworks (Excavation)"));
-        assertThat(element("addEntry.progress")).hasAttribute("value", "100");
+        assertThat(element("addEntry.value")).hasText(Words.of("ar", "contracts.valueNotSet"));
+        assertThat(element("addEntry.remaining")).hasCount(0);
+        assertThat(element("addEntry.progress")).hasCount(0);
         final @NotNull String refused = page.request().post(Web.URL + "/entry", RequestOptions.create().setForm(FormData.create().set("amount", "abc"))).text();
         assertTrue(refused.contains(Words.of("ar", "expenses.invalidAmount")), refused);
     }
@@ -934,5 +937,35 @@ public class EntriesTest {
         final @NotNull String refused = page.request().post(Web.URL + "/entry/supplier",
                 RequestOptions.create().setForm(FormData.create().set("quickAddName", "").set("quickAddVatNumber", "300000000000003"))).text();
         assertTrue(refused.contains(Words.of("ar", "suppliers.invalidName")), refused);
+    }
+
+    @Test(description = "Show more after an entry the project does not hold, and Show more and the count outside a project, are refused by their addresses",
+            testName = "8606ce71-45a8-43f6-bc38-9729d38838bc", priority = 126, groups = "UC-028")
+    public void showMoreAfterAnEntryTheProjectDoesNotHoldAndShowMoreAndTheCountOutsideAProjectAreRefusedByTheirAddresses() {
+        final @NotNull Page managers = Web.on(Ledger.withEntries(List.of(), List.of(100)), "entries");
+        Assert.assertEquals(managers.request().get(Web.URL + "/entries-more?before=" + UUID.randomUUID()).status(), 404);
+        final @NotNull Page outside = Web.page();
+        Web.signIn(People.newcomer());
+        Assert.assertEquals(outside.request().get(Web.URL + "/entries-more").status(), 404);
+        Assert.assertEquals(outside.request().get(Web.URL + "/entries-count").status(), 404);
+    }
+
+    @Test(description = "An entry's action is refused by its address: one there is none of, one without its permission, an entry the project does not hold, a description too long, and any action once the project is finished",
+            testName = "a4eb1b87-c3be-4b31-aae4-a1ca77f31ec3", priority = 127, groups = "UC-022")
+    public void anEntrysActionIsRefusedByItsAddressNoneOfItWithoutItsPermissionAnEntryTheProjectDoesNotHoldADescriptionTooLongAndOnceTheProjectIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String approved = kept.entryIds().getFirst();
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull Page member = Web.on(kept, People.in(kept), "entries");
+        Assert.assertEquals(member.request().post(Web.URL + "/entry/" + approved + "/approve").status(), 403);
+        final @NotNull Page managers = Web.on(kept, "entries");
+        Assert.assertEquals(managers.request().post(Web.URL + "/entry/" + approved + "/archive").status(), 404);
+        assertTrue(managers.request().post(Web.URL + "/entry/" + elsewhere + "/send").text().contains(Words.of("ar", "approvals.unknownEntry")), "send");
+        assertTrue(managers.request().post(Web.URL + "/entry/" + elsewhere + "/approve").text().contains(Words.of("ar", "approvals.unknownEntry")), "approve");
+        final @NotNull String tooLong = "d".repeat(Integer.parseInt(Limits.of("entryDescriptionMaxLength")) + 1);
+        assertTrue(managers.request().post(Web.URL + "/entry/" + approved + "/describe", RequestOptions.create().setForm(FormData.create().set("description", tooLong)))
+                .text().contains(Words.of("ar", "expenses.invalidDescription")), "describe");
+        Ledger.close(kept);
+        assertTrue(managers.request().post(Web.URL + "/entry/" + approved + "/approve").text().contains(Words.of("ar", "projects.projectFinished")), "finished");
     }
 }
