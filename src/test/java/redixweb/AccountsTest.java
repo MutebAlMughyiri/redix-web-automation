@@ -380,8 +380,9 @@ public class AccountsTest {
         assertTrue(member.request().get(Web.URL + "/tab/reconcile").text().contains(Words.of("ar", "permissions.needsEveryTable")));
     }
 
-    @Test(description = "A transfer moves the amount between two accounts, and Accounts shows both", testName = "d13b949d-1e9b-40e6-9035-a626c2f2b3e5", priority = 25, groups = "UC-015")
-    public void aTransferMovesTheAmountBetweenTwoAccountsAndAccountsShowsBoth() {
+    @Test(description = "A transfer moves the amount between two accounts, Accounts shows both and the project history says from which to which",
+            testName = "d13b949d-1e9b-40e6-9035-a626c2f2b3e5", priority = 25, groups = {"UC-015", "UC-069"})
+    public void aTransferMovesTheAmountBetweenTwoAccountsAccountsShowsBothAndTheProjectHistorySaysFromWhichToWhich() {
         final @NotNull Page page = Web.on(Ledger.withMoneyBack(100), "accounts");
         element("accounts.add").click();
         element("accounts.accountName").fill("Reserve");
@@ -393,5 +394,8 @@ public class AccountsTest {
         element("transfer.save").click();
         assertThat(bank(page)).containsText("60.00");
         assertThat(page.locator("[id^='accounts.row.']").filter(new Locator.FilterOptions().setHasText("Reserve"))).containsText("40.00");
+        element("web.item.projectHistory").click();
+        assertThat(page.locator("[id^='projectHistory.line.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "history.fromTo").replace("{0}", "Bank")
+                .replace("{1}", "Reserve")))).hasCount(1);
     }
 }

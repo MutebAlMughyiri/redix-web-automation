@@ -14,7 +14,6 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.People;
-import java.util.Map;
 import redix.support.Ledger;
 import redix.support.Web;
 import redix.support.Words;
@@ -26,6 +25,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -59,9 +60,9 @@ public class ProjectFilesTest {
         assertThat(element("loadFile.refusal")).hasCount(0);
     }
 
-    @Test(description = "Archive hands the project's file over, and Retrieve previews it, then retrieves it", testName = "e6b1d8f3-4a2c-4e9b-8d7f-1c5a9e3b6d20",
-            priority = 2, groups = "UC-073")
-    public void archiveHandsTheProjectsFileOverAndRetrievePreviewsItThenRetrievesIt() throws Exception {
+    @Test(description = "Archive hands the project's file over, and Retrieve previews it, then retrieves it, the history saying when it was taken",
+            testName = "e6b1d8f3-4a2c-4e9b-8d7f-1c5a9e3b6d20", priority = 2, groups = {"UC-073", "UC-069"})
+    public void archiveHandsTheProjectsFileOverAndRetrievePreviewsItThenRetrievesItTheHistorySayingWhenItWasTaken() throws Exception {
         final @NotNull Page page = Web.atHome(Ledger.withEntries(List.of(100), List.of()));
         final @NotNull Download archive = page.waitForDownload(() -> fromMoreInfo("archive"));
         Assert.assertTrue(archive.suggestedFilename().endsWith(".json"), archive.suggestedFilename());
@@ -73,6 +74,8 @@ public class ProjectFilesTest {
         assertThat(element("retrieve.part.entries")).containsText(Words.of("ar", "projects.retrieve.part.entries"));
         element("retrieve.confirm").click();
         assertThat(element("retrieve.done")).containsText(": 1");
+        element("web.item.projectHistory").click();
+        assertThat(page.locator("[id^='projectHistory.what.'].retrieved")).containsText(Pattern.compile("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"));
     }
 
     @Test(description = "Load file takes a JSON file or a workbook and refuses one that is no project file with its words", testName = "a62cdad2-a3d1-4b74-9523-d7284ae41a5e", priority = 3, groups = "UC-071")
