@@ -397,9 +397,10 @@ public class ContractsTest {
         }
     }
 
-    @Test(description = "An item's report lists a contract table with its payments' count, last date and total", testName = "856e3634-a10b-466b-be9f-8fb97977fcd7", priority = 25, groups = "UC-053")
-    public void anItemsReportListsAContractTableWithItsPaymentsCountLastDateAndTotal() {
-        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+    @Test(description = "An item's report lists a contract table with its payments' count, last date and total, and a dash for what remains of a contract with no value",
+            testName = "856e3634-a10b-466b-be9f-8fb97977fcd7", priority = 25, groups = "UC-053")
+    public void anItemsReportListsAContractTableWithItsPaymentsCountLastDateAndTotalAndADashForWhatRemainsOfAContractWithNoValue() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(0);
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
@@ -418,5 +419,6 @@ public class ContractsTest {
         assertTrue(report.contains("id=\"itemReport.table." + table + ".last\" class=\"num\">" + yesterday + "<"), report);
         assertTrue(report.contains("id=\"itemReport.table." + table + ".count\" class=\"num\">1<"), report);
         assertTrue(report.contains("id=\"itemReport.table." + table + ".total\" class=\"num\">60.00<"), report);
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".remaining\" class=\"num\">—<"), report);
     }
 }
