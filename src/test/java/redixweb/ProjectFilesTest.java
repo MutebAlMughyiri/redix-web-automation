@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -216,5 +217,35 @@ public class ProjectFilesTest {
         assertThat(element("projectInfo.archive")).hasAttribute("title", Words.needs("archiveProject"));
         assertThat(element("projectInfo.retrieve")).isDisabled();
         assertThat(element("projectInfo.retrieve")).hasAttribute("title", Words.needs("retrieveProject"));
+    }
+
+    @Test(description = "A file holding an entry row brings the entry in and says how many entries in how many tables", testName = "febb381c-d340-450a-9a58-fe035167f538", priority = 11,
+            groups = "UC-071")
+    public void aFileHoldingAnEntryRowBringsTheEntryInAndSaysHowManyEntriesInHowManyTables() {
+        Web.atHome(Ledger.withNoEntries());
+        final @NotNull String day = LocalDate.now().minusDays(1).toString();
+        final @NotNull FilePayload file = projectFile("\"columns\":[{\"name\":\"التكلفة\",\"holds\":\"entryAmount\",\"showInReports\":true}],"
+                + "\"categories\":[{\"name\":\"\",\"isRevenue\":false,\"items\":[{\"name\":\"الحراسة\",\"side\":\"expenses\",\"tables\":[{\"name\":\"الحراسة\","
+                + "\"columns\":[{\"name\":\"التكلفة\"}],\"rows\":[{\"التاريخ\":\"" + day + "\",\"الوصف\":\"Night guard\",\"الحساب\":\"Bank\",\"التكلفة\":75}]}]}]}]");
+        fromMoreInfo("importFile");
+        element("loadFile.file").setInputFiles(file);
+        element("loadFile.confirm").click();
+        assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.loadFileDoneNoReport").replace("{0}", "1").replace("{1}", "1"));
+    }
+
+    @Test(description = "Import and Retrieve with no file, another step, without their permissions or signed out, and the tables and archive without theirs, are refused by their addresses",
+            testName = "70cc81fc-6782-4e43-9afb-b0d8909f2477", priority = 12, groups = "UC-071")
+    public void importAndRetrieveWithNoFileAnotherStepWithoutTheirPermissionsOrSignedOutAndTheTablesAndArchiveWithoutTheirsAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page managers = Web.atHome(kept);
+        Assert.assertTrue(managers.request().post(Web.URL + "/load-file/preview").text().contains(Words.of("ar", "documents.fileRequired")), "import with no file");
+        Assert.assertTrue(managers.request().post(Web.URL + "/retrieve/preview").text().contains(Words.of("ar", "documents.fileRequired")), "retrieve with no file");
+        Assert.assertEquals(managers.request().post(Web.URL + "/load-file/other").status(), 404);
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        Assert.assertEquals(member.request().post(Web.URL + "/load-file/preview").status(), 403);
+        Assert.assertEquals(member.request().get(Web.URL + "/project-file/tables").status(), 404);
+        Assert.assertEquals(member.request().get(Web.URL + "/project-file/archive").status(), 404);
+        final @NotNull Page signedOut = Web.page();
+        Assert.assertTrue(signedOut.request().post(Web.URL + "/load-file/preview").text().contains("signIn.login"), "signed out");
     }
 }
