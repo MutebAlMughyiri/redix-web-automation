@@ -11,12 +11,15 @@ import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -98,5 +101,19 @@ public class PaymentMethodsTest {
         newMethod("Transfer");
         panelAction("paymentMethod", "paymentMethods.rename").click();
         assertThat(page.locator("[id^='paymentMethods.accountTick.'][id$='.input']")).hasCount(1);
+    }
+
+    @Test(description = "A payment method the project does not hold, an action there is none of, and New payment method without its permission are refused by their addresses",
+            testName = "b37c7779-8f0b-4627-b31d-b2103a034d11", priority = 6, groups = "UC-012")
+    public void aPaymentMethodTheProjectDoesNotHoldAnActionThereIsNoneOfAndNewPaymentMethodWithoutItsPermissionAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull Page managers = Web.on(kept, "paymentMethods");
+        assertEquals(managers.request().get(Web.URL + "/details/payment-method/" + elsewhere).status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/payment-method/" + elsewhere + "/disable").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/payment-method/new/rename").status(), 404);
+        final @NotNull Page reader = Web.on(kept, People.in(kept, "seePaymentMethods"), "paymentMethods");
+        assertEquals(reader.request().get(Web.URL + "/details/payment-method/new").status(), 404);
+        assertEquals(reader.request().post(Web.URL + "/payment-method/new/add").status(), 403);
     }
 }
