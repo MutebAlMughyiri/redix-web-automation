@@ -322,4 +322,52 @@ public class AccountsTest {
         assertThat(page.locator("td.transfer")).containsText("50.00");
         assertThat(page.locator("td.check")).hasCount(1);
     }
+
+    @Test(description = "The account history narrows to the account chosen in its filter", testName = "9357d832-6ac9-49fd-a800-1d5b7999053f", priority = 21, groups = "UC-015")
+    public void theAccountHistoryNarrowsToTheAccountChosenInItsFilter() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Safe", "type", "bank")).post("/projects/" + kept.projectId() + "/accounts").then().statusCode(200);
+        final @NotNull String safe = accountsOf(kept).getString("find { it.name == 'Safe' }.id");
+        final @NotNull Page page = Web.on(kept, "accounts");
+        element("accounts.history").click();
+        Web.openSearch("accountHistory");
+        element("accountHistory.filter").click();
+        element("accountHistory.accountChoice.label").click();
+        element("accountHistory.account." + safe).click();
+        page.keyboard().press("Escape");
+        assertThat(element("accountHistory.accountChoice.chosen")).hasText("Safe");
+        final @NotNull Locator lines = page.locator("[id^='accountHistory.line.']");
+        assertThat(lines.first()).containsText("Safe");
+        assertThat(lines.filter(new Locator.FilterOptions().setHasNotText("Safe"))).hasCount(0);
+    }
+
+    @Test(description = "Update the actual balances opens on the balances last counted, skips a field left empty, and says why a count of nothing or of no number is refused",
+            testName = "24e35cb8-5679-4314-86e3-a4c63db12abc", priority = 22, groups = "UC-015")
+    public void updateTheActualBalancesOpensOnTheBalancesLastCountedSkipsAFieldLeftEmptyAndSaysWhyACountOfNothingOrOfNoNumberIsRefused() {
+        final @NotNull Ledger.Kept kept = Ledger.withMoneyBack(200);
+        final @NotNull String bank = bankOf(kept);
+        final @NotNull String path = "/projects/" + kept.projectId();
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Safe", "type", "bank")).post(path + "/accounts").then().statusCode(200);
+        given(Api.as(People.token(kept.manager()))).body(Map.of("balances", List.of(Map.of("accountId", bank, "actualBalance", 150)))).post(path + "/reconciliations")
+                .then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "accounts");
+        element("accounts.update").click();
+        assertThat(element("reconcile.balance." + bank)).hasValue("150");
+        final @NotNull String nothing = page.request().post(Web.URL + "/count", RequestOptions.create().setForm(FormData.create().set("balance." + bank, ""))).text();
+        assertTrue(nothing.contains(Words.of("ar", "reconciliations.nothingCounted")), nothing);
+        final @NotNull String noNumber = page.request().post(Web.URL + "/count", RequestOptions.create().setForm(FormData.create().set("balance." + bank, "abc"))).text();
+        assertTrue(noNumber.contains(Words.of("ar", "reconciliations.invalidAmount")), noNumber);
+        element("reconcile.save").click();
+        assertThat(element("accounts.title")).isVisible();
+    }
+
+    @Test(description = "Updating the actual balances is refused by its address for whoever may not update them", testName = "763ed263-3722-4a51-91d6-24c12bf44c89", priority = 23, groups = "UC-015")
+    public void updatingTheActualBalancesIsRefusedByItsAddressForWhoeverMayNotUpdateThem() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        assertTrue(member.request().get(Web.URL + "/tab/reconcile").text().contains(Words.needs("reconcileAccounts")), "the tab says what it needs");
+        assertEquals(member.request().get(Web.URL + "/count-figures").status(), 404);
+        assertEquals(member.request().post(Web.URL + "/count").status(), 403);
+        assertEquals(member.request().get(Web.URL + "/details/account/new").status(), 404);
+    }
 }
