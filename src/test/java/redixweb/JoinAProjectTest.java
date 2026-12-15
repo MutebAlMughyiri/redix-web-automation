@@ -211,4 +211,15 @@ public class JoinAProjectTest {
         Web.on(kept, "joinRequests");
         assertThat(element("joinRequests.row." + request + ".title")).isVisible();
     }
+
+    @Test(description = "A join approved with a role name past fifty characters is refused, the person still waiting", testName = "e8b001b9-efff-4b90-aee4-fd640be33da0", priority = 10, groups = "UC-075")
+    public void aJoinApprovedWithARoleNamePastFiftyCharactersIsRefusedThePersonStillWaiting() {
+        final @NotNull Ledger.Kept kept = Ledger.empty();
+        final @NotNull Person person = People.newcomer();
+        final @NotNull String request = asked(person, kept);
+        final @NotNull Page page = Web.atHome(kept);
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("roleName", "r".repeat(51)).set("permission", "readProject"));
+        assertTrue(page.request().post(Web.URL + "/join-request/" + request + "/approve", typed).text().contains(Words.of("ar", "users.invalidRoleName")));
+        assertEquals(mine(person), List.of(request));
+    }
 }

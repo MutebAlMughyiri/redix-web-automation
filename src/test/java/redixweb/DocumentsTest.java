@@ -216,4 +216,16 @@ public class DocumentsTest {
         Assert.assertEquals(outside.request().get(Web.URL + "/attachment/" + permit).status(), 404);
         assertThat(row(Web.on(kept, "documents"), "Permit")).isVisible();
     }
+
+    @Test(description = "A finished project's document is not removed, saying the project is finished", testName = "ee9bd322-5e32-4dc7-8939-8f9ec8f6021f", priority = 11, groups = "UC-064")
+    public void aFinishedProjectsDocumentIsNotRemovedSayingTheProjectIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "documents");
+        addDocument("Ground floor plan", "Plans", "plan.png");
+        final @NotNull String id = row(page, "Ground floor plan").getAttribute("id").substring("documents.document.".length());
+        Ledger.close(kept);
+        Assert.assertTrue(page.request().post(Web.URL + "/document/" + id + "/remove").text().contains(Words.of("ar", "projects.projectFinished")));
+        Web.openItem("documents");
+        assertThat(row(page, "Ground floor plan")).hasCount(1);
+    }
 }

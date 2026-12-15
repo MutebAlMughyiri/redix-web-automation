@@ -12,11 +12,14 @@ import java.util.Map;
 import java.util.UUID;
 import redix.support.Api;
 import redix.support.Attachments;
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.SelectOption;
 import org.jetbrains.annotations.NotNull;
@@ -365,5 +368,31 @@ public class ContractsTest {
         assertThat(element("addEntry.title")).hasText(Words.of("ar", "entries.edit"));
         assertThat(element("addEntry.outside.input")).isChecked();
         assertThat(element("addEntry.inside.input")).not().isChecked();
+    }
+
+    @Test(description = "A finished project's contract is not disabled, saying the project is finished", testName = "67c053cf-e0aa-4cd5-a0e7-883c2a6ed5b4", priority = 23, groups = "UC-020")
+    public void aFinishedProjectsContractIsNotDisabledSayingTheProjectIsFinished() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String contract = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/contracts").then().statusCode(200).extract()
+                .path("[0].id");
+        final @NotNull Page page = Web.atHome(kept);
+        Ledger.close(kept);
+        assertTrue(page.request().post(Web.URL + "/contract/" + contract + "/disable").text().contains(Words.of("ar", "projects.projectFinished")));
+        assertEquals(given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/contracts").then().statusCode(200).extract()
+                .<Boolean>path("[0].isActive"), Boolean.TRUE);
+    }
+
+    @Test(description = "A contract's value, unit price or quantity typed that is no number is refused with its words", testName = "1b92522c-656e-43a4-b1f1-7a3607f27ec7", priority = 24, groups = "UC-020")
+    public void aContractsValueUnitPriceOrQuantityTypedThatIsNoNumberIsRefusedWithItsWords() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String contract = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/contracts").then().statusCode(200).extract()
+                .path("[0].id");
+        final @NotNull Page page = Web.atHome(kept);
+        for (final @NotNull List<String> figure : List.of(List.of("value", "contracts.invalidValue"), List.of("unitPrice", "contracts.invalidUnitPrice"),
+                List.of("quantity", "contracts.invalidQuantity"))) {
+            final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("name", "Earthworks").set("value", "100").set(figure.get(0), "abc"));
+            final @NotNull String said = page.request().post(Web.URL + "/contract/" + contract + "/edit", typed).text();
+            assertTrue(said.contains(Words.of("ar", figure.get(1))), figure.get(0));
+        }
     }
 }
