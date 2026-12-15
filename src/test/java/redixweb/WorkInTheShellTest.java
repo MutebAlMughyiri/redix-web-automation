@@ -426,7 +426,7 @@ public class WorkInTheShellTest {
     public void aMemberWithoutAFormsPermissionIsRefusedItByItsAddress() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(100));
         final @NotNull Page member = Web.atHome(kept, People.in(kept));
-        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/users/new", "/reports/issue")) {
+        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/users/new", "/reports/issue", "/retrieve/preview")) {
             assertEquals(member.request().post(Web.URL + path).status(), 403, path);
         }
         assertEquals(member.request().get(Web.URL + "/details/transfer").status(), 404);

@@ -994,4 +994,22 @@ public class EntriesTest {
             assertThat(element("entries.period.chosen")).hasText(Words.of("ar", typed.get(1)).replace("{0}", said));
         }
     }
+
+    @Test(description = "Another one's entry has Remove gray saying it is not theirs", testName = "c95b1d4c-3d36-4984-a54f-d1e9cd4e653d", priority = 129, groups = "UC-033")
+    public void anotherOnesEntryHasRemoveGraySayingItIsNotTheirs() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(100));
+        Web.on(kept, People.in(kept, "deleteEntries"), "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(panelAction("entry", "entry.remove")).isDisabled();
+        assertThat(panelAction("entry", "entry.remove")).hasAttribute("title", Words.of("ar", "expenses.notYourEntry"));
+    }
+
+    @Test(description = "A member taking away another one's entry by its address is told it is not theirs", testName = "3a1d6436-7a95-4497-958c-9aa6f7db817f", priority = 130, groups = "UC-033")
+    public void aMemberTakingAwayAnotherOnesEntryByItsAddressIsToldItIsNotTheirs() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(100));
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        final @NotNull String entry = kept.entryIds().get(0);
+        assertTrue(member.request().post(Web.URL + "/entry/" + entry + "/remove").text().contains(Words.of("ar", "entries.notYours")));
+        Assert.assertEquals(entriesOf(kept), 1);
+    }
 }

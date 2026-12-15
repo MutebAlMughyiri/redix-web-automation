@@ -7,6 +7,7 @@ import static io.restassured.RestAssured.given;
 import io.restassured.path.json.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -394,5 +395,28 @@ public class ContractsTest {
             final @NotNull String said = page.request().post(Web.URL + "/contract/" + contract + "/edit", typed).text();
             assertTrue(said.contains(Words.of("ar", figure.get(1))), figure.get(0));
         }
+    }
+
+    @Test(description = "An item's report lists a contract table with its payments' count, last date and total", testName = "856e3634-a10b-466b-be9f-8fb97977fcd7", priority = 25, groups = "UC-053")
+    public void anItemsReportListsAContractTableWithItsPaymentsCountLastDateAndTotal() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
+        final @NotNull String table = contracts.getString("[0].id");
+        final @NotNull String own = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract()
+                .path("collectMany { it.items }.find { it.name == 'Excavation' }.tables.find { it.id != '" + table + "' }.id");
+        final @NotNull String digging = UUID.randomUUID().toString();
+        given(Api.as(token)).body(Map.of("id", digging, "itemId", contracts.getString("[0].itemId"), "tableId", own, "date", LocalDate.now().minusDays(2).toString(), "amount", 20,
+                "movement", "plus", "description", "Digging", "submit", true, "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract()
+                        .path("find { it.type == 'bank' }.id"), "paymentMethodId", given(Api.as(token)).get(path + "/payment-methods").then().statusCode(200).extract().path("[0].id")))
+                .post(path + "/entries").then().statusCode(201);
+        given(Api.as(token)).body(Map.of("entryIds", List.of(paid(kept, 60, true, false), digging))).post(path + "/entries/approve").then().statusCode(200);
+        final @NotNull Page page = Web.atHome(kept);
+        final @NotNull String report = page.request().get(Web.URL + "/tab/itemReport?item=" + contracts.getString("[0].itemId")).text();
+        final @NotNull String yesterday = LocalDate.now().minusDays(1).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".last\" class=\"num\">" + yesterday + "<"), report);
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".count\" class=\"num\">1<"), report);
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".total\" class=\"num\">60.00<"), report);
     }
 }
