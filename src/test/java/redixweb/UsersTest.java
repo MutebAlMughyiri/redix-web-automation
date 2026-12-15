@@ -11,6 +11,8 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -272,5 +274,26 @@ public class UsersTest {
         assertEquals(member.request().post(Web.URL + "/user/" + person + "/tables?table=" + UUID.randomUUID()).status(), 403);
         assertTrue(Web.page().request().post(Web.URL + "/user/" + person + "/tables").text().contains("signIn.login"), "signed out");
         assertThat(row(Web.on(kept, "users"), someone.email())).hasCount(0);
+    }
+
+    @Test(description = "A person's panel and actions are refused by their addresses for someone not in the project, an unknown action, Edit or Disable without their permission, and a role renamed without Name roles",
+            testName = "7ba78175-c5fa-4691-9530-f043d3e18a27", priority = 18, groups = "UC-007")
+    public void aPersonsPanelAndActionsAreRefusedForSomeoneNotInTheProjectAnUnknownActionEditOrDisableWithoutTheirPermissionAndARoleRenamedWithoutNameRoles() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person someone = People.in(kept);
+        final @NotNull String person = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/users").then().statusCode(200).extract()
+                .path("find { it.displayName == '" + someone.displayName() + "' }.id");
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        final @NotNull Page managers = Web.on(kept, "users");
+        assertEquals(managers.request().get(Web.URL + "/details/user/" + elsewhere).status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/user/" + elsewhere + "/disable").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/user/" + person + "/archive").status(), 404);
+        final @NotNull Page reader = Web.on(kept, People.in(kept, "seeUsers"), "users");
+        assertEquals(reader.request().get(Web.URL + "/details/user/" + person + "?asking=edit").status(), 404);
+        assertEquals(reader.request().post(Web.URL + "/user/" + person + "/disable").status(), 403);
+        final @NotNull Page editor = Web.on(kept, People.in(kept, "seeUsers", "editUsers"), "users");
+        assertEquals(editor.request().post(Web.URL + "/user/" + person + "/edit", RequestOptions.create().setForm(FormData.create().set("name", someone.displayName())
+                .set("mobile", someone.mobile()).set("email", someone.email()).set("roleName", "Site lead"))).status(), 403);
+        assertThat(row(Web.on(kept, "users"), someone.email())).not().containsText("Site lead");
     }
 }
