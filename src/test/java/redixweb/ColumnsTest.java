@@ -18,6 +18,7 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -722,5 +723,21 @@ public class ColumnsTest {
         element("addEntry.table").selectOption(new SelectOption().setLabel("Contractor Z (Excavation)"));
         Web.idle();
         assertThat(element("addEntry.file")).hasCount(0);
+    }
+
+    @Test(description = "A column there is none of, or an action its address does not fit, is not found", testName = "bffb0cb0-ef82-4db7-8d62-de5370052f63", priority = 39, groups = "UC-013")
+    public void aColumnThereIsNoneOfOrAnActionItsAddressDoesNotFitIsNotFound() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String notes = Ledger.withColumn(kept, "Notes", "text", false);
+        final @NotNull Page page = Web.atHome(kept);
+        final @NotNull String unknown = UUID.randomUUID().toString();
+        for (final @NotNull String path : List.of("/details/column/new", "/details/column/" + unknown, "/popup/column/" + unknown)) {
+            assertEquals(page.request().get(Web.URL + path).status(), 404, path);
+        }
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("typed", "on").set("holds", "text").set("name", "Remarks"));
+        for (final @NotNull String path : List.of("/column/" + unknown + "/edit", "/column/new/edit", "/column/" + notes + "/add")) {
+            assertEquals(page.request().post(Web.URL + path, typed).status(), 404, path);
+        }
+        assertFalse(Ledger.columns(kept).getList("name").contains("Remarks"));
     }
 }

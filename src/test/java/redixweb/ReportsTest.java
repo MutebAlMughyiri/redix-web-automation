@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -221,5 +222,20 @@ public class ReportsTest {
         final @NotNull String changed = (signed.charAt(0) == 'A' ? "B" : "A") + signed.substring(1);
         Assert.assertEquals(nobody.request().get(Web.URL + "/files/" + changed).status(), 404);
         Assert.assertEquals(nobody.request().get(Web.URL + "/files/nothing").status(), 404);
+    }
+
+    @Test(description = "A report file of a kind, a format or a report there is none of is not found, and none outside a project", testName = "3aa80218-09ba-4552-ba73-6b22a400194f", priority = 12, groups = "UC-053")
+    public void aReportFileOfAKindAFormatOrAReportThereIsNoneOfIsNotFoundAndNoneOutsideAProject() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = Web.atHome(kept);
+        final @NotNull String item = Ledger.excavation(kept);
+        for (final @NotNull String path : List.of("/report-file/sheet/" + item + "/pdf", "/report-file/item/" + item + "/docx",
+                "/report-file/item/" + UUID.randomUUID() + "/pdf", "/report-file/periodic/1/pdf")) {
+            Assert.assertEquals(page.request().get(Web.URL + path).status(), 404, path);
+        }
+        Assert.assertEquals(page.request().get(Web.URL + "/report-file/item/" + item + "/pdf").status(), 200);
+        final @NotNull Page outsider = Web.page();
+        Web.signIn(People.newcomer());
+        Assert.assertEquals(outsider.request().get(Web.URL + "/report-file/item/" + item + "/pdf").status(), 404);
     }
 }

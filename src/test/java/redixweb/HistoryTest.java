@@ -9,10 +9,12 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Ledger;
+import redix.support.Limits;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -69,5 +71,28 @@ public class HistoryTest {
         element("web.item.projectHistory").click();
         final @NotNull String created = String.join(" ", Words.of("ar", "history.action.created"), Words.of("ar", "history.thing.columnChoice"), "B");
         assertThat(page.locator("[id^='projectHistory.what.']").first()).containsText(created);
+    }
+
+    @Test(description = "Show more adds the next page of a full history, keeping its kind, and a history the person may not read is not found", testName = "ea3b1810-4f61-4370-af68-929f0a8dc1b3", priority = 5, groups = "UC-069")
+    public void showMoreAddsTheNextPageOfAFullHistoryKeepingItsKindAndAHistoryThePersonMayNotReadIsNotFound() {
+        final int pageSize = Integer.parseInt(Limits.of("pageSize"));
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(Collections.nCopies(pageSize + 1, 100), List.of());
+        final @NotNull Page page = Web.atHome(kept);
+        element("web.item.projectHistory").click();
+        Web.openSearch("projectHistory");
+        element("projectHistory.filter").click();
+        element("projectHistory.kindChoice.label").click();
+        element("projectHistory.kind.entries").click();
+        page.keyboard().press("Escape");
+        final @NotNull Locator lines = page.locator("[id^='projectHistory.line.']");
+        assertThat(lines).hasCount(pageSize);
+        element("projectHistory.more").click();
+        assertThat(lines.nth(pageSize)).isVisible();
+        assertThat(lines.filter(new Locator.FilterOptions().setHasText("Bank"))).hasCount(0);
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        assertEquals(member.request().get(Web.URL + "/project-history").status(), 404);
+        final @NotNull Page outsider = Web.page();
+        Web.signIn(People.newcomer());
+        assertEquals(outsider.request().get(Web.URL + "/project-history").status(), 404);
     }
 }

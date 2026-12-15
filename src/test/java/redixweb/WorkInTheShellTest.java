@@ -13,13 +13,14 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Ledger;
-import redix.support.People;
 import redix.support.People.Person;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -404,9 +405,18 @@ public class WorkInTheShellTest {
     public void whoeverWorksInNoProjectFindsEveryFormThatChangesAProjectMissingByItsAddress() {
         final @NotNull Page page = Web.page();
         Web.signIn(People.newcomer());
-        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/count", "/users/new", "/permission-request")) {
+        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/count", "/users/new", "/permission-request", "/reports/issue")) {
             assertEquals(page.request().post(Web.URL + path).status(), 404, path);
         }
         assertEquals(page.request().get(Web.URL + "/details/permission-request").status(), 404);
+    }
+
+    @Test(description = "A language or a look there is none of is not found, and a tab or a project asked with no session answers the sign-in form", testName = "5f7c1803-ca66-45b0-9516-629fa5489f27", priority = 24, groups = "#161")
+    public void aLanguageOrALookThereIsNoneOfIsNotFoundAndATabOrAProjectAskedWithNoSessionAnswersTheSignInForm() {
+        final @NotNull Page page = Web.page();
+        assertEquals(page.request().get(Web.URL + "/language/fr").status(), 404);
+        assertEquals(page.request().get(Web.URL + "/theme/sepia").status(), 404);
+        assertTrue(page.request().get(Web.URL + "/tab/entries").text().contains("signIn.login"), "a tab");
+        assertTrue(page.request().post(Web.URL + "/project/" + UUID.randomUUID()).text().contains("signIn.login"), "a project");
     }
 }

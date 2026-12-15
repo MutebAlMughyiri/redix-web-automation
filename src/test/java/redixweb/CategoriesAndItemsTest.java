@@ -936,4 +936,20 @@ public class CategoriesAndItemsTest {
         assertEquals(reader.request().post(Web.URL + "/structure/reorder").status(), 403);
         assertEquals(reader.request().post(Web.URL + "/structure/category/" + finishing + "/reorder").status(), 403);
     }
+
+    @Test(description = "A table there is none of, or an action its address does not fit, is not found, and a change without its permission is refused", testName = "208ac485-f290-4885-a672-b492dabb9255", priority = 56, groups = "UC-012")
+    public void aTableThereIsNoneOfOrAnActionItsAddressDoesNotFitIsNotFoundAndAChangeWithoutItsPermissionIsRefused() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String item = Ledger.excavation(kept);
+        final @NotNull String table = Ledger.excavationTable(kept);
+        final @NotNull String unknown = UUID.randomUUID().toString();
+        final @NotNull Page page = Web.atHome(kept);
+        assertEquals(page.request().get(Web.URL + "/popup/table/" + item + "/" + unknown).status(), 404);
+        final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("typed", "on").set("name", "Second"));
+        for (final @NotNull String path : List.of("/table/" + item + "/" + unknown + "/edit", "/table/" + item + "/new/edit", "/table/" + item + "/" + table + "/add")) {
+            assertEquals(page.request().post(Web.URL + path, typed).status(), 404, path);
+        }
+        final @NotNull Page member = Web.atHome(kept, People.in(kept, "seeStructure"));
+        assertEquals(member.request().post(Web.URL + "/table/" + item + "/new/add", typed).status(), 403);
+    }
 }
