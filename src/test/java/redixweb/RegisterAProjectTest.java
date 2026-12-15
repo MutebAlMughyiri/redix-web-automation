@@ -223,6 +223,7 @@ public class RegisterAProjectTest {
         assertEquals(admin.request().post(Web.URL + "/registered/" + pending + "/archive").status(), 404);
         assertEquals(admin.request().post(Web.URL + "/registered/" + UUID.randomUUID() + "/approve").status(), 404);
         assertEquals(admin.request().post(Web.URL + "/registered/not-an-id/approve").status(), 404);
+        assertEquals(admin.request().get(Web.URL + "/details/registered/" + UUID.randomUUID() + "/reject").status(), 404);
         assertThat(element("registered.card." + pending)).isVisible();
     }
 }

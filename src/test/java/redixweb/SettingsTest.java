@@ -207,4 +207,20 @@ public class SettingsTest {
         assertTrue(light >= 4.5, "the light theme's gray text stands at " + light + " to 1");
         assertTrue(dark >= 4.5, "the dark theme's gray text stands at " + dark + " to 1");
     }
+
+    @Test(description = "My email changed with the code sent is kept, and Settings shows it", testName = "3928b158-d110-46ed-a2dc-0654c3d2af6d", priority = 11, groups = "UC-010")
+    public void myEmailChangedWithTheCodeSentIsKeptAndSettingsShowsIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.page();
+        Web.signIn(kept.manager());
+        Web.openSettings();
+        element("sharedSettings.changeEmail").click();
+        final @NotNull String address = "new-" + kept.manager().email();
+        final @NotNull String last = Emails.last();
+        element("myEmail.email").fill(address);
+        element("myEmail.send").click();
+        element("myEmail.code").fill(Emails.codeIn(Emails.next(address, last)));
+        element("myEmail.save").click();
+        assertThat(element("sharedSettings.myEmail.subtitle")).hasText(address);
+    }
 }

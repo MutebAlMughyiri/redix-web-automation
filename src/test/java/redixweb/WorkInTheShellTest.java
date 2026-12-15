@@ -431,4 +431,13 @@ public class WorkInTheShellTest {
         }
         assertEquals(member.request().get(Web.URL + "/details/transfer").status(), 404);
     }
+
+    @Test(description = "A member without reports is refused the periodic report's file by its address", testName = "b16622c7-f4b4-4894-bd12-9484219ce2b9", priority = 26, groups = "#208")
+    public void aMemberWithoutReportsIsRefusedThePeriodicReportsFileByItsAddress() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        for (final @NotNull String format : List.of("pdf", "xlsx")) {
+            assertEquals(member.request().get(Web.URL + "/report-file/periodic/1/" + format).status(), 403, format);
+        }
+    }
 }

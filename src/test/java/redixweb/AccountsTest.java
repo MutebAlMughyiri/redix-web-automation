@@ -379,4 +379,19 @@ public class AccountsTest {
         final @NotNull Page member = Web.atHome(kept, person);
         assertTrue(member.request().get(Web.URL + "/tab/reconcile").text().contains(Words.of("ar", "permissions.needsEveryTable")));
     }
+
+    @Test(description = "A transfer moves the amount between two accounts, and Accounts shows both", testName = "d13b949d-1e9b-40e6-9035-a626c2f2b3e5", priority = 25, groups = "UC-015")
+    public void aTransferMovesTheAmountBetweenTwoAccountsAndAccountsShowsBoth() {
+        final @NotNull Page page = Web.on(Ledger.withMoneyBack(100), "accounts");
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        element("transfer.to").selectOption(new SelectOption().setLabel("Reserve"));
+        element("transfer.amount").fill("40");
+        element("transfer.save").click();
+        assertThat(bank(page)).containsText("60.00");
+        assertThat(page.locator("[id^='accounts.row.']").filter(new Locator.FilterOptions().setHasText("Reserve"))).containsText("40.00");
+    }
 }

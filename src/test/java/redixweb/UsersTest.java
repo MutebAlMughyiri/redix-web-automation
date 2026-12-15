@@ -296,4 +296,16 @@ public class UsersTest {
                 .set("mobile", someone.mobile()).set("email", someone.email()).set("roleName", "Site lead"))).status(), 403);
         assertThat(row(Web.on(kept, "users"), someone.email())).not().containsText("Site lead");
     }
+
+    @Test(description = "New user with the email of someone already in the project is refused with its words", testName = "f684877d-1c6c-4297-9df0-cb51f8831e0b", priority = 19, groups = "UC-007")
+    public void newUserWithTheEmailOfSomeoneAlreadyInTheProjectIsRefusedWithItsWords() {
+        final @NotNull People.Person someone = People.newcomer();
+        Web.on(Ledger.withNoEntries(), "users");
+        added(someone);
+        element("web.item.users").click();
+        element("users.new").click();
+        element("newUser.email").fill(someone.email());
+        element("newUser.submit").click();
+        assertThat(element("newUser.message")).hasText(Words.of("ar", "users.alreadyInProject"));
+    }
 }
