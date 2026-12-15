@@ -1012,4 +1012,27 @@ public class EntriesTest {
         assertTrue(member.request().post(Web.URL + "/entry/" + entry + "/remove").text().contains(Words.of("ar", "entries.notYours")));
         Assert.assertEquals(entriesOf(kept), 1);
     }
+
+    @Test(description = "Add entry in a project with no table says no table matches", testName = "b67d77ce-0c01-4a7f-9dbc-e0eba03a4c78", priority = 131, groups = "UC-022")
+    public void addEntryInAProjectWithNoTableSaysNoTableMatches() {
+        Web.on(Ledger.empty(), "entries");
+        element("entries.new").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "entries.noTableMatch"));
+        assertThat(element("addEntry.amount")).hasCount(0);
+    }
+
+    @Test(description = "A member with no account to pay from is told so and cannot send", testName = "547fc547-ee49-4a02-bcf7-3152859d1d12", priority = 132, groups = "UC-022")
+    public void aMemberWithNoAccountToPayFromIsToldSoAndCannotSend() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept, "recordEntries"), "entries");
+        element("entries.new").click();
+        element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
+        Web.idle();
+        assertThat(element("payment.noAccount")).hasText(Words.of("ar", "expenses.noAccount"));
+        element("addEntry.description").fill("Web payment");
+        typeAmount("plus", "100");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.accountNotOffered"));
+        assertThat(element("entry.amount")).hasCount(0);
+    }
 }
