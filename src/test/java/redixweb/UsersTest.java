@@ -11,6 +11,7 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
@@ -19,8 +20,10 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -233,5 +236,41 @@ public class UsersTest {
         element("users.new").click();
         assertThat(page.locator("[id^='newUser.group.']")).hasCount(16);
         assertThat(element("newUser.group.projectFiles")).isVisible();
+    }
+
+    @Test(description = "A table ticked on a person's Permissions is kept at once; once they may tick tables, they see every table and its ticks are gray",
+            testName = "446e33f7-e37d-4ebe-9a18-1ad35dee9cd3", priority = 16, groups = "UC-008")
+    public void aTableTickedOnAPersonsPermissionsIsKeptAtOnceOnceTheyMayTickTablesTheySeeEveryTableAndItsTicksAreGray() {
+        final @NotNull People.Person someone = People.newcomer();
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "users");
+        added(someone);
+        panelAction("user", "users.permissions").click();
+        final @NotNull Locator excavation = page.locator("label[id^='tables.table.']").filter(new Locator.FilterOptions().setHasText("Excavation")).locator("input");
+        final boolean seen = excavation.isChecked();
+        excavation.click();
+        assertThat(excavation).isChecked(new LocatorAssertions.IsCheckedOptions().setChecked(!seen));
+        panelAction("user", "users.permissions").click();
+        assertThat(excavation).isChecked(new LocatorAssertions.IsCheckedOptions().setChecked(!seen));
+        element("userPermissions.tickTables.input").check();
+        assertThat(element("tables.heading.hint")).containsText(Words.of("ar", "permissions.managerSeesEveryTable"));
+        assertThat(excavation).isDisabled();
+    }
+
+    @Test(description = "Keeping a tick on Permissions is refused by its address for no person, a table that is no table, without its permission, or signed out; taking Read project takes the person out",
+            testName = "7e57c18e-5980-4893-9d7c-ea359f212d9b", priority = 17, groups = "UC-008")
+    public void keepingATickOnPermissionsIsRefusedByItsAddressForNoPersonATableThatIsNoTableWithoutItsPermissionOrSignedOutTakingReadProjectTakesThePersonOut() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person someone = People.in(kept);
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String person = given(Api.as(People.token(kept.manager()))).get(path + "/users").then().statusCode(200).extract()
+                .path("find { it.displayName == '" + someone.displayName() + "' }.id");
+        final @NotNull Page managers = Web.on(kept, "users");
+        assertEquals(managers.request().post(Web.URL + "/user/not-a-person/tables").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/user/" + person + "/tables?table=not-a-table").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/user/" + person + "/permission/ReadProject").status(), 200);
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        assertEquals(member.request().post(Web.URL + "/user/" + person + "/tables?table=" + UUID.randomUUID()).status(), 403);
+        assertTrue(Web.page().request().post(Web.URL + "/user/" + person + "/tables").text().contains("signIn.login"), "signed out");
+        assertThat(row(Web.on(kept, "users"), someone.email())).hasCount(0);
     }
 }
