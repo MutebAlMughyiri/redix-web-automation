@@ -13,6 +13,7 @@ import com.microsoft.playwright.options.SameSiteAttribute;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Emails;
+import redix.support.Google;
 import redix.support.Limits;
 import redix.support.People;
 import redix.support.People.Person;
@@ -170,7 +171,7 @@ public class SignInWithACodeSentToTheEmailTest {
         assertTrue(element("signIn.google").boundingBox().y > element("signIn.sendCode").boundingBox().y, "Google's button sits under «أرسل رمز الدخول»");
         final @NotNull APIResponse started = Web.current().request().get("/google/start", RequestOptions.create().setMaxRedirects(0));
         assertEquals(started.status(), 303);
-        assertTrue(started.headers().get("location").startsWith("https://accounts.google.com/o/oauth2/v2/auth?"), started.headers().get("location"));
+        assertTrue(started.headers().get("location").startsWith(Google.ADDRESS + "/o/oauth2/v2/auth?"), started.headers().get("location"));
     }
 
     @Test(description = "A return from Google the browser did not begin says it did not finish", testName = "e6f31627-d74d-4c02-8473-b30ddaf0764e", priority = 12, groups = "UC-002")
@@ -181,9 +182,13 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(element("web.sideMenu")).hasCount(0);
     }
 
-    @Test(description = "A Google account opens the shell for the account holding its email", testName = "757ac93d-7f83-4926-85a9-1ea8243f3bfc", priority = 13, enabled = false, groups = "UC-002")
+    @Test(description = "A Google account opens the shell for the account holding its email", testName = "757ac93d-7f83-4926-85a9-1ea8243f3bfc", priority = 13, groups = "UC-002")
     public void aGoogleAccountOpensTheShellForTheAccountHoldingItsEmail() {
-        throw new AssertionError("needs a real Google account on Google's own page");
+        final @NotNull Person person = People.inAProject();
+        Web.page();
+        Google.chooses(person.email());
+        element("signIn.google").click();
+        assertThat(element("web.accountMenu.name")).hasText(person.displayName());
     }
 
     @Test(description = "A mobile signs in, its code sent to the email of its account", testName = "7e78a909-8a37-49c0-ae11-84673ca4e60c", priority = 14, groups = "UC-002")
