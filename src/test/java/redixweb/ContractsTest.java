@@ -38,14 +38,15 @@ public class ContractsTest {
         return page.locator("[id^='contracts.row.']").filter(new Locator.FilterOptions().setHasText("Earthworks"));
     }
 
-    /** Pays Earthworks amount from kept's bank account through the API, sent for approval when sent, otherwise a draft; the entry's id. */
-    private static @NotNull String paid(final @NotNull Ledger.Kept kept, final int amount, final boolean sent) {
+    /** Pays Earthworks amount from kept's bank account through the API, outside the contract when outside, sent for approval when sent, otherwise a draft;
+     *  the entry's id. */
+    private static @NotNull String paid(final @NotNull Ledger.Kept kept, final int amount, final boolean sent, final boolean outside) {
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull JsonPath contracts = given(Api.as(token)).get(path + "/contracts").then().statusCode(200).extract().jsonPath();
         final @NotNull String id = UUID.randomUUID().toString();
         given(Api.as(token)).body(Map.of("id", id, "itemId", contracts.getString("[0].itemId"), "tableId", contracts.getString("[0].id"),
-                "date", LocalDate.now().minusDays(1).toString(), "amount", amount, "movement", "plus", "description", "Cement", "submit", sent,
+                "date", LocalDate.now().minusDays(1).toString(), "amount", amount, "movement", "plus", "description", "Cement", "submit", sent, "isOutsideContract", outside,
                 "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id"))).post(path + "/entries")
                 .then().statusCode(201);
         return id;
@@ -155,7 +156,7 @@ public class ContractsTest {
     @Test(description = "A contract with a payment still offers its item, and moves to another with it", testName = "5db88bde-f36d-45ed-978c-a55f7ff506e5", priority = 9, groups = "UC-020")
     public void aContractWithAPaymentStillOffersItsItemAndMovesToAnotherWithIt() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
-        paid(kept, 40, false);
+        paid(kept, 40, false, false);
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
         final @NotNull Page page = Web.on(kept, "contracts");
@@ -272,7 +273,7 @@ public class ContractsTest {
             testName = "3904080a-7aa2-4403-9ad9-b138d4d41e85", priority = 17, groups = "UC-020")
     public void contractsFilterCountsEveryContractThosePastTheirValueAndThoseWithNoneAndTheOneChosenNarrowsTheList() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
-        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 150, true)))).post("/projects/" + kept.projectId() + "/entries/approve")
+        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 150, true, false)))).post("/projects/" + kept.projectId() + "/entries/approve")
                 .then().statusCode(200);
         final @NotNull Page page = Web.on(kept, "contracts");
         Web.openSearch("contracts");
@@ -291,7 +292,7 @@ public class ContractsTest {
             testName = "89d95651-4aac-41cb-b354-cdeb0f976db1", priority = 18, groups = "UC-020")
     public void aContractsPanelSaysWhatWaitsAndWhatWillRemainOnceItIsApprovedAndItsUnitPriceByItsQuantityOrAlone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
-        paid(kept, 40, true);
+        paid(kept, 40, true, false);
         final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
         assertThat(element("contract.pending")).hasText(Words.of("ar", "contracts.pending") + " 40.00 · 60.00 " + Words.of("ar", "contracts.afterApproval"));
@@ -326,9 +327,9 @@ public class ContractsTest {
     @Test(description = "A contract with no value says what waits without what will remain, and its report says its value is not set", testName = "68c6b598-29a0-42fc-a462-07e6a8a5f695", priority = 20, groups = "UC-020")
     public void aContractWithNoValueSaysWhatWaitsWithoutWhatWillRemainAndItsReportSaysItsValueIsNotSet() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(0);
-        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 60, true)))).post("/projects/" + kept.projectId() + "/entries/approve")
+        given(Api.as(People.token(kept.manager()))).body(Map.of("entryIds", List.of(paid(kept, 60, true, false)))).post("/projects/" + kept.projectId() + "/entries/approve")
                 .then().statusCode(200);
-        paid(kept, 40, true);
+        paid(kept, 40, true, false);
         final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
         assertThat(element("contract.pending")).containsText(Words.of("ar", "contracts.pending"));
@@ -352,5 +353,17 @@ public class ContractsTest {
                 .path("[0].id");
         final @NotNull Page member = Web.atHome(kept, People.in(kept, "seeItemReports"));
         assertTrue(member.request().get(Web.URL + "/tab/itemReport?contract=" + contract).text().contains(Words.needs("seeContractReports")));
+    }
+
+    @Test(description = "Change of a contract payment made outside the contract opens with it outside", testName = "6355d8e2-aa5c-4c89-9457-0497682bee5a", priority = 22, groups = "UC-033")
+    public void changeOfAContractPaymentMadeOutsideTheContractOpensWithItOutside() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(100);
+        final @NotNull String payment = paid(kept, 40, true, true);
+        Web.on(kept, "entries");
+        element("entries.row." + payment).click();
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.title")).hasText(Words.of("ar", "entries.edit"));
+        assertThat(element("addEntry.outside.input")).isChecked();
+        assertThat(element("addEntry.inside.input")).not().isChecked();
     }
 }
