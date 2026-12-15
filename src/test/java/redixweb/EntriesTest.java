@@ -1035,4 +1035,16 @@ public class EntriesTest {
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.accountNotOffered"));
         assertThat(element("entry.amount")).hasCount(0);
     }
+
+    @Test(description = "An approved entry's form sent again is refused as approved and changes nothing", testName = "6d72a9ca-740b-49a4-b06c-f6230cad8a4e", priority = 133, groups = "UC-033")
+    public void anApprovedEntrysFormSentAgainIsRefusedAsApprovedAndChangesNothing() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(300), List.of());
+        final @NotNull Page page = Web.on(kept, "entries");
+        final @NotNull FormData typed = FormData.create().set("table", Ledger.excavation(kept) + ":" + Ledger.excavationTable(kept)).set("date", Ledger.daysOf(kept).today().toString())
+                .set("movement", "plus").set("amount", "100").set("description", "Changed").set("submit", "send");
+        final @NotNull String refused = page.request().post(Web.URL + "/entry/" + kept.entryIds().get(0), RequestOptions.create().setMultipart(typed)).text();
+        assertTrue(refused.contains(Words.of("ar", "expenses.entryApproved")), refused);
+        element("entries.row." + kept.entryIds().get(0)).click();
+        assertThat(element("entry.amount")).hasText("300.00");
+    }
 }

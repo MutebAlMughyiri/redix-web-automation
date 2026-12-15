@@ -412,13 +412,14 @@ public class ContractsTest {
                 "movement", "plus", "description", "Digging", "submit", true, "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract()
                         .path("find { it.type == 'bank' }.id"), "paymentMethodId", given(Api.as(token)).get(path + "/payment-methods").then().statusCode(200).extract().path("[0].id")))
                 .post(path + "/entries").then().statusCode(201);
-        given(Api.as(token)).body(Map.of("entryIds", List.of(paid(kept, 60, true, false), digging))).post(path + "/entries/approve").then().statusCode(200);
+        given(Api.as(token)).body(Map.of("entryIds", List.of(paid(kept, 60, true, false), paid(kept, 40, true, false), digging))).post(path + "/entries/approve").then()
+                .statusCode(200);
         final @NotNull Page page = Web.atHome(kept);
         final @NotNull String report = page.request().get(Web.URL + "/tab/itemReport?item=" + contracts.getString("[0].itemId")).text();
         final @NotNull String yesterday = LocalDate.now().minusDays(1).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
         assertTrue(report.contains("id=\"itemReport.table." + table + ".last\" class=\"num\">" + yesterday + "<"), report);
-        assertTrue(report.contains("id=\"itemReport.table." + table + ".count\" class=\"num\">1<"), report);
-        assertTrue(report.contains("id=\"itemReport.table." + table + ".total\" class=\"num\">60.00<"), report);
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".count\" class=\"num\">2<"), report);
+        assertTrue(report.contains("id=\"itemReport.table." + table + ".total\" class=\"num\">100.00<"), report);
         assertTrue(report.contains("id=\"itemReport.table." + table + ".remaining\" class=\"num\">—<"), report);
     }
 }
