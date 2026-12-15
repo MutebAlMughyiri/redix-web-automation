@@ -8,13 +8,18 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
 
@@ -85,5 +90,51 @@ public class SuppliersTest {
         assertTrue(Web.refuses("suppliers.mobile"), "a dash in the mobile");
         element("suppliers.mobile").fill("+966500000000");
         assertFalse(Web.refuses("suppliers.mobile"), "a plus and digits");
+    }
+
+    @Test(description = "Edit changes a supplier's name from its panel, and a name left blank is refused with its words", testName = "6b25f75d-eff9-4db9-9333-1fe7e9665c90", priority = 6,
+            groups = "UC-017")
+    public void editChangesASuppliersNameFromItsPanelAndANameLeftBlankIsRefusedWithItsWords() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addSupplier(kept, "Cement Co");
+        final @NotNull Page page = Web.on(kept, "suppliers");
+        row(page, "Cement Co").click();
+        panelAction("supplier", "suppliers.edit").click();
+        assertThat(element("suppliers.supplierName")).hasValue("Cement Co");
+        element("suppliers.supplierName").fill("Cement Company");
+        element("supplier.save").click();
+        assertThat(element("supplier.title")).hasText("Cement Company");
+        final @NotNull String supplier = row(page, "Cement Company").getAttribute("id").substring("suppliers.row.".length());
+        final @NotNull String refused = page.request().post(Web.URL + "/supplier/" + supplier + "/edit", RequestOptions.create().setForm(FormData.create().set("name", "")))
+                .text();
+        assertTrue(refused.contains(Words.of("ar", "suppliers.invalidName")), refused);
+        assertThat(row(Web.on(kept, "suppliers"), "Cement Company")).isVisible();
+    }
+
+    @Test(description = "A supplier added by someone who may not approve suppliers is said waiting for approval", testName = "b9e17e45-0762-47af-b8ab-b5506449f707", priority = 7, groups = "UC-017")
+    public void aSupplierAddedBySomeoneWhoMayNotApproveSuppliersIsSaidWaitingForApproval() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, People.in(kept, "addSupplier"), "suppliers");
+        element("suppliers.add").click();
+        element("suppliers.supplierName").fill("Steel Co");
+        element("supplier.save").click();
+        assertThat(row(page, "Steel Co")).containsText(Words.of("ar", "suppliers.pendingApproval"));
+    }
+
+    @Test(description = "A supplier the project does not hold, an action there is none of, New supplier without its permission and an action without its permission are refused by their addresses",
+            testName = "798704d0-1d41-4347-9c04-1633845fb7c7", priority = 8, groups = "UC-017")
+    public void aSupplierTheProjectDoesNotHoldAnUnknownActionNewSupplierWithoutItsPermissionAndAnActionWithoutItsPermissionAreRefusedByTheirAddresses() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addSupplier(kept, "Cement Co");
+        final @NotNull Page managers = Web.on(kept, "suppliers");
+        final @NotNull String supplier = row(managers, "Cement Co").getAttribute("id").substring("suppliers.row.".length());
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        assertEquals(managers.request().get(Web.URL + "/details/supplier/" + elsewhere).status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/supplier/" + elsewhere + "/disable").status(), 404);
+        assertEquals(managers.request().post(Web.URL + "/supplier/" + supplier + "/archive").status(), 404);
+        final @NotNull Page member = Web.on(kept, People.in(kept), "suppliers");
+        assertEquals(member.request().get(Web.URL + "/details/supplier/new").status(), 404);
+        assertEquals(member.request().post(Web.URL + "/supplier/" + supplier + "/disable").status(), 403);
+        assertThat(row(Web.on(kept, "suppliers"), "Cement Co")).not().containsText(Words.of("ar", "suppliers.disabled"));
     }
 }
