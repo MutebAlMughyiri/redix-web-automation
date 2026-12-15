@@ -5,17 +5,22 @@ package redixweb;
 
 import static io.restassured.RestAssured.given;
 import redix.support.Api;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import redix.support.Ledger;
+import redix.support.Limits;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
@@ -41,7 +46,7 @@ public class MoreInfoTest {
         element("projectInfo.addUnit").click();
         element("projectInfo.field").fill("B7");
         element("projectInfo.formSave").click();
-        assertThat(page.locator("[id^='projectInfo.unit.']").filter(new com.microsoft.playwright.Locator.FilterOptions().setHasText("B7"))).isVisible();
+        assertThat(page.locator("[id^='projectInfo.unit.']").filter(new Locator.FilterOptions().setHasText("B7"))).isVisible();
         element("projectInfo.description").fill("Six villas around a garden");
         element("projectInfo.saveDescription").click();
         assertThat(element("projectInfo.notice")).hasText(Words.of("ar", "projectInfo.saved"));
@@ -106,5 +111,55 @@ public class MoreInfoTest {
         Web.on(kept, People.in(kept), "projectInfo");
         assertThat(element("projectInfo.openLocation")).hasAttribute("href", MAP_LINK);
         assertThat(element("projectInfo.changeLocation")).isDisabled();
+    }
+
+    @Test(description = "A time zone chosen in More info is kept, and the form opens on it", testName = "208efbcd-b400-42d2-bb67-850909a1e78a", priority = 7, groups = "UC-005")
+    public void aTimeZoneChosenInMoreInfoIsKeptAndTheFormOpensOnIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull List<String> zones = given(Api.as(People.token(kept.manager()))).get("/time-zones").then().statusCode(200).extract().jsonPath().getList("name");
+        Web.on(kept, "projectInfo");
+        element("projectInfo.changeTimeZone").click();
+        final @NotNull String other = zones.stream().filter(zone -> !element("projectInfo.timeZoneOption." + zone + ".input").isChecked()).findFirst().orElseThrow();
+        element("projectInfo.timeZoneOption." + other).click();
+        element("projectInfo.formSave").click();
+        assertThat(element("projectInfo.form")).hasCount(0);
+        element("projectInfo.changeTimeZone").click();
+        assertThat(element("projectInfo.timeZoneOption." + other + ".input")).isChecked();
+    }
+
+    @Test(description = "A unit added in More info is renamed and removed from its row", testName = "ffe0db86-4fa9-42ef-b251-ea81385ec13d", priority = 8, groups = "UC-006")
+    public void aUnitAddedInMoreInfoIsRenamedAndRemovedFromItsRow() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "projectInfo");
+        element("projectInfo.addUnit").click();
+        element("projectInfo.field").fill("B7");
+        element("projectInfo.formSave").click();
+        final @NotNull String unit = page.locator("[id^='projectInfo.unitRow.']").filter(new Locator.FilterOptions().setHasText("B7"))
+                .getAttribute("id").substring("projectInfo.unitRow.".length());
+        element("projectInfo.renameUnit." + unit).click();
+        assertThat(element("projectInfo.field")).hasValue("B7");
+        element("projectInfo.field").fill("B8");
+        element("projectInfo.formSave").click();
+        assertThat(element("projectInfo.unit." + unit)).hasText("B8");
+        element("projectInfo.deleteUnit." + unit).click();
+        element("projectInfo.formSave").click();
+        assertThat(element("projectInfo.unitRow." + unit)).hasCount(0);
+    }
+
+    @Test(description = "More info's forms refuse a form or a unit there is none of and a change without its permission by their addresses, and a name too long keeps what was typed saying why",
+            testName = "ee8cbcca-27fe-456b-b764-2ad171c5b7de", priority = 9, groups = "UC-006")
+    public void moreInfosFormsRefuseAFormOrAUnitThereIsNoneOfAndAChangeWithoutItsPermissionAndANameTooLongKeepsWhatWasTypedSayingWhy() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page managers = Web.on(kept, "projectInfo");
+        final @NotNull String elsewhere = UUID.randomUUID().toString();
+        Assert.assertEquals(managers.request().get(Web.URL + "/details/project-info/other").status(), 404);
+        Assert.assertEquals(managers.request().get(Web.URL + "/details/project-info/unit?unit=" + elsewhere).status(), 404);
+        Assert.assertEquals(managers.request().post(Web.URL + "/project-info/other").status(), 404);
+        Assert.assertEquals(managers.request().post(Web.URL + "/project-info/deleteUnit", RequestOptions.create().setForm(FormData.create().set("unit", elsewhere))).status(), 404);
+        final @NotNull String tooLong = "n".repeat(Integer.parseInt(Limits.of("nameMaxLength")) + 1);
+        final @NotNull String refused = managers.request().post(Web.URL + "/project-info/rename", RequestOptions.create().setForm(FormData.create().set("value", tooLong))).text();
+        Assert.assertTrue(refused.contains(Words.of("ar", "projects.invalidName")), refused);
+        Assert.assertTrue(refused.contains(tooLong), "the name typed is kept");
+        final @NotNull Page member = Web.atHome(kept, People.in(kept));
+        Assert.assertEquals(member.request().post(Web.URL + "/project-info/rename", RequestOptions.create().setForm(FormData.create().set("value", "Other name"))).status(), 403);
     }
 }
