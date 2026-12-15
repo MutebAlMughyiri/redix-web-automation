@@ -399,4 +399,14 @@ public class WorkInTheShellTest {
         }
         assertNull(stylesheet.headers().get("content-security-policy"));
     }
+
+    @Test(description = "Whoever works in no project finds every form that changes a project missing by its address", testName = "fac5128a-7a42-45f9-8bda-90ca35f889b2", priority = 23, groups = "#161")
+    public void whoeverWorksInNoProjectFindsEveryFormThatChangesAProjectMissingByItsAddress() {
+        final @NotNull Page page = Web.page();
+        Web.signIn(People.newcomer());
+        for (final @NotNull String path : List.of("/approvals/approve", "/transfer", "/count", "/users/new", "/permission-request")) {
+            assertEquals(page.request().post(Web.URL + path).status(), 404, path);
+        }
+        assertEquals(page.request().get(Web.URL + "/details/permission-request").status(), 404);
+    }
 }
