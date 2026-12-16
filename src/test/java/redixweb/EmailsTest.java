@@ -23,20 +23,19 @@ import static redix.support.Web.element;
 
 /** The notices mailed on the web (redix-api #124, UC-077): Settings' email, a tick for each kind the bell tells, and the welcome's bell row. */
 public class EmailsTest {
-    @Test(description = "UC-077 R2, R7: Settings' email ticks the welcome and the day's withdrawals until changed, each kind named as the bell names it, and keeps what is ticked",
+    @Test(description = "UC-077 R2, R7: Settings' email ticks the welcome until changed, each kind named as the bell names it, and keeps what is ticked",
             testName = "ccf348e0-7d64-4bee-9427-ecb03e66461b", priority = 1, groups = "UC-077")
     public void theEmailChoicesSetOnTheWebAreKept() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         Web.page();
         Web.signIn(kept.manager());
         Web.openSettings();
-        assertThat(element("sharedSettings.emails.subtitle")).hasText(Words.of("ar", "emails.line").replace("{0}", "2"));
+        assertThat(element("sharedSettings.emails.subtitle")).hasText(Words.of("ar", "emails.line").replace("{0}", "1"));
         element("sharedSettings.emails").click();
         assertThat(element("emails.explain")).hasText(Words.of("ar", "emails.explain"));
         assertThat(element("emails.notProven")).isHidden();
         assertThat(element("emails.kind.entrySubmitted")).hasText(Words.of("ar", "notifications.entrySubmitted"));
         assertThat(element("emails.kind.addedToProject.input")).isChecked();
-        assertThat(element("emails.kind.dayWithdrawals.input")).isChecked();
         assertThat(element("emails.kind.entrySubmitted.input")).not().isChecked();
 
         element("emails.kind.entrySubmitted").click();
@@ -44,10 +43,10 @@ public class EmailsTest {
         element("emails.kind.addedToProject").click();
         element("emails.save").click();
 
-        assertThat(element("sharedSettings.emails.subtitle")).hasText(Words.of("ar", "emails.line").replace("{0}", "3"));
+        assertThat(element("sharedSettings.emails.subtitle")).hasText(Words.of("ar", "emails.line").replace("{0}", "2"));
         final @NotNull List<String> mailed = given(Api.as(People.token(kept.manager()))).get("/me/emails").then().statusCode(200).extract().jsonPath()
                 .getList("kinds.findAll { it.byEmail }.kind");
-        assertEquals(mailed, List.of("entrySubmitted", "entryApproved", "dayWithdrawals"));
+        assertEquals(mailed, List.of("entrySubmitted", "entryApproved"));
     }
 
     @Test(description = "UC-077 R3: the bell welcomes a person added to a project, and opening it brings the project's Home in front", testName = "1b25d174-8993-4d09-9cc8-98bff4fb7ca3",
