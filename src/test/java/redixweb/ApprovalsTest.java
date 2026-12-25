@@ -118,4 +118,21 @@ public class ApprovalsTest {
         assertThat(element("entry.status")).hasText(Words.of("ar", "entries.rejected"));
         assertThat(element("entry.reason")).hasText("The invoice is of another project");
     }
+
+    @Test(description = "Select all ticks every entry shown, and clears them again", testName = "6dbaa186-a231-4688-bc19-ee5b8df9d6e9", priority = 8, groups = "UC-032")
+    public void selectAllTicksEveryEntryShownAndClearsThemAgain() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(200, 300));
+        Web.on(kept, "approvals");
+        assertThat(element("approvals.selectAll")).hasAttribute("title", Words.of("ar", "approvals.selectAll"));
+        element("approvals.selectAll").check();
+        for (final @NotNull String entry : kept.entryIds()) {
+            assertThat(element("approvals.select." + entry)).isChecked();
+        }
+        assertThat(element("approvals.approveSelected")).isVisible();
+        element("approvals.selectAll").uncheck();
+        for (final @NotNull String entry : kept.entryIds()) {
+            assertThat(element("approvals.select." + entry)).not().isChecked();
+        }
+        assertThat(element("approvals.approveSelected")).isHidden();
+    }
 }

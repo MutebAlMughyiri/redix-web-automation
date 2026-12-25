@@ -19,6 +19,8 @@ import redix.support.Words;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -280,5 +282,26 @@ public class ReportsTest {
         assertThat(element("periodicReport.line.surplus.pendingExpenses")).hasText("50.00");
         assertThat(element("periodicReport.line.surplus.pendingRevenue.label")).hasText(Words.of("ar", "reports.pendingRevenue") + " (1)");
         assertThat(element("periodicReport.line.surplus.pendingRevenue")).hasText("300.00");
+    }
+
+    @Test(description = "Issue says when the balances it carries were saved, with their total", testName = "8a561949-ffde-4f07-84d8-c9e7d9cb910d", priority = 15, groups = "UC-053")
+    public void issueSaysWhenTheBalancesItCarriesWereSaved() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String bank = given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.name == 'Bank' }.id");
+        given(Api.as(token)).body(Map.of("balances", List.of(Map.of("accountId", bank, "actualBalance", 150)))).post(path + "/reconciliations").then().statusCode(200);
+        Web.on(kept, "reports");
+        element("reports.issue").click();
+        final @NotNull String saved = LocalDate.now(ZoneId.of("Asia/Riyadh")).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        assertThat(element("reports.askBalances")).containsText(saved);
+        assertThat(element("reports.askBalances")).containsText("150.00");
+    }
+
+    @Test(description = "Issue says no balances were saved yet while none were", testName = "c2e68ab1-feb4-40b7-9702-f72d50ae2309", priority = 16, groups = "UC-053")
+    public void issueSaysNoBalancesWereSavedYetWhileNoneWere() {
+        Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
+        element("reports.issue").click();
+        assertThat(element("reports.askBalances")).hasText(Words.of("ar", "reconciliations.never"));
     }
 }
