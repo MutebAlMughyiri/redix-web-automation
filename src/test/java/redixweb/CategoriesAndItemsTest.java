@@ -961,4 +961,19 @@ public class CategoriesAndItemsTest {
                 .set("value", "abc"));
         assertTrue(page.request().post(Web.URL + "/table/" + Ledger.excavation(kept) + "/new/add", typed).text().contains(Words.of("ar", "categories.invalidValue")));
     }
+
+    @Test(description = "The search keeps a main category whose name holds it, an empty one too, whichever way its Arabic is spelled", testName = "22d93cf3-476b-4540-ac5f-7f6ea54a15fb",
+            priority = 58, groups = "UC-012")
+    public void theSearchKeepsAMainCategoryWhoseNameHoldsItAnEmptyOneTooWhicheverWayItsArabicIsSpelled() {
+        final @NotNull Page page = onItems();
+        newCategory(page, "أعمال الموقع");
+        newItem(page, "إنارة");
+        Web.openSearch("items");
+        element("items.search").fill("اعمال");
+        assertThat(category(page, "أعمال الموقع")).isVisible();
+        assertThat(itemRow(page, "إنارة")).hasCount(0);
+        element("items.search").fill("انارة");
+        assertThat(itemRow(page, "إنارة")).isVisible();
+        assertThat(category(page, "أعمال الموقع")).hasCount(0);
+    }
 }

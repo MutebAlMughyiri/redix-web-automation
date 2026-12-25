@@ -566,7 +566,7 @@ public class EntriesTest {
         element("addEntry.description").fill("Web payment");
         element("addEntry.amount").fill("100");
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.requiredColumnMissing"));
+        assertTrue(Web.refuses("addEntry.movement.plus.input"), "the browser asks for the required movement type before sending");
         assertThat(element("addEntry.amount")).hasValue("100");
         element("addEntry.movement.minus.input").check();
         Web.idle();
@@ -618,7 +618,7 @@ public class EntriesTest {
         Web.on(kept, People.in(kept, "describeEntries"), "entries");
         element("entries.row." + kept.entryIds().get(0)).click();
         assertThat(panelAction("entry", "entry.describe")).isDisabled();
-        assertThat(panelAction("entry", "entry.describe")).hasAttribute("title", Words.needs("manageAnyEntry"));
+        assertThat(panelAction("entry", "entry.describe")).hasAttribute("title", Words.of("ar", "expenses.notYourEntry"));
     }
 
     @Test(description = "A rejected entry says why in its panel and its Change reads Fix and opens the form with its amount", testName = "abf3f41b-83d1-4c15-812b-f14c234e0742", priority = 104, groups = "UC-033")
@@ -1032,7 +1032,7 @@ public class EntriesTest {
         element("addEntry.description").fill("Web payment");
         typeAmount("plus", "100");
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.accountNotOffered"));
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.requiredColumnMissing"));
         assertThat(element("entry.amount")).hasCount(0);
     }
 
@@ -1046,5 +1046,21 @@ public class EntriesTest {
         assertTrue(refused.contains(Words.of("ar", "expenses.entryApproved")), refused);
         element("entries.row." + kept.entryIds().get(0)).click();
         assertThat(element("entry.amount")).hasText("300.00");
+    }
+
+    @Test(description = "Add entry ticks no account of two a method pays from, and the only one when it pays from one", testName = "62ba322f-46ac-4e5a-bb22-6f6691f5f968", priority = 134,
+            groups = "UC-022")
+    public void addEntryTicksNoAccountOfTwoAMethodPaysFromAndTheOnlyOneWhenItPaysFromOne() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String bank = idOf(kept, "/accounts", "Bank");
+        final @NotNull String siteSafe = withAccount(kept, "Site safe");
+        final @NotNull String transfer = withMethod(kept, "Transfer", List.of(bank, siteSafe));
+        final @NotNull String cheque = withMethod(kept, "Cheque", List.of(siteSafe));
+        addingToExcavation(kept);
+        paidBy(transfer);
+        assertThat(element("payment.account." + bank + ".input")).not().isChecked();
+        assertThat(element("payment.account." + siteSafe + ".input")).not().isChecked();
+        paidBy(cheque);
+        assertThat(element("payment.account." + siteSafe + ".input")).isChecked();
     }
 }

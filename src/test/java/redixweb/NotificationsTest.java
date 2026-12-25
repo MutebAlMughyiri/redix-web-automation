@@ -24,9 +24,9 @@ import static redix.support.Web.element;
 
 /** The web's Notifications (redix-api #175, UC-036), for a new manager whose project the admin approved through the API. */
 public class NotificationsTest {
-    @Test(description = "A project's approval shows in Notifications, counted in the top bar, and opening it brings the project's Home in front",
+    @Test(description = "A project's approval shows in Notifications, counted in the top bar, and opening it brings the project list in front, as the app's notification does",
             testName = "7e3a1c5b-9d4f-4b2e-a6c8-2d0f5b9e3a71", priority = 1, groups = "UC-036")
-    public void aProjectsApprovalShowsInNotificationsCountedInTheTopBarAndOpeningItBringsTheProjectsHomeInFront() {
+    public void aProjectsApprovalShowsInNotificationsCountedInTheTopBarAndOpeningItBringsTheProjectListInFrontAsTheAppsNotificationDoes() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
@@ -36,8 +36,8 @@ public class NotificationsTest {
         final @NotNull Locator approval = page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.projectApproved")));
         assertThat(approval).hasClass("unread");
         approval.click();
-        assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
-        assertThat(element("home.title")).isVisible();
+        assertThat(element("projects.title")).isVisible();
+        assertThat(element("projects.card." + kept.projectId())).isVisible();
         assertThat(element("web.notifications.count")).isHidden();
     }
 

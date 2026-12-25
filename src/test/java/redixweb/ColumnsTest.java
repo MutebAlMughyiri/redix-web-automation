@@ -180,7 +180,8 @@ public class ColumnsTest {
             open(page, fixed);
             element("column.actions").click();
             assertThat(element("column.edit")).isVisible();
-            assertThat(element("column.remove")).hasCount(0);
+            assertThat(element("column.remove")).isDisabled();
+            assertThat(element("column.remove")).hasAttribute("title", Words.of("ar", "columns.fixedColumn"));
             element("column.actions").click();
         }
         for (final @NotNull String removable : List.of("المورد", "نوع الحركة")) {
@@ -384,8 +385,7 @@ public class ColumnsTest {
         Web.idle();
         element("addEntry.amount").fill("75");
         element("addEntry.send").click();
-        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.requiredColumnMissing"));
-        assertThat(element("addEntry.description")).hasAttribute("aria-invalid", "true");
+        assertTrue(Web.refuses("addEntry.description"), "the browser asks for the required description before sending");
         assertThat(element("addEntry.amount")).hasValue("75");
     }
 

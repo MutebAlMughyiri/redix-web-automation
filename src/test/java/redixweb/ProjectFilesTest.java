@@ -277,4 +277,20 @@ public class ProjectFilesTest {
         element("loadFile.confirm").click();
         assertThat(element("loadFile.done")).containsText(Words.of("ar", "projects.loadFileDone").replace("{0}", "1").replace("{1}", "1").replace("{2}", "3"));
     }
+
+    @Test(description = "Archive and Retrieve stand gray saying they need every table once a table is unticked for the person", testName = "967fbe84-daed-4ab3-a436-bad71a31852f", priority = 14,
+            groups = "UC-073")
+    public void archiveAndRetrieveStandGraySayingTheyNeedEveryTableOnceATableIsUntickedForThePerson() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull People.Person person = People.in(kept, "archiveProject", "retrieveProject");
+        Web.on(kept, person, "projectInfo");
+        assertThat(element("projectInfo.retrieve")).isEnabled();
+        People.untick(kept, person, Ledger.excavationTable(kept));
+        final @NotNull Page page = Web.on(kept, person, "projectInfo");
+        for (final @NotNull String button : List.of("projectInfo.archive", "projectInfo.retrieve")) {
+            assertThat(element(button)).isDisabled();
+            assertThat(element(button)).hasAttribute("title", Words.of("ar", "permissions.needsEveryTable"));
+        }
+        Assert.assertEquals(page.request().get(Web.URL + "/project-file/archive").status(), 404);
+    }
 }
