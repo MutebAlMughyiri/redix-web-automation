@@ -207,4 +207,22 @@ public class CapitalTest {
         element("users.new").click();
         assertThat(element("tables.item." + Ledger.builtIn(kept, "capitalItemId") + ".title")).hasText(capital);
     }
+
+    @Test(description = "A partner's table of the distributions shows its capital table on its Edit, and another chosen there is kept", testName = "0ae90b18-f859-4d19-9b00-b9975b15235c", priority = 11,
+            groups = "UC-016")
+    public void aPartnersTableOfTheDistributionsShowsItsCapitalTableOnItsEditAndAnotherChosenThereIsKept() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital();
+        final @NotNull List<String> capital = Ledger.addCapital(kept, "Partner A", "Partner B");
+        final @NotNull String table = Ledger.addDistribution(kept, "Partner A", capital.getFirst());
+        final @NotNull Locator chip = builtInOn(kept, DISTRIBUTIONS).locator("[id='items.chip." + table + "']");
+        Web.idle();
+        chip.click();
+        assertThat(element("table.capitalTable")).hasValue(capital.getFirst());
+        element("table.capitalTable").selectOption(capital.getLast());
+        element("table.save").click();
+        assertThat(element("web.popup")).isHidden();
+        Web.idle();
+        chip.click();
+        assertThat(element("table.capitalTable")).hasValue(capital.getLast());
+    }
 }
