@@ -384,7 +384,7 @@ public class CategoriesAndItemsTest {
         assertThat(itemRow(page, "Excavation").locator("[id^='items.details.']")).hasText(Words.of("ar", "reports.tablesCount").replace("{0}", "1"));
     }
 
-    @Test(description = "An item's ⋮ holds New table, Rename, Change side, Main category and Disable, gray on a built-in item but New table; its row opens no popup",
+    @Test(description = "An item's ⋮ holds New table, Rename, Change side, Main category, Disable and Delete, gray on a built-in item but New table; its row opens no popup",
             testName = "e6a07581-ca51-42ea-a0ed-5110e5bd583f", priority = 45, groups = "UC-012")
     public void anItemsMenuHoldsItsActionsGrayOnABuiltInItemButNewTableAndItsRowOpensNoPopup() {
         final @NotNull Page page = onItems();
@@ -392,17 +392,46 @@ public class CategoriesAndItemsTest {
         Web.idle();
         popupClosed();
         final @NotNull String[] actions = {Words.of("ar", "tables.new"), Words.of("ar", "categories.rename"), Words.of("ar", "categories.changeSide"),
-                Words.of("ar", "categories.mainCategory"), Words.of("ar", "categories.disable")};
+                Words.of("ar", "categories.mainCategory"), Words.of("ar", "categories.disable"), Words.of("ar", "swipe.remove")};
         itemRow(page, "Excavation").locator("[id$='.actions']").click();
         assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > *")).hasText(actions);
-        assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > [disabled]")).hasCount(0);
+        assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > [disabled]")).hasCount(1);
         page.keyboard().press("Escape");
         final @NotNull Locator capital = itemRow(page, "رأس المال");
         capital.locator("[id$='.actions']").click();
         assertThat(capital.locator("[id$='.actionsMenu'] > *")).hasText(actions);
         assertThat(capital.locator("[id^='items.newTable.']")).isEnabled();
-        assertThat(capital.locator("[id$='.actionsMenu'] > [disabled]")).hasCount(4);
+        assertThat(capital.locator("[id$='.actionsMenu'] > [disabled]")).hasCount(5);
         assertThat(capital.locator("[id^='items.rename.']")).hasAttribute("title", Words.of("ar", "categories.builtInItem"));
+    }
+
+    @Test(description = "An item holding no table is deleted from its ⋮, asked first, and Cancel keeps it", testName = "07c6dbf9-d1af-4869-bcd0-ad83ebeb0c9e", priority = 59, groups = "UC-012")
+    public void anItemHoldingNoTableIsDeletedFromItsMenuAskedFirstAndCancelKeepsIt() {
+        final @NotNull Page page = onItems();
+        newItem(page, "Scaffolding");
+        itemAct(page, "Scaffolding", "delete");
+        assertThat(element("item.deleteQuestion")).hasText(Words.of("ar", "swipe.question"));
+        element("item.deletion.cancel").click();
+        popupClosed();
+        assertThat(itemRow(page, "Scaffolding")).isVisible();
+        itemAct(page, "Scaffolding", "delete");
+        element("item.deletion.save").click();
+        popupClosed();
+        assertThat(itemRow(page, "Scaffolding")).hasCount(0);
+    }
+
+    @Test(description = "An item's Delete is gray while it holds a table, on a built-in item, and without its permission", testName = "11306efc-3894-42e2-b0c2-19664771bf3f", priority = 60,
+            groups = "UC-012")
+    public void anItemsDeleteIsGrayWhileItHoldsATableOnABuiltInItemAndWithoutItsPermission() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "items");
+        newItem(page, "Scaffolding");
+        assertThat(itemRow(page, "Scaffolding").locator("[id^='items.delete.']")).isEnabled();
+        assertThat(itemRow(page, "Excavation").locator("[id^='items.delete.']")).hasAttribute("title", Words.of("ar", "categories.itemHasTables"));
+        assertThat(itemRow(page, "رأس المال").locator("[id^='items.delete.']")).hasAttribute("title", Words.of("ar", "categories.builtInItem"));
+        final @NotNull Page other = Web.on(kept, People.in(kept, "seeStructure", "deleteCategories", "disableItems"), "items");
+        assertThat(itemRow(other, "Scaffolding").locator("[id^='items.delete.']")).hasAttribute("title", Words.needs("deleteItems"));
+        assertThat(itemRow(other, "Scaffolding").locator("[id^='items.delete.']")).isDisabled();
     }
 
     @Test(description = "A table holds the four fixed columns, locked, the three besides the description required and locked", testName = "a2961b12-cfdc-428d-b8a8-23242021b8fb",
