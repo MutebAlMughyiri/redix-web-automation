@@ -168,6 +168,18 @@ public final class Ledger {
         return addPartnersTables(kept, builtIn(kept, "distributionsItemId"), Map.of("capitalTableId", capitalTableId), partner).getFirst();
     }
 
+    /** amount kept's manager put into tableId, a partner's table of «رأس المال», from the project's bank, sent and approved; its id. */
+    public static @NotNull String putIn(final @NotNull Kept kept, final @NotNull String tableId, final int amount) {
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String id = UUID.randomUUID().toString();
+        given(Api.as(token)).body(Map.of("id", id, "itemId", builtIn(kept, "capitalItemId"), "tableId", tableId, "date", LocalDate.now().minusDays(1).toString(), "amount", amount,
+                "movement", "plus", "description", "Capital", "submit", true, "accountId", given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract()
+                        .path("find { it.type == 'bank' }.id"))).post(path + "/entries").then().statusCode(201);
+        given(Api.as(token)).body(Map.of("entryIds", List.of(id))).post(path + "/entries/approve").then().statusCode(200);
+        return id;
+    }
+
     /** The id of kept's built-in item its project's view names under key, capitalItemId or distributionsItemId (redix-api #226 D0). */
     public static @NotNull String builtIn(final @NotNull Kept kept, final @NotNull String key) {
         return given(Api.as(People.token(kept.manager()))).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + kept.projectId() + "' }." + key);

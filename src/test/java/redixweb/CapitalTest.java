@@ -225,4 +225,20 @@ public class CapitalTest {
         chip.click();
         assertThat(element("table.capitalTable")).hasValue(capital.getLast());
     }
+    @Test(description = "An English reader finds a built-in item named in English on an entry's row, in History and in its report", testName = "3c8d989b-cd55-4274-83e4-db2929d3a4fe",
+            priority = 12, groups = "UC-016")
+    public void anEnglishReaderFindsABuiltInItemNamedInEnglishOnAnEntrysRowInHistoryAndInItsReport() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital();
+        final @NotNull String entry = Ledger.putIn(kept, Ledger.addCapital(kept, "Partner A").getFirst(), 500);
+        final @NotNull String capital = Words.of("en", "items.capital");
+        final @NotNull Page page = Web.atHome(kept, "en");
+        element("web.item.entries").click();
+        assertThat(element("entries.row." + entry)).containsText("Partner A (" + capital + ")");
+        assertThat(element("entries.row." + entry)).not().containsText(CAPITAL);
+        Web.openItem("projectHistory");
+        assertThat(page.locator("[id^='projectHistory.line.']").filter(new Locator.FilterOptions().setHasText(capital)).first()).isVisible();
+        assertThat(element("projectHistory.lines")).not().containsText(CAPITAL);
+        Web.openItem("capital");
+        assertThat(element("itemReport.total")).hasText("500.00 \u20C1");
+    }
 }
