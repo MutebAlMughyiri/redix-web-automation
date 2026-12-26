@@ -192,4 +192,19 @@ public class CapitalTest {
         assertThat(element("summary.partners.netProfit.figure")).hasText("(100.00)");
         assertThat(element("summary.partners.distributions.figure")).hasText("(50.00)");
     }
+
+    @Test(description = "Add entry's table list and New user's table ticks name a built-in item in the person's language", testName = "a8674e3f-6750-48b0-a85b-3d47932a041f", priority = 10,
+            groups = "UC-016")
+    public void addEntrysTableListAndNewUsersTableTicksNameABuiltInItemInThePersonsLanguage() {
+        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull String capital = Words.of("en", "items.capital");
+        Web.atHome(kept, "en");
+        element("web.item.entries").click();
+        element("entries.new").click();
+        assertThat(element("addEntry.title")).isVisible();
+        assertThat(element("addEntry.table").locator("option").filter(new Locator.FilterOptions().setHasText("Partner A"))).hasText("Partner A (" + capital + ")");
+        Web.openItem("users");
+        element("users.new").click();
+        assertThat(element("tables.item." + Ledger.builtIn(kept, "capitalItemId") + ".title")).hasText(capital);
+    }
 }
