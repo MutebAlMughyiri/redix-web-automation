@@ -99,7 +99,7 @@ public class ContractsTest {
     @Test(description = "A contract's item is chosen among the items of the expenses only", testName = "873d332b-7205-4889-a02a-9e61811afdd6", priority = 4, groups = "UC-018")
     public void aContractsItemIsChosenAmongTheItemsOfTheExpensesOnly() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
-        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "type", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "side", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
         final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();
@@ -161,7 +161,7 @@ public class ContractsTest {
     public void aContractWithAPaymentStillOffersItsItemAndMovesToAnotherWithIt() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         paid(kept, 40, false, false);
-        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Plumbing", "type", "expenses", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Plumbing", "side", "expenses", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
         final @NotNull Page page = Web.on(kept, "contracts");
         earthworks(page).click();

@@ -771,12 +771,12 @@ public class EntriesTest {
         Assert.assertEquals(entriesOf(kept), 0);
     }
 
-    @Test(description = "Add entry offers every active account on a revenue table, and on an expenses table only those the person may pay from",
+    @Test(description = "Add entry offers every active account on a partners' equity table, and on an expenses table only those the person may pay from",
             testName = "cc4debdb-ee00-496e-903d-3bea7073caec", priority = 114, groups = "UC-022")
-    public void addEntryOffersEveryActiveAccountOnARevenueTableAndOnAnExpensesTableOnlyThoseThePersonMayPayFrom() {
+    public void addEntryOffersEveryActiveAccountOnAPartnersEquityTableAndOnAnExpensesTableOnlyThoseThePersonMayPayFrom() {
         final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
         final @NotNull String bank = idOf(kept, "/accounts", "Bank");
-        Web.on(kept, People.in(kept, "recordEntries", "recordRevenue"), "entries");
+        Web.on(kept, People.in(kept, "recordEntries", "recordPartnersEquity"), "entries");
         element("entries.new").click();
         element("addEntry.table").selectOption(new SelectOption().setLabel("Excavation"));
         Web.idle();

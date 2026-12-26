@@ -384,24 +384,25 @@ public class CategoriesAndItemsTest {
         assertThat(itemRow(page, "Excavation").locator("[id^='items.details.']")).hasText(Words.of("ar", "reports.tablesCount").replace("{0}", "1"));
     }
 
-    @Test(description = "An item's ⋮ holds New table, Rename, Change side, Main category, Disable, and last the table percentages, kept once ticked; its row opens no popup",
+    @Test(description = "An item's ⋮ holds New table, Rename, Change side, Main category and Disable, gray on a built-in item but New table; its row opens no popup",
             testName = "e6a07581-ca51-42ea-a0ed-5110e5bd583f", priority = 45, groups = "UC-012")
-    public void anItemsMenuHoldsItsActionsAndLastTheTablePercentagesKeptOnceTickedAndItsRowOpensNoPopup() {
+    public void anItemsMenuHoldsItsActionsGrayOnABuiltInItemButNewTableAndItsRowOpensNoPopup() {
         final @NotNull Page page = onItems();
         itemRow(page, "Excavation").locator("[id^='items.name.']").click();
         Web.idle();
         popupClosed();
+        final @NotNull String[] actions = {Words.of("ar", "tables.new"), Words.of("ar", "categories.rename"), Words.of("ar", "categories.changeSide"),
+                Words.of("ar", "categories.mainCategory"), Words.of("ar", "categories.disable")};
         itemRow(page, "Excavation").locator("[id$='.actions']").click();
-        assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > *")).hasText(new String[]{Words.of("ar", "tables.new"), Words.of("ar", "categories.rename"),
-                Words.of("ar", "categories.changeSide"), Words.of("ar", "categories.mainCategory"), Words.of("ar", "categories.disable"),
-                Words.of("ar", "categories.tablePercentages")});
-        final @NotNull Locator percentages = itemRow(page, "Excavation").locator("[id^='items.percentages.'][id$='.input']");
-        assertThat(percentages).not().isChecked();
-        page.waitForResponse(kept -> kept.url().endsWith("/percentages"), percentages::check);
-        page.reload();
-        assertThat(element("items.title")).isVisible();
-        itemRow(page, "Excavation").locator("[id$='.actions']").click();
-        assertThat(percentages).isChecked();
+        assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > *")).hasText(actions);
+        assertThat(itemRow(page, "Excavation").locator("[id$='.actionsMenu'] > [disabled]")).hasCount(0);
+        page.keyboard().press("Escape");
+        final @NotNull Locator capital = itemRow(page, "رأس المال");
+        capital.locator("[id$='.actions']").click();
+        assertThat(capital.locator("[id$='.actionsMenu'] > *")).hasText(actions);
+        assertThat(capital.locator("[id^='items.newTable.']")).isEnabled();
+        assertThat(capital.locator("[id$='.actionsMenu'] > [disabled]")).hasCount(4);
+        assertThat(capital.locator("[id^='items.rename.']")).hasAttribute("title", Words.of("ar", "categories.builtInItem"));
     }
 
     @Test(description = "A table holds the four fixed columns, locked, the three besides the description required and locked", testName = "a2961b12-cfdc-428d-b8a8-23242021b8fb",
@@ -722,7 +723,7 @@ public class CategoriesAndItemsTest {
         element("items.search").fill("No such item");
         assertThat(element("items.empty.expenses")).hasText(Words.of("ar", "categories.empty"));
         element("items.search").fill("");
-        assertThat(page.locator("tr[id^='items.item.']")).hasCount(2);
+        assertThat(page.locator("tr[id^='items.item.']")).hasCount(4);
     }
 
     @Test(description = "A table dragged keeps its new place", testName = "cf6e04f3-6d46-4ba6-aa69-fdc3f4c2985e", priority = 35, groups = "UC-012")

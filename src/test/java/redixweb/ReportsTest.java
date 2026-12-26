@@ -7,7 +7,6 @@ import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -254,21 +253,18 @@ public class ReportsTest {
         assertThat(page.locator("tbody[id^='itemReports.category.']")).hasCount(0);
     }
 
-    @Test(description = "A periodic report lists its revenue by category, and what waits on each side", testName = "e8903923-3b6a-45dd-8ae2-bf6df6cda28c", priority = 14, groups = "UC-053")
-    public void aPeriodicReportListsItsRevenueByCategoryAndWhatWaitsOnEachSide() {
+    @Test(description = "A periodic report lists the partners' equity apart from the revenue, and what waits on each side", testName = "e8903923-3b6a-45dd-8ae2-bf6df6cda28c", priority = 14, groups = "UC-053")
+    public void aPeriodicReportListsThePartnersEquityApartFromTheRevenueAndWhatWaitsOnEachSide() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of(50));
-        Ledger.addCapital(kept, "Partner A");
+        final @NotNull String partner = Ledger.addCapital(kept, "Partner A").getFirst();
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String path = "/projects/" + kept.projectId();
-        final @NotNull JsonPath tables = given(Api.as(token)).get(path + "/entry-tables").then().statusCode(200).extract().jsonPath();
-        final @NotNull String capital = "collectMany { it.items }.find { it.isRevenue }";
         final @NotNull String account = given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.type == 'bank' }.id");
         final @NotNull List<String> ids = new ArrayList<>();
         for (final int amount : List.of(900, 300)) {
             final @NotNull String id = UUID.randomUUID().toString();
-            given(Api.as(token)).body(Map.of("id", id, "itemId", tables.getString(capital + ".id"), "tableId", tables.getString(capital + ".tables[0].id"),
-                    "date", LocalDate.now().minusDays(1).toString(), "amount", amount, "movement", "plus", "accountId", account, "description", "Capital", "submit", true))
-                    .post(path + "/entries").then().statusCode(201);
+            given(Api.as(token)).body(Map.of("id", id, "itemId", Ledger.builtIn(kept, "capitalItemId"), "tableId", partner, "date", LocalDate.now().minusDays(1).toString(),
+                    "amount", amount, "movement", "plus", "accountId", account, "description", "Capital", "submit", true)).post(path + "/entries").then().statusCode(201);
             ids.add(id);
         }
         given(Api.as(token)).body(Map.of("entryIds", List.of(ids.get(0)))).post(path + "/entries/approve").then().statusCode(200);
@@ -276,12 +272,17 @@ public class ReportsTest {
         element("reports.issue").click();
         element("reports.issueConfirm").click();
         element("reports.periodic.1").click();
-        assertThat(element("periodicReport.line.revenue.0.label")).hasText("رأس المال");
-        assertThat(element("periodicReport.line.revenue.0")).hasText("900.00");
+        assertThat(element("periodicReport.section.partners.title")).hasText(Words.of("ar", "categories.sidePartnersEquity"));
+        assertThat(element("periodicReport.line.partners.capital")).hasText("900.00");
+        assertThat(element("periodicReport.line.partners.netProfit")).hasText("(100.00)");
+        assertThat(element("periodicReport.line.partners.distributions")).hasText("0.00");
+        assertThat(element("periodicReport.line.revenue.total")).hasText("0.00");
+        assertThat(element("periodicReport.surplus")).hasText("800.00");
         assertThat(element("periodicReport.line.surplus.pendingExpenses.label")).hasText(Words.of("ar", "reports.pendingExpenses") + " (1)");
         assertThat(element("periodicReport.line.surplus.pendingExpenses")).hasText("50.00");
-        assertThat(element("periodicReport.line.surplus.pendingRevenue.label")).hasText(Words.of("ar", "reports.pendingRevenue") + " (1)");
-        assertThat(element("periodicReport.line.surplus.pendingRevenue")).hasText("300.00");
+        assertThat(element("periodicReport.line.surplus.pendingPartners.label")).hasText(Words.of("ar", "reports.pendingPartnersEquity") + " (1)");
+        assertThat(element("periodicReport.line.surplus.pendingPartners")).hasText("300.00");
+        assertThat(element("periodicReport.line.surplus.pendingRevenue")).hasCount(0);
     }
 
     @Test(description = "Issue says when the balances it carries were saved, with their total", testName = "8a561949-ffde-4f07-84d8-c9e7d9cb910d", priority = 15, groups = "UC-053")

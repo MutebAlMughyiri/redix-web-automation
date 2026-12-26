@@ -42,7 +42,7 @@ public class ProjectFilesTest {
 
     /** A project file of no entries holding part, such as "categories":[…]. */
     private static @NotNull FilePayload projectFile(final @NotNull String part) {
-        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":5,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
+        final @NotNull String file = "{\"format\":\"redix.project\",\"version\":6,\"project\":\"Project\"" + (part.isEmpty() ? "" : "," + part) + "}";
         return new FilePayload("project.json", "application/json", file.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -116,7 +116,7 @@ public class ProjectFilesTest {
     @Test(description = "Export tables hands the workbook and import reads it back adding nothing", testName = "b83c7f6f-55fb-4d79-bf47-fd01aabaf72e", priority = 6, groups = "UC-071")
     public void exportTablesHandsTheWorkbookAndImportReadsItBackAddingNothing() throws Exception {
         final @NotNull Ledger.Kept from = Ledger.withEntries(List.of(100), List.of());
-        given(Api.as(People.token(from.manager()))).body(Map.of("name", "Finishing", "isRevenue", false)).post("/projects/" + from.projectId() + "/categories").then()
+        given(Api.as(People.token(from.manager()))).body(Map.of("name", "Finishing", "side", "expenses")).post("/projects/" + from.projectId() + "/categories").then()
                 .statusCode(201);
         final @NotNull Page page = Web.atHome(from);
         final @NotNull Download exported = page.waitForDownload(() -> fromMoreInfo("exportTables"));
@@ -142,8 +142,8 @@ public class ProjectFilesTest {
     private static @NotNull FilePayload workbookLackingItsTablesSheets() throws IOException {
         try (final XSSFWorkbook book = new XSSFWorkbook(); final ByteArrayOutputStream written = new ByteArrayOutputStream()) {
             final @NotNull Sheet items = book.createSheet(Words.of("ar", "projectWorkbook.sheet.items"));
-            final @NotNull List<String> headers = List.of("category", "isRevenue", "categoryDisabled", "item", "side", "showsTablePercentages", "itemDisabled", "table", "kind",
-                    "contractAmount", "column", "isRequired", "sheet");
+            final @NotNull List<String> headers = List.of("category", "isRevenue", "categoryDisabled", "item", "side", "itemDisabled", "table", "kind",
+                    "contractAmount", "capitalTable", "column", "isRequired", "sheet");
             final @NotNull Row heading = items.createRow(0);
             for (int column = 0; column < headers.size(); column++) {
                 heading.createCell(column).setCellValue(Words.of("ar", "projectWorkbook." + headers.get(column)));

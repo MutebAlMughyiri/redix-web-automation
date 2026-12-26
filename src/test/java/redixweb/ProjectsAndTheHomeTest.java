@@ -159,10 +159,12 @@ public class ProjectsAndTheHomeTest {
 
     @Test(description = "An item standing alone in the summary opens its report", testName = "4526063f-397a-4808-a254-a63b4943d936", priority = 8, groups = "UC-049")
     public void anItemStandingAloneInTheSummaryOpensItsReport() {
-        final @NotNull Ledger.Kept kept = Ledger.withCapital("Partner A");
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "side", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
+                .then().statusCode(201);
         final @NotNull Page page = Web.atHome(kept);
-        lineOf(page, "رأس المال").click();
-        assertThat(element("itemReport.path.item")).hasText("رأس المال");
+        lineOf(page, "Villa sales").click();
+        assertThat(element("itemReport.path.item")).hasText("Villa sales");
     }
 
     @Test(description = "A line of the summary opens nothing for whoever may not see reports", testName = "df15abad-1cad-4867-84c3-2718e3088c51", priority = 9, groups = "UC-049")

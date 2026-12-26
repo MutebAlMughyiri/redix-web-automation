@@ -157,15 +157,33 @@ public final class Ledger {
         return kept;
     }
 
-    /** Adds to kept's project, as its manager, «رأس المال», a revenue item standing alone that shows its tables' shares, with a table of it for each of
-     *  partners holding the fixed columns and the movement type (redix-api #211 D7). */
-    public static void addCapital(final @NotNull Kept kept, final @NotNull String... partners) {
-        final @NotNull String token = People.token(kept.manager());
-        final @NotNull String path = "/projects/" + kept.projectId();
+    /** Adds to kept's built-in «رأس المال», as its manager, a table for each of partners holding the fixed columns and the movement type (redix-api
+     *  #211 D7, #226 D11); the ids of the tables, in partners' order. */
+    public static @NotNull List<String> addCapital(final @NotNull Kept kept, final @NotNull String... partners) {
+        return addPartnersTables(kept, builtIn(kept, "capitalItemId"), Map.of(), partners);
+    }
+
+    /** Adds to kept's built-in «توزيعات الأرباح», as its manager, the table of partner, naming capitalTableId, its capital table (redix-api #226 D2); its id. */
+    public static @NotNull String addDistribution(final @NotNull Kept kept, final @NotNull String partner, final @NotNull String capitalTableId) {
+        return addPartnersTables(kept, builtIn(kept, "distributionsItemId"), Map.of("capitalTableId", capitalTableId), partner).getFirst();
+    }
+
+    /** The id of kept's built-in item its project's view names under key, capitalItemId or distributionsItemId (redix-api #226 D0). */
+    public static @NotNull String builtIn(final @NotNull Kept kept, final @NotNull String key) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + kept.projectId() + "' }." + key);
+    }
+
+    /** Adds to the built-in item itemId of kept a table for each of partners, ticking the movement type, with what of; their ids. */
+    private static @NotNull List<String> addPartnersTables(final @NotNull Kept kept, final @NotNull String itemId, final @NotNull Map<String, Object> of, final @NotNull String... partners) {
         final @NotNull List<Map<String, Object>> movement = List.of(Map.of("columnId", columns(kept).getString("find { it.holds == 'movement' }.id"), "isRequired", false));
-        final @NotNull String item = given(Api.as(token)).body(Map.of("name", "رأس المال", "type", "revenue", "tables",
-                Stream.of(partners).map(partner -> Map.of("name", partner, "columns", movement)).toList())).post(path + "/items").then().statusCode(201).extract().path("id");
-        given(Api.as(token)).body(Map.of("isOn", true)).put(path + "/items/" + item + "/table-percentages").then().statusCode(200);
+        final @NotNull List<String> ids = new ArrayList<>();
+        for (final @NotNull String partner : partners) {
+            final @NotNull Map<String, Object> body = new HashMap<>(of);
+            body.putAll(Map.of("name", partner, "columns", movement));
+            ids.add(given(Api.as(People.token(kept.manager()))).body(body).post("/projects/" + kept.projectId() + "/items/" + itemId + "/tables").then().statusCode(201)
+                    .extract().path("id"));
+        }
+        return ids;
     }
 
     /** The columns of project's that hold holds, each ticked for a table and not required, as a table sends them (redix-api #196 R3). */
@@ -230,13 +248,13 @@ public final class Ledger {
 
     /** Adds to kept, as its manager, the main category name, of the revenue when isRevenue, holding no sheet yet; its id. */
     public static @NotNull String addCategory(final @NotNull Kept kept, final @NotNull String name, final boolean isRevenue) {
-        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "isRevenue", isRevenue)).post("/projects/" + kept.projectId() + "/categories").then()
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "side", isRevenue ? "revenue" : "expenses")).post("/projects/" + kept.projectId() + "/categories").then()
                 .statusCode(201).extract().path("id");
     }
 
     /** Adds to the main category categoryId of kept, as its manager, the sheet name on side, expenses or revenue, holding no table; its id. */
     public static @NotNull String addSheet(final @NotNull Kept kept, final @NotNull String categoryId, final @NotNull String name, final @NotNull String side) {
-        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "type", side, "categoryId", categoryId, "tables", List.of()))
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "side", side, "categoryId", categoryId, "tables", List.of()))
                 .post("/projects/" + kept.projectId() + "/items").then().statusCode(201).extract().path("id");
     }
 
