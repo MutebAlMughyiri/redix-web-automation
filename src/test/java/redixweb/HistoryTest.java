@@ -86,7 +86,8 @@ public class HistoryTest {
         page.keyboard().press("Escape");
         final @NotNull Locator lines = page.locator("[id^='projectHistory.line.']");
         assertThat(lines).hasCount(pageSize);
-        element("projectHistory.more").click();
+        Web.idle();
+        page.waitForResponse(answer -> answer.url().contains("before="), () -> element("projectHistory.more").click());
         assertThat(lines.nth(pageSize)).isVisible();
         assertThat(lines.filter(new Locator.FilterOptions().setHasText("Bank"))).hasCount(0);
         final @NotNull Page member = Web.atHome(kept, People.in(kept));

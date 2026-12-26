@@ -825,7 +825,8 @@ public class CategoriesAndItemsTest {
         final @NotNull Page page = onItems();
         newItem(page, "Plumbing");
         Web.idle();
-        chips(page, "Excavation").first().dragTo(itemRow(page, "Plumbing").locator("[id^='items.chips.']"));
+        page.waitForResponse(answer -> answer.url().endsWith("/edit"),
+                () -> chips(page, "Excavation").first().dragTo(itemRow(page, "Plumbing").locator("[id^='items.chips.']")));
         popupClosed();
         assertThat(chips(page, "Plumbing")).hasText(new String[]{"Excavation"});
         assertThat(chips(page, "Excavation")).hasCount(0);
