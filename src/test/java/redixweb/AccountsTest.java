@@ -421,4 +421,24 @@ public class AccountsTest {
         assertThat(element("reconcile.total")).containsText("190.00");
         assertThat(element("reconcile.difference")).containsText("(10.00)");
     }
+
+    @Test(description = "Transfer, with one active account, is gray and says a transfer needs two active accounts", testName = "5993cb10-cbdd-4dba-881f-6b74f8f7156e", priority = 27,
+            groups = "UC-015")
+    public void transferWithOneActiveAccountIsGrayAndSaysATransferNeedsTwoActiveAccounts() {
+        Web.on(Ledger.withNoEntries(), "accounts");
+        assertThat(element("accounts.transfer")).isDisabled();
+        assertThat(element("accounts.transfer")).hasAttribute("title", Words.of("ar", "transfers.needsTwoAccounts"));
+    }
+
+    @Test(description = "Transfer, with two active accounts, works and carries no reason", testName = "02b7e4f8-1252-4377-8d17-50baadc4227c", priority = 28, groups = "UC-015")
+    public void transferWithTwoActiveAccountsWorksAndCarriesNoReason() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Reserve", "type", "bank")).post("/projects/" + kept.projectId() + "/accounts").then()
+                .statusCode(200);
+        Web.on(kept, "accounts");
+        assertThat(element("accounts.transfer")).isEnabled();
+        assertThat(element("accounts.transfer")).not().hasAttribute("title", Pattern.compile(".*"));
+        element("accounts.transfer").click();
+        assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+    }
 }
