@@ -7,6 +7,7 @@ import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -324,5 +325,101 @@ public class ReportsTest {
         Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
         element("reports.issue").click();
         assertThat(element("reports.askBalances")).hasText(Words.of("ar", "reconciliations.never"));
+    }
+    /** The value Add entry's table list gives the first table of the first item kept's manager may enter into on side, as GET entry-tables answers. */
+    private static @NotNull String firstTableOn(final @NotNull Ledger.Kept kept, final @NotNull String side) {
+        final @NotNull String item = "collectMany { it.items }.find { it.side == '" + side + "' }.";
+        final @NotNull JsonPath offered = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entry-tables")
+                .then().statusCode(200).extract().jsonPath();
+        return offered.getString(item + "id") + ":" + offered.getString(item + "tables[0].id");
+    }
+
+    /** Opens «رأس المال» from the side menu, once its title shows. */
+    private static void openCapital() {
+        Web.openItem("capital");
+        assertThat(element("itemReport.title")).hasText("رأس المال");
+    }
+
+    @Test(description = "The capital's page has one Add entry at its top, none in its rows, opening on the first partner's table with the list whole",
+            testName = "5a7aa652-5250-4d00-a4e8-d7f2cb8f9494", priority = 17, groups = "UC-050")
+    public void theCapitalsPageHasOneAddEntryAtItsTopOpeningOnTheFirstPartnersTable() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull List<String> tables = Ledger.addCapital(kept, "Partner A", "Partner B");
+        final @NotNull String capital = Ledger.builtIn(kept, "capitalItemId");
+        final @NotNull Page page = Web.atHome(kept);
+        openCapital();
+        assertThat(page.locator("tr[id^='itemReport.table.'] button")).hasCount(0);
+        element("itemReport.addEntry").click();
+        assertThat(element("addEntry.title")).isVisible();
+        assertThat(element("addEntry.table")).hasValue(capital + ":" + tables.getFirst());
+        assertThat(page.locator("[id='addEntry.table'] option[value='" + capital + ":" + tables.getLast() + "']")).hasCount(1);
+        assertThat(page.locator("[id='addEntry.table'] option[value='" + firstTableOn(kept, "expenses") + "']")).hasCount(1);
+    }
+
+    @Test(description = "A partner's own page opens Add entry on that partner's table", testName = "ad5df7b5-6117-426e-bbae-f06ad9758aee", priority = 18, groups = "UC-050")
+    public void aPartnersOwnPageOpensAddEntryOnThatPartnersTable() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull List<String> tables = Ledger.addCapital(kept, "Partner A", "Partner B");
+        tables.forEach(table -> Ledger.putIn(kept, table, 100));
+        final @NotNull Page page = Web.atHome(kept);
+        openCapital();
+        element("itemReport.table." + tables.getLast()).click();
+        assertThat(element("itemReport.title")).hasText("Partner B");
+        element("itemReport.addEntry").click();
+        final @NotNull String capital = Ledger.builtIn(kept, "capitalItemId");
+        assertThat(element("addEntry.table")).hasValue(capital + ":" + tables.getLast());
+        assertThat(page.locator("[id='addEntry.table'] option[value='" + capital + ":" + tables.getFirst() + "']")).hasCount(1);
+    }
+
+    @Test(description = "Without recordPartnersEquity the capital's Add entry stands gray with the permission it needs, while the expenses' opens",
+            testName = "62bdfc36-b3ba-4330-9127-f38c415e20ef", priority = 19, groups = "UC-050")
+    public void withoutRecordPartnersEquityTheCapitalsAddEntryStandsGrayWhileTheExpensesOpens() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addCapital(kept, "Partner A");
+        Web.atHome(kept, People.in(kept, "seePartnersEquity", "seeItemReports", "seeExpenses", "recordEntries"));
+        openCapital();
+        assertThat(element("itemReport.addEntry")).isDisabled();
+        assertThat(element("itemReport.addEntry")).hasAttribute("title", Words.needs("recordPartnersEquity"));
+        Web.openItem("expenses");
+        assertThat(element("itemReports.addEntry")).isEnabled();
+    }
+
+    @Test(description = "The expenses' Add entry opens on the first expense table its caller may enter into", testName = "b6115153-b9b0-4754-886e-ff4f1ef47ded", priority = 20,
+            groups = "UC-050")
+    public void theExpensesAddEntryOpensOnTheFirstExpenseTable() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addCapital(kept, "Partner A");
+        Web.atHome(kept);
+        Web.openItem("expenses");
+        element("itemReports.addEntry").click();
+        assertThat(element("addEntry.table")).hasValue(firstTableOn(kept, "expenses"));
+    }
+
+    @Test(description = "In a finished project every report page's Add entry stands gray saying the project is finished", testName = "66070ae7-5f10-4f96-b19d-f5703eca2628",
+            priority = 21, groups = "UC-050")
+    public void inAFinishedProjectEveryReportPagesAddEntryStandsGray() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addCapital(kept, "Partner A");
+        Ledger.close(kept);
+        Web.atHome(kept);
+        openCapital();
+        assertThat(element("itemReport.addEntry")).isDisabled();
+        assertThat(element("itemReport.addEntry")).hasAttribute("title", Words.of("ar", "projects.projectFinished"));
+        Web.openItem("expenses");
+        assertThat(element("itemReports.addEntry")).isDisabled();
+        assertThat(element("itemReports.addEntry")).hasAttribute("title", Words.of("ar", "projects.projectFinished"));
+    }
+
+    @Test(description = "With the first partner's table unticked for them, a person's Add entry on the capital opens on the second", testName = "2ea01499-b8b9-4aad-bd62-9255f1f13013",
+            priority = 22, groups = "UC-050")
+    public void withTheFirstPartnersTableUntickedAddEntryOnTheCapitalOpensOnTheSecond() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull List<String> tables = Ledger.addCapital(kept, "Partner A", "Partner B");
+        final @NotNull People.Person person = People.in(kept, "seePartnersEquity", "seeItemReports", "recordPartnersEquity");
+        People.untick(kept, person, tables.getFirst());
+        Web.atHome(kept, person);
+        openCapital();
+        element("itemReport.addEntry").click();
+        assertThat(element("addEntry.table")).hasValue(Ledger.builtIn(kept, "capitalItemId") + ":" + tables.getLast());
     }
 }
