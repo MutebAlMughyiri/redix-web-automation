@@ -398,4 +398,27 @@ public class AccountsTest {
         assertThat(page.locator("[id^='projectHistory.line.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "history.fromTo").replace("{0}", "Bank")
                 .replace("{1}", "Reserve")))).hasCount(1);
     }
+
+    @Test(description = "A count's total takes an account left empty at its books balance, so the difference holds only what the typed accounts differ by",
+            testName = "0197f7a7-17ac-4e00-a220-e6c241822417", priority = 26, groups = "UC-041")
+    public void aCountsTotalTakesAnAccountLeftEmptyAtItsBooksBalanceSoTheDifferenceHoldsOnlyWhatTheTypedAccountsDifferBy() {
+        final @NotNull Ledger.Kept kept = Ledger.withMoneyBack(200);
+        final @NotNull String bank = bankOf(kept);
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        given(Api.as(token)).body(Map.of("name", "Safe", "type", "bank")).post(path + "/accounts").then().statusCode(200);
+        final @NotNull String safe = accountsOf(kept).getString("find { it.name == 'Safe' }.id");
+        given(Api.as(token)).body(Map.of("fromAccountId", bank, "toAccountId", safe, "amount", 50, "date", LocalDate.now().minusDays(1).toString(), "notes", ""))
+                .post(path + "/transfers").then().statusCode(200);
+        Web.on(kept, "accounts");
+        element("accounts.update").click();
+        element("reconcile.balance." + bank).fill("150");
+        element("reconcile.balance." + bank).press("Tab");
+        assertThat(element("reconcile.total")).containsText("200.00");
+        assertThat(element("reconcile.difference")).containsText("0.00");
+        element("reconcile.balance." + bank).fill("140");
+        element("reconcile.balance." + bank).press("Tab");
+        assertThat(element("reconcile.total")).containsText("190.00");
+        assertThat(element("reconcile.difference")).containsText("(10.00)");
+    }
 }
