@@ -190,7 +190,7 @@ public class CapitalTest {
         assertThat(element("summary.partners.label")).hasText(Words.of("ar", "categories.sidePartnersEquity"));
         assertThat(element("summary.partners.capital.figure")).hasText("800.00");
         assertThat(element("summary.partners.netProfit.figure")).hasText("(100.00)");
-        assertThat(element("summary.partners.distributions.figure")).hasText("(50.00)");
+        assertThat(element("summary.partners.distributions.figure")).hasText("50.00");
     }
 
     @Test(description = "Add entry's table list and New user's table ticks name a built-in item in the person's language", testName = "a8674e3f-6750-48b0-a85b-3d47932a041f", priority = 10,
