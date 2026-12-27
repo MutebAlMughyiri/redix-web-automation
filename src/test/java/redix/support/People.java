@@ -105,9 +105,9 @@ public final class People {
     /** An access token of the account email holds, made when none does, signed in through the API with the code mailed to it (redix-api #190 R1). */
     static @NotNull String token(final @NotNull String email) {
         final @NotNull String last = Emails.last();
-        given(Api.anonymous()).body(Map.of("login", email)).post("/auth/email-code").then().statusCode(202);
+        given(Api.anonymous()).body(Map.of("login", email)).post("/auth/sign-in-code").then().statusCode(202);
         return given(Api.anonymous()).body(Map.of("login", email, "install", INSTALL, "code", Emails.codeIn(Emails.next(email, last))))
-                .post("/auth/email-code/finish").then().statusCode(200).extract().path("accessToken");
+                .post("/auth/sign-in-code/finish").then().statusCode(200).extract().path("accessToken");
     }
 
     /** A project the admin made and approved, with one unit (UC-006). */
