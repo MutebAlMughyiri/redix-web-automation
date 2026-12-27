@@ -778,6 +778,21 @@ public class CategoriesAndItemsTest {
         assertThat(chips(items, "Excavation").first()).not().hasAttribute("draggable", "true");
     }
 
+    @Test(description = "A sides lines move for whoever edits categories and a categorys items for whoever edits items", testName = "5014ba9c-56f2-47f2-b807-060207088be7",
+            priority = 62, groups = "UC-012")
+    public void aSidesLinesMoveForWhoeverEditsCategoriesAndACategorysItemsForWhoeverEditsItems() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        newItem(Web.on(kept, "items"), "Safety");
+        final @NotNull Page categories = Web.on(kept, People.in(kept, "seeStructure", "editCategories"), "items");
+        assertThat(category(categories, "Works")).hasAttribute("draggable", "true");
+        assertThat(aloneLine(categories, "Safety")).hasAttribute("draggable", "true");
+        assertThat(itemRow(categories, "Excavation")).not().hasAttribute("draggable", "true");
+        final @NotNull Page items = Web.on(kept, People.in(kept, "seeStructure", "editItems"), "items");
+        assertThat(itemRow(items, "Excavation")).hasAttribute("draggable", "true");
+        assertThat(category(items, "Works")).not().hasAttribute("draggable", "true");
+        assertThat(aloneLine(items, "Safety")).not().hasAttribute("draggable", "true");
+    }
+
     @Test(description = "A contracts Delete asks to delete contracts beside deleting tables", testName = "b62d12fb-9ed6-4191-bfc2-c33ebe962b7b", priority = 62, groups = "UC-012")
     public void aContractsDeleteAsksToDeleteContractsBesideDeletingTables() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
