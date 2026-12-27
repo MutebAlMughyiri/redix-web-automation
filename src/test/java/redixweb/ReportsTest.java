@@ -285,8 +285,8 @@ public class ReportsTest {
         assertThat(element("periodicReport.line.surplus.pendingRevenue")).hasCount(0);
     }
 
-    @Test(description = "Issue says when the balances it carries were saved, with their total", testName = "8a561949-ffde-4f07-84d8-c9e7d9cb910d", priority = 15, groups = "UC-053")
-    public void issueSaysWhenTheBalancesItCarriesWereSaved() {
+    @Test(description = "Issue says the difference the latest count found and its day", testName = "8a561949-ffde-4f07-84d8-c9e7d9cb910d", priority = 15, groups = "UC-053")
+    public void issueSaysTheDifferenceTheLatestCountFoundAndItsDay() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull String token = People.token(kept.manager());
@@ -296,7 +296,27 @@ public class ReportsTest {
         element("reports.issue").click();
         final @NotNull String saved = LocalDate.now(ZoneId.of("Asia/Riyadh")).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
         assertThat(element("reports.askBalances")).containsText(saved);
-        assertThat(element("reports.askBalances")).containsText("150.00");
+        assertThat(element("reports.askBalances")).containsText("250.00");
+    }
+
+    @Test(description = "A periodic report shows each account as the approved entries say, their total, and the difference the latest count found on its day", testName = "3b1f44ea-dba4-498f-9523-693559202119",
+            priority = 17, groups = "UC-053")
+    public void aPeriodicReportShowsEachAccountAsTheApprovedEntriesSayTheirTotalAndTheDifferenceTheLatestCountFoundOnItsDay() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String bank = given(Api.as(token)).get(path + "/accounts").then().statusCode(200).extract().path("find { it.name == 'Bank' }.id");
+        given(Api.as(token)).body(Map.of("balances", List.of(Map.of("accountId", bank, "actualBalance", 150)))).post(path + "/reconciliations").then().statusCode(200);
+        Web.on(kept, "reports");
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        element("reports.periodic.1").click();
+        final @NotNull String saved = LocalDate.now(ZoneId.of("Asia/Riyadh")).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        assertThat(element("periodicReport.line.accounts.0")).hasText("(100.00)");
+        assertThat(element("periodicReport.line.accounts.total.label")).hasText(Words.of("ar", "reports.accountsTotal"));
+        assertThat(element("periodicReport.line.accounts.total")).hasText("(100.00)");
+        assertThat(element("periodicReport.line.surplus.reconciliation.label")).hasText(Words.of("ar", "reconciliations.difference") + " (" + saved + ")");
+        assertThat(element("periodicReport.line.surplus.reconciliation")).hasText("250.00");
     }
 
     @Test(description = "Issue says no balances were saved yet while none were", testName = "c2e68ab1-feb4-40b7-9702-f72d50ae2309", priority = 16, groups = "UC-053")
