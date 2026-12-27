@@ -778,6 +778,16 @@ public class CategoriesAndItemsTest {
         assertThat(chips(items, "Excavation").first()).not().hasAttribute("draggable", "true");
     }
 
+    @Test(description = "A contracts Delete asks to delete contracts beside deleting tables", testName = "b62d12fb-9ed6-4191-bfc2-c33ebe962b7b", priority = 62, groups = "UC-012")
+    public void aContractsDeleteAsksToDeleteContractsBesideDeletingTables() {
+        final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
+        openTable(Web.on(kept, People.in(kept, "seeStructure", "editTables", "deleteTables", "editContracts"), "items"), "Excavation", "Earthworks");
+        assertThat(element("table.delete")).isDisabled();
+        assertThat(element("table.delete")).hasAttribute("title", Words.needs("deleteContracts"));
+        openTable(Web.on(kept, People.in(kept, "seeStructure", "editTables", "deleteTables", "deleteContracts"), "items"), "Excavation", "Earthworks");
+        assertThat(element("table.delete")).isEnabled();
+    }
+
     @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37, groups = "UC-012")
     public void whoeverHoldsNoContractPermissionAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);

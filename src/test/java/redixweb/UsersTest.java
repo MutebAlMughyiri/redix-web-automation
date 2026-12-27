@@ -308,4 +308,21 @@ public class UsersTest {
         element("newUser.submit").click();
         assertThat(element("newUser.message")).hasText(Words.of("ar", "users.alreadyInProject"));
     }
+
+    @Test(description = "Read projects tick on a persons Permissions takes them out for whoever removes users, gray for whoever only grants permissions",
+            testName = "ae203f4e-9ac7-4fce-8be9-a229e60d4e40", priority = 20, groups = "UC-008")
+    public void readProjectsTickOnAPersonsPermissionsTakesThemOutForWhoeverRemovesUsersGrayForWhoeverOnlyGrantsPermissions() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person member = People.in(kept, "recordEntries");
+        row(Web.on(kept, People.in(kept, "seeUsers", "grantPermissions"), "users"), member.email()).click();
+        panelAction("user", "users.permissions").click();
+        assertThat(element("userPermissions.readProject.input")).isDisabled();
+        assertThat(element("userPermissions.readProject.input")).hasAttribute("title", Words.needs("removeUsers"));
+        assertThat(element("userPermissions.recordEntries.input")).isEnabled();
+        row(Web.on(kept, People.in(kept, "seeUsers", "removeUsers"), "users"), member.email()).click();
+        panelAction("user", "users.permissions").click();
+        assertThat(element("userPermissions.recordEntries.input")).isDisabled();
+        element("userPermissions.readProject.input").uncheck();
+        assertThat(row(Web.on(kept, "users"), member.email())).hasCount(0);
+    }
 }
