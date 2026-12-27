@@ -188,19 +188,17 @@ public class ContractsTest {
         assertThat(element("addEntry.supplier.label")).hasCount(0);
     }
 
-    @Test(description = "A contract whose table is unticked for the person keeps its Report gray, saying the table is hidden from them", testName = "c4a21f48-949b-4702-b292-cd6984f8ac21", priority = 11, groups = "UC-020")
-    public void aContractWhoseTableIsUntickedForThePersonKeepsItsReportGraySayingTheTableIsHidden() {
+    @Test(description = "A contract whose table is unticked for the person leaves Contracts, and its panel is not found", testName = "c4a21f48-949b-4702-b292-cd6984f8ac21", priority = 11,
+            groups = "UC-020")
+    public void aContractWhoseTableIsUntickedForThePersonLeavesContractsAndItsPanelIsNotFound() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(100);
         final @NotNull People.Person reader = People.in(kept, "seeContracts", "seeContractReports");
         final @NotNull Page page = Web.on(kept, reader, "contracts");
         final @NotNull String contract = earthworks(page).getAttribute("id").substring("contracts.row.".length());
-        earthworks(page).click();
-        assertThat(panelAction("contract", "contract.report")).isEnabled();
         People.untick(kept, reader, contract);
         final @NotNull Page again = Web.on(kept, reader, "contracts");
-        earthworks(again).click();
-        assertThat(panelAction("contract", "contract.report")).isDisabled();
-        assertThat(panelAction("contract", "contract.report")).hasAttribute("title", Words.of("ar", "permissions.tableHidden"));
+        assertThat(earthworks(again)).hasCount(0);
+        assertEquals(again.request().get(Web.URL + "/details/contract/" + contract).status(), 404);
     }
 
     @Test(description = "Without see contract reports a contracts PDF and Excel stay gray saying so and its file is refused", testName = "2987988a-bce4-44c5-9b43-b680de886b92", priority = 12, groups = "UC-020")
