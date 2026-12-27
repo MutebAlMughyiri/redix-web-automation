@@ -301,12 +301,17 @@ public final class Ledger {
 
     /** Removes the approved entry whose id is entryId from kept's project, its manager given the permission nobody starts with. */
     public static void removeApproved(final @NotNull Kept kept, final @NotNull String entryId) {
+        give(kept, "removeApprovedEntries");
+        given(Api.as(People.token(kept.manager()))).delete("/projects/" + kept.projectId() + "/entries/" + entryId).then().statusCode(200);
+    }
+
+    /** Gives kept's manager permission in its project, such as one nobody starts with. */
+    public static void give(final @NotNull Kept kept, final @NotNull String permission) {
         final @NotNull String path = "/projects/" + kept.projectId();
         final @NotNull String token = People.token(kept.manager());
         final @NotNull String manager = given(Api.as(token)).get(path + "/users").then().statusCode(200).extract()
                 .path("find { it.displayName == '" + kept.manager().displayName() + "' }.id");
-        given(Api.as(token)).post(path + "/users/" + manager + "/permissions/removeApprovedEntries").then().statusCode(200);
-        given(Api.as(token)).delete(path + "/entries/" + entryId).then().statusCode(200);
+        given(Api.as(token)).post(path + "/users/" + manager + "/permissions/" + permission).then().statusCode(200);
     }
 
     /** Finishes kept's project: nothing in it changes any more (AC-04.1). */

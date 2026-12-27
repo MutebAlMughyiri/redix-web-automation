@@ -12,6 +12,7 @@ import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
@@ -1062,5 +1063,50 @@ public class EntriesTest {
         assertThat(element("payment.account." + siteSafe + ".input")).not().isChecked();
         paidBy(cheque);
         assertThat(element("payment.account." + siteSafe + ".input")).isChecked();
+    }
+
+    @Test(description = "An approved entry removed offers Undo which brings it back to its place in the list", testName = "f4f6b187-8b4b-4e43-b0d4-e7fcad36f3d4", priority = 135, groups = "UC-033")
+    public void anApprovedEntryRemovedOffersUndoWhichBringsItBackToItsPlaceInTheList() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100, 200), List.of());
+        Ledger.give(kept, "removeApprovedEntries");
+        Ledger.give(kept, "restoreEntries");
+        final @NotNull String removed = kept.entryIds().get(1);
+        Web.on(kept, "entries");
+        element("entries.row." + removed).click();
+        panelAction("entry", "entry.remove").click();
+        element("entry.removeConfirm").click();
+        assertThat(element("entry.title")).hasText(Words.of("ar", "swipe.removed"));
+        assertThat(element("entries.row." + removed)).isHidden();
+        assertThat(element("entry.undo")).hasText(Words.of("ar", "common.undo"));
+        element("entry.undo").click();
+        assertThat(element("entries.row." + removed)).isVisible();
+        assertThat(element("entry.undo")).hasCount(0);
+        Assert.assertEquals(entriesOf(kept), 2);
+    }
+
+    @Test(description = "Undo after removing an approved entry is gone six seconds later", testName = "15073820-dddc-4069-91fb-aa9563b58f84", priority = 136, groups = "UC-033")
+    public void undoAfterRemovingAnApprovedEntryIsGoneSixSecondsLater() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Ledger.give(kept, "removeApprovedEntries");
+        Ledger.give(kept, "restoreEntries");
+        Web.on(kept, "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.remove").click();
+        element("entry.removeConfirm").click();
+        assertThat(element("entry.undo")).isVisible();
+        assertThat(element("entry.undo")).isHidden(new LocatorAssertions.IsHiddenOptions().setTimeout(8000));
+    }
+
+    @Test(description = "Undo stays gray saying the permission it needs for whoever may remove an approved entry but not restore it", testName = "7343bb06-e1e6-4674-9fd0-9ee29ec23f46", priority = 137, groups = "UC-033")
+    public void undoStaysGraySayingThePermissionItNeedsForWhoeverMayRemoveAnApprovedEntryButNotRestoreIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Ledger.give(kept, "removeApprovedEntries");
+        Web.on(kept, "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.remove").click();
+        element("entry.removeConfirm").click();
+        assertThat(element("entry.undo")).isDisabled();
+        assertThat(element("entry.undo")).hasAttribute("title", Words.needs("restoreEntries"));
+        Assert.assertEquals(entriesOf(kept), 0);
     }
 }
