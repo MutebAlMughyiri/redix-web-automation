@@ -768,6 +768,16 @@ public class CategoriesAndItemsTest {
         assertThat(chips(page, "Excavation")).hasText(new String[]{"Ground floor", "Excavation"});
     }
 
+    @Test(description = "An items tables move for whoever edits tables and stay put for whoever edits items alone", testName = "5a6baaa4-726b-4a59-8e7f-6d98973e734a", priority = 61,
+            groups = "UC-012")
+    public void anItemsTablesMoveForWhoeverEditsTablesAndStayPutForWhoeverEditsItemsAlone() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page tables = Web.on(kept, People.in(kept, "seeStructure", "editTables"), "items");
+        assertThat(chips(tables, "Excavation").first()).hasAttribute("draggable", "true");
+        final @NotNull Page items = Web.on(kept, People.in(kept, "seeStructure", "editItems"), "items");
+        assertThat(chips(items, "Excavation").first()).not().hasAttribute("draggable", "true");
+    }
+
     @Test(description = "Whoever holds no contract permission adds no contract and changes none", testName = "f5b9da27-b9ad-413a-92d6-d594697c36b7", priority = 37, groups = "UC-012")
     public void whoeverHoldsNoContractPermissionAddsNoContractAndChangesNone() {
         final @NotNull Ledger.Kept kept = Ledger.withContract(1000);
