@@ -167,4 +167,21 @@ public class NotificationsTest {
         given().baseUri(Web.URL).cookie("redix_refresh", Web.cookie("redix_refresh")).header("HX-Request", "true").get("/notifications/count")
                 .then().statusCode(204).header("Set-Cookie", nullValue());
     }
+
+    @Test(description = "A notification about an entry names it by its number in Notifications, never its amount (the owner, 28 Dec 2026)",
+            testName = "adf8cfec-0fba-4fe2-a7f8-073cf364e5aa", priority = 11, groups = "UC-036")
+    public void aNotificationAboutAnEntryNamesItsNumberNeverItsAmount() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
+        final @NotNull String entry = kept.entryIds().get(0);
+        given(Api.as(People.token(People.in(kept, "rejectEntries")))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + entry + "/reject")
+                .then().statusCode(200);
+        final @NotNull String manager = People.token(kept.manager());
+        final int number = given(Api.as(manager)).get("/projects/" + kept.projectId() + "/entries/" + entry).then().statusCode(200).extract().path("entry.number");
+        final @NotNull String told = given(Api.as(manager)).get("/notifications").then().statusCode(200).extract().path("find { it.kind == 'entryRejected' }.id");
+        Web.page();
+        Web.signIn(kept.manager());
+        element("web.notifications").click();
+        assertThat(element("notifications.row." + told + ".title")).hasText(Words.of("ar", "notifications.entryRejectedNumbered").replace("{0}", String.valueOf(number)));
+        assertThat(element("notifications.row." + told + ".title")).not().containsText("250");
+    }
 }
