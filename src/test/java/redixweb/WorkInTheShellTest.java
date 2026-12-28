@@ -21,6 +21,7 @@ import redix.support.Words;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -61,7 +62,7 @@ public class WorkInTheShellTest {
         final @NotNull Page page = signedIn();
         assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
         Web.openSettings();
-        assertThat(element("sharedSettings.version")).isVisible();
+        assertThat(element("legal.terms")).isVisible();
         assertThat(element("web.tab.settings")).hasCount(0);
         assertThat(element("web.item.settings")).hasCount(0);
         assertThat(page.locator("#web\\.tree [aria-disabled='true']:not([id='web.item.vat'])")).hasCount(0);
@@ -184,7 +185,6 @@ public class WorkInTheShellTest {
     public void myAccountInTheStatusBarOpensMyHistorySharedSettingsAndSignOut() {
         signedIn();
         assertThat(element("web.topBar").locator("[id='myAccount.signOut']")).hasCount(0);
-        assertThat(element("web.statusBar").locator("[id='appVersion.line']")).hasCount(0);
         assertThat(element("web.accountMenu")).isHidden();
         element("web.account").click();
         assertThat(element("web.accountMenu")).isVisible();
@@ -439,5 +439,18 @@ public class WorkInTheShellTest {
         for (final @NotNull String format : List.of("pdf", "xlsx")) {
             assertEquals(member.request().get(Web.URL + "/report-file/periodic/1/" + format).status(), 403, format);
         }
+    }
+
+    @Test(description = "Once signed in, the version stands in the status bar's middle, between the host and My account, and no longer at the foot of Settings",
+            testName = "2c0f5b64-7603-4f24-ac74-5097a7d48ea4", priority = 27, groups = "#161")
+    public void onceSignedInTheVersionStandsInTheStatusBarsMiddleAndNoLongerInSettings() {
+        signedIn();
+        assertThat(element("web.statusBar").locator("[id='appVersion.line']")).hasText(Pattern.compile(Words.of("ar", "app.version") + " \\d+\\.\\d+\\.\\d+"));
+        final @NotNull BoundingBox host = element("web.host").boundingBox(), version = element("appVersion.line").boundingBox(), account = element("web.account").boundingBox();
+        final double towardsTheHost = host.x - (version.x + version.width), towardsMyAccount = version.x - (account.x + account.width);
+        assertTrue(towardsTheHost > 0 && towardsMyAccount > 0 && Math.abs(towardsTheHost - towardsMyAccount) < 2, "in the middle: " + towardsTheHost + " and " + towardsMyAccount);
+        assertThat(element("web.topBar").locator("[id='appVersion.line']")).hasCount(0);
+        Web.openSettings();
+        assertThat(element("sharedSettings.version")).hasCount(0);
     }
 }
