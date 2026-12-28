@@ -131,4 +131,16 @@ public class NotificationsTest {
         assertThat(element("web.tab.registered")).hasAttribute("aria-selected", "true");
         assertThat(element("registered.card." + pending)).isVisible();
     }
+
+    @Test(description = "The welcome says in Notifications only that the person was added, the long text on how to sign in left to its email (the owner, 28 Dec 2026)",
+            testName = "5d96b316-eac9-4bb5-9707-b588e9c4a9fe", priority = 8, groups = "UC-036")
+    public void theWelcomeSaysOnlyThatThePersonWasAdded() {
+        final @NotNull People.Person person = People.inAProject();
+        final @NotNull String told = given(Api.as(People.token(person))).get("/notifications").then().statusCode(200).extract().path("find { it.kind == 'addedToProject' }.id");
+        Web.page();
+        Web.signIn(person.email());
+        element("web.notifications").click();
+        assertThat(element("notifications.row." + told + ".title")).hasText(Words.of("ar", "notifications.addedToProject"));
+        assertThat(element("notifications.row." + told + ".title")).not().hasText(Words.of("ar", "notifications.addedToProjectEmail"));
+    }
 }
