@@ -194,6 +194,38 @@ public class EntriesTest {
         assertThat(element("entry.amount")).hasText("350.00");
     }
 
+    @Test(description = "Change saved twice from one form saves both times, the form carrying the entry's new last change after each save (the owner, 28 Dec 2026)",
+            testName = "01ae3ddc-334b-4ddd-b457-28bff4421e89", priority = 8, groups = "UC-033")
+    public void changeSavedTwiceFromOneFormSavesBothTimes() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
+        Web.on(kept, "entries");
+        element("entries.row." + kept.entryIds().get(0)).click();
+        panelAction("entry", "entry.change").click();
+        element("addEntry.amount").fill("350");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        element("addEntry.amount").fill("375");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
+        assertThat(element("entry.amount")).hasText("375.00");
+    }
+
+    @Test(description = "Change saved from a form opened before the entry changed since says so and changes nothing (the owner, 28 Dec 2026)",
+            testName = "124087d9-44f5-4b6b-bd89-8733c1a26e2b", priority = 8, groups = "UC-033")
+    public void changeSavedFromAFormOpenedBeforeTheEntryChangedSinceSaysSoAndChangesNothing() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(300));
+        final @NotNull String entryId = kept.entryIds().get(0);
+        Web.on(kept, "entries");
+        element("entries.row." + entryId).click();
+        panelAction("entry", "entry.change").click();
+        assertThat(element("addEntry.amount")).hasValue("300");
+        Ledger.changeAmount(kept, entryId, 320);
+        element("addEntry.amount").fill("350");
+        element("addEntry.send").click();
+        assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.entryChangedSince"));
+        Assert.assertEquals(Ledger.entryOf(kept, entryId).getDouble("entry.amount"), 320.0);
+    }
+
     @Test(description = "A contract payment shows the contract's value and what remains after it, and warns past the value", testName = "e5b8ddf3-8c2b-460b-974a-630253b626a7", priority = 9, groups = "UC-022")
     public void aContractPaymentShowsTheContractsValueAndWhatRemainsAfterItAndWarnsPastTheValue() {
         Web.on(Ledger.withContract(1000), "entries");
@@ -1043,7 +1075,8 @@ public class EntriesTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(300), List.of());
         final @NotNull Page page = Web.on(kept, "entries");
         final @NotNull FormData typed = FormData.create().set("table", Ledger.excavation(kept) + ":" + Ledger.excavationTable(kept)).set("date", Ledger.daysOf(kept).today().toString())
-                .set("movement", "plus").set("amount", "100").set("description", "Changed").set("submit", "send");
+                .set("movement", "plus").set("amount", "100").set("description", "Changed").set("submit", "send")
+                .set("lastChange", String.valueOf(Ledger.entryOf(kept, kept.entryIds().get(0)).getLong("lastChange") - 1));
         final @NotNull String refused = page.request().post(Web.URL + "/entry/" + kept.entryIds().get(0), RequestOptions.create().setMultipart(typed)).text();
         assertTrue(refused.contains(Words.of("ar", "expenses.entryApproved")), refused);
         element("entries.row." + kept.entryIds().get(0)).click();
