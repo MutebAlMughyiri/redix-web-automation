@@ -57,7 +57,7 @@ public class WorkInTheShellTest {
         page.mouse().up();
     }
 
-    @Test(description = "Settings opens as a list beside My account, with no tab, and before a project is chosen no side-menu item stands gray but VAT refund",
+    @Test(description = "Settings opens as a list beside My account, with no tab, and before a project is chosen no side-menu item stands gray",
             testName = "03cdbc0f-a1f7-4872-b54b-0d962f91913f", priority = 1, groups = "#161")
     public void settingsOpensInATabFromMyAccountAndNoSideMenuItemStandsGray() {
         final @NotNull Page page = signedIn();
@@ -66,8 +66,7 @@ public class WorkInTheShellTest {
         assertThat(element("legal.terms")).isVisible();
         assertThat(element("web.tab.settings")).hasCount(0);
         assertThat(element("web.item.settings")).hasCount(0);
-        assertThat(page.locator("#web\\.tree [aria-disabled='true']:not([id='web.item.vat'])")).hasCount(0);
-        assertThat(element("web.item.vat")).hasAttribute("title", Words.of("ar", "common.nextRelease"));
+        assertThat(page.locator("#web\\.tree [aria-disabled='true']")).hasCount(0);
         assertThat(element("web.item.documents")).hasAttribute("hx-get", "/tab/documents");
     }
 
