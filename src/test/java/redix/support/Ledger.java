@@ -180,7 +180,19 @@ public final class Ledger {
         return id;
     }
 
-    /** The id of kept's built-in item its project's view names under key, capitalItemId or distributionsItemId (redix-api #226 D0). */
+    /** Turns kept's «تفعيل البيع» on or off as its manager, which shows or hides «البيع والربح» on the home (redix-api #229 D4). */
+    public static void sells(final @NotNull Kept kept, final boolean sells) {
+        given(Api.as(People.token(kept.manager()))).body(Map.of("sells", sells)).put("/projects/" + kept.projectId() + "/sales").then().statusCode(200);
+    }
+
+    /** Adds to kept's built-in «المبيعات», as its manager, the table name ticking the movement type; its id (redix-api #229 D1). */
+    public static @NotNull String addSalesTable(final @NotNull Kept kept, final @NotNull String name) {
+        final @NotNull List<Map<String, Object>> movement = List.of(Map.of("columnId", columns(kept).getString("find { it.holds == 'movement' }.id"), "isRequired", false));
+        return given(Api.as(People.token(kept.manager()))).body(Map.of("name", name, "columns", movement))
+                .post("/projects/" + kept.projectId() + "/items/" + builtIn(kept, "salesItemId") + "/tables").then().statusCode(201).extract().path("id");
+    }
+
+    /** The id of kept's built-in item its project's view names under key, capitalItemId, distributionsItemId or salesItemId (redix-api #226 D0, #229 D1). */
     public static @NotNull String builtIn(final @NotNull Kept kept, final @NotNull String key) {
         return given(Api.as(People.token(kept.manager()))).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + kept.projectId() + "' }." + key);
     }

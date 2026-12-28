@@ -179,18 +179,21 @@ public class CapitalTest {
         assertThat(element("itemReport.title")).hasText(CAPITAL);
     }
 
-    @Test(description = "The home shows the partners' equity under the revenue: the capital, the net profit and the distributions", testName = "78065617-48f5-463a-b068-9012d08ef590", priority = 9, groups = "UC-049")
-    public void theHomeShowsThePartnersEquityUnderTheRevenue() {
+    @Test(description = "The home shows the capital in a box of its own and no partners' equity box, the distributions in Sales and profit", testName = "78065617-48f5-463a-b068-9012d08ef590", priority = 9,
+            groups = "UC-049")
+    public void theHomeShowsTheCapitalInABoxOfItsOwnAndNoPartnersEquityBox() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.addDistribution(kept, "Partner A", Ledger.addCapital(kept, "Partner A").getFirst());
         Web.atHome(kept);
         moved("Partner A", PUT_IN, "800");
         moved("Partner A", DISTRIBUTIONS, TAKE_OUT, "50");
+        final @NotNull Page page = Web.atHome(kept);
+        assertThat(element("summary.capital")).containsText("800.00");
+        assertThat(page.locator("[id^='summary.partners']")).hasCount(0);
+        Ledger.sells(kept, true);
         Web.atHome(kept);
-        assertThat(element("summary.partners.label")).hasText(Words.of("ar", "categories.sidePartnersEquity"));
-        assertThat(element("summary.partners.capital.figure")).hasText("800.00");
-        assertThat(element("summary.partners.netProfit.figure")).hasText("(100.00)");
-        assertThat(element("summary.partners.distributions.figure")).hasText("50.00");
+        assertThat(element("summary.sales.netProfit.figure")).hasText("(100.00)");
+        assertThat(element("summary.sales.distributions.figure")).hasText("50.00");
     }
 
     @Test(description = "Add entry's table list and New user's table ticks name a built-in item in the person's language", testName = "a8674e3f-6750-48b0-a85b-3d47932a041f", priority = 10,

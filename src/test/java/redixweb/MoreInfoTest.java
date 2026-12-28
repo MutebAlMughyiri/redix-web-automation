@@ -162,4 +162,24 @@ public class MoreInfoTest {
         final @NotNull Page member = Web.atHome(kept, People.in(kept));
         Assert.assertEquals(member.request().post(Web.URL + "/project-info/rename", RequestOptions.create().setForm(FormData.create().set("value", "Other name"))).status(), 403);
     }
+
+    @Test(description = "More info's «تفعيل البيع», once ticked, shows «البيع والربح» on the home", testName = "0e32686e-2121-40c1-bab5-0765364367bc", priority = 10, groups = "UC-006")
+    public void moreInfosSellingOnceTickedShowsSalesAndProfitOnTheHome() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.on(kept, "projectInfo");
+        assertThat(element("projectInfo.sells.label")).hasText(Words.of("ar", "projects.sells"));
+        assertThat(element("projectInfo.sells.input")).not().isChecked();
+        page.waitForResponse(saved -> saved.url().endsWith("/project-info/sells"), () -> element("projectInfo.sells.input").check());
+        assertThat(element("projectInfo.sells.input")).isChecked();
+        Web.atHome(kept);
+        assertThat(element("summary.sales.card")).isVisible();
+    }
+
+    @Test(description = "More info's «تفعيل البيع» stands gray without editProject, saying why", testName = "2d86ca30-0bc1-44e3-b6a5-f1539587e5d5", priority = 11, groups = "UC-006")
+    public void moreInfosSellingStandsGrayWithoutEditProject() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.on(kept, People.in(kept), "projectInfo");
+        assertThat(element("projectInfo.sells.input")).isDisabled();
+        assertThat(element("projectInfo.sells.input")).hasAttribute("title", Words.needs("editProject"));
+    }
 }

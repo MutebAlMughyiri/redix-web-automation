@@ -124,6 +124,16 @@ public class ProjectsAndTheHomeTest {
         return page.locator("[id^='summary.category.'][id$='.line']").filter(new Locator.FilterOptions().setHasText(name));
     }
 
+    /** The summary's side, revenue or expenses, opened by its arrow, as the app's tile opens (the owner, 28 Dec 2026). */
+    private static void opened(final @NotNull String side) {
+        element("summary." + side + ".body").click();
+    }
+
+    /** What the summary's categories hold matching selector, the sides' own fold and arrow left out. */
+    private static @NotNull Locator inTheCategories(final @NotNull Page page, final @NotNull String selector) {
+        return page.locator("[id^='summary.category.'] :is(" + selector + ")");
+    }
+
     @Test(description = "A category of several sheets unfolds on them, with no arrow, and a sheet opens its report", testName = "ad339adc-6e97-45c0-a02c-c865c6b60237",
             priority = 7, groups = "UC-049")
     public void aCategoryOfSeveralSheetsUnfoldsOnThemAndASheetOpensItsReport() {
@@ -131,12 +141,13 @@ public class ProjectsAndTheHomeTest {
         final @NotNull String concrete = Ledger.addSheetToWorks(kept, "Concrete");
         final @NotNull Page page = Web.atHome(kept);
         final @NotNull String excavation = Ledger.excavation(kept);
+        opened("expenses");
         assertThat(element("summary.item." + excavation + ".open")).isHidden();
         lineOf(page, "Works").click();
         assertThat(element("summary.item." + excavation + ".name")).hasText("Excavation");
         assertThat(element("summary.item." + excavation + ".figure")).containsText("100");
         assertThat(element("summary.item." + concrete + ".name")).hasText("Concrete");
-        assertThat(element("summary.card").locator(".arrow")).hasCount(0);
+        assertThat(inTheCategories(page, ".arrow")).hasCount(0);
         lineOf(page, "Works").click();
         assertThat(element("summary.item." + excavation + ".open")).isHidden();
         lineOf(page, "Works").press("Enter");
@@ -152,7 +163,8 @@ public class ProjectsAndTheHomeTest {
     public void aCategoryHoldingOneSheetOpensItsReportAtOnce() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept);
-        assertThat(element("summary.card").locator("details")).hasCount(0);
+        opened("expenses");
+        assertThat(inTheCategories(page, "details")).hasCount(0);
         lineOf(page, "Works").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
@@ -163,6 +175,7 @@ public class ProjectsAndTheHomeTest {
         given(Api.as(People.token(kept.manager()))).body(Map.of("name", "Villa sales", "side", "revenue", "tables", List.of())).post("/projects/" + kept.projectId() + "/items")
                 .then().statusCode(201);
         final @NotNull Page page = Web.atHome(kept);
+        opened("revenue");
         lineOf(page, "Villa sales").click();
         assertThat(element("itemReport.path.item")).hasText("Villa sales");
     }
@@ -171,7 +184,8 @@ public class ProjectsAndTheHomeTest {
     public void aLineOfTheSummaryOpensNothingForWhoeverMayNotSeeReports() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept, People.in(kept));
-        assertThat(element("summary.card").locator("details, a")).hasCount(0);
+        opened("expenses");
+        assertThat(inTheCategories(page, "details, a")).hasCount(0);
         lineOf(page, "Works").click();
         assertThat(element("home.title")).isVisible();
         assertThat(element("summary.item." + Ledger.excavation(kept) + ".open")).hasCount(0);
@@ -183,6 +197,7 @@ public class ProjectsAndTheHomeTest {
         final @NotNull String sales = Ledger.addCategory(kept, "Sales", true);
         final @NotNull String flats = Ledger.addSheet(kept, sales, "Flats", "revenue"), shops = Ledger.addSheet(kept, sales, "Shops", "revenue");
         final @NotNull Page page = Web.atHome(kept);
+        opened("revenue");
         lineOf(page, "Sales").click();
         assertThat(element("summary.item." + flats + ".name")).hasText("Flats");
         element("summary.item." + shops + ".open").click();
@@ -194,8 +209,9 @@ public class ProjectsAndTheHomeTest {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Ledger.addCategory(kept, "Landscaping", false);
         final @NotNull Page page = Web.atHome(kept);
+        opened("expenses");
         assertThat(lineOf(page, "Landscaping")).hasCount(1);
-        assertThat(element("summary.card").locator("a, summary").filter(new Locator.FilterOptions().setHasText("Landscaping"))).hasCount(0);
+        assertThat(element("summary.sides").locator("a, summary").filter(new Locator.FilterOptions().setHasText("Landscaping"))).hasCount(0);
         lineOf(page, "Landscaping").click();
         assertThat(element("home.title")).isVisible();
     }
@@ -257,11 +273,13 @@ public class ProjectsAndTheHomeTest {
     public void withoutSeeExpensesTheHomesCategoryLinesStayWithTheirTotalsAndOpenNothing() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         final @NotNull Page page = Web.atHome(kept, People.in(kept, "seeItemReports"));
+        opened("expenses");
         assertThat(lineOf(page, "Works")).containsText("100.00");
-        assertThat(element("summary.card").locator("details, a")).hasCount(0);
+        assertThat(inTheCategories(page, "details, a")).hasCount(0);
         lineOf(page, "Works").click();
         assertThat(element("home.title")).isVisible();
         final @NotNull Page seeing = Web.atHome(kept, People.in(kept, "seeItemReports", "seeExpenses"));
+        opened("expenses");
         lineOf(seeing, "Works").click();
         assertThat(element("itemReport.title")).hasText("Excavation");
     }
@@ -286,5 +304,66 @@ public class ProjectsAndTheHomeTest {
         Assert.assertEquals(given(Api.as(token)).get(accounts).then().statusCode(200).extract().path("find { it.name == 'Bank' }.isActive"), Boolean.TRUE);
         Assert.assertEquals(given(Api.as(token)).get("/projects/" + other.projectId() + "/entries/" + entry).then().statusCode(200).extract().jsonPath()
                 .getDouble("entry.amount"), 300.0, 0);
+    }
+
+    @Test(description = "The home shows the net cost in a box of its own, and «البيع والربح» only while the project sells", testName = "21948b8c-aa5f-4bf3-915b-f5076091062b",
+            priority = 19, groups = "UC-049")
+    public void theHomeShowsTheNetCostInABoxOfItsOwnAndSalesAndProfitOnlyWhileTheProjectSells() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        Web.atHome(kept);
+        assertThat(element("summary.netCost")).containsText("100.00");
+        assertThat(element("summary.netCost.hint")).hasText(Words.of("ar", "summary.netCostHint"));
+        assertThat(element("summary.sales.card")).hasCount(0);
+        Ledger.sells(kept, true);
+        Web.atHome(kept);
+        assertThat(element("summary.sales.label")).hasText(Words.of("ar", "summary.salesAndProfit"));
+        assertThat(element("summary.sales.sales.figure")).hasText("0.00");
+        assertThat(element("summary.sales.netCost.figure")).hasText("100.00");
+        assertThat(element("summary.sales.netProfit.figure")).hasText("(100.00)");
+        assertThat(element("summary.sales.profitPercent.figure")).hasText("-100%");
+    }
+
+    @Test(description = "Each side's arrow opens its categories, one side at a time, and closes them again, as the app's tiles do", testName = "2ed1d91c-c43d-4f70-b1e8-04b27065b158",
+            priority = 20, groups = "UC-049")
+    public void eachSidesArrowOpensItsCategoriesOneSideAtATime() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = Web.atHome(kept);
+        assertThat(element("summary.expenses.arrow")).isVisible();
+        assertThat(element("summary.revenue.arrow")).isVisible();
+        assertThat(lineOf(page, "Works")).isHidden();
+        opened("expenses");
+        assertThat(lineOf(page, "Works")).isVisible();
+        opened("revenue");
+        assertThat(element("summary.revenue.card")).hasAttribute("open", "");
+        assertThat(lineOf(page, "Works")).isHidden();
+        opened("revenue");
+        assertThat(element("summary.revenue.card")).not().hasAttribute("open", "");
+    }
+
+    @Test(description = "«رأس المال» on the home opens its report, and stands gray without seePartnersEquity, saying why", testName = "2fbbcde7-10e2-4780-a55f-c75e1f8a9028",
+            priority = 21, groups = "UC-049")
+    public void theCapitalOnTheHomeOpensItsReportAndStandsGrayWithoutSeePartnersEquity() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Web.atHome(kept);
+        element("summary.capital.open").click();
+        assertThat(element("itemReport.title")).hasText(Words.of("ar", "items.capital"));
+        Web.atHome(kept, People.in(kept));
+        assertThat(element("summary.capital")).isVisible();
+        assertThat(element("summary.capital.open")).hasAttribute("aria-disabled", "true");
+        assertThat(element("summary.capital.open")).hasAttribute("title", Words.needs("seePartnersEquity"));
+    }
+
+    @Test(description = "«المبيعات» in «البيع والربح» opens its report, and stands gray without seeRevenue, saying why", testName = "145d00d4-52e8-45ac-8680-7c6d3895237b",
+            priority = 22, groups = "UC-049")
+    public void theSalesInSalesAndProfitOpenTheirReportAndStandGrayWithoutSeeRevenue() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.sells(kept, true);
+        Web.atHome(kept);
+        element("summary.sales.sales.open").click();
+        assertThat(element("itemReport.title")).hasText(Words.of("ar", "items.sales"));
+        Web.atHome(kept, People.in(kept, "seeSummary"));
+        assertThat(element("summary.sales.sales.figure")).hasText("0.00");
+        assertThat(element("summary.sales.sales.open")).hasAttribute("aria-disabled", "true");
+        assertThat(element("summary.sales.sales.open")).hasAttribute("title", Words.needs("seeRevenue"));
     }
 }

@@ -254,8 +254,9 @@ public class ReportsTest {
         assertThat(page.locator("tbody[id^='itemReports.category.']")).hasCount(0);
     }
 
-    @Test(description = "A periodic report lists the partners' equity apart from the revenue, and what waits on each side", testName = "e8903923-3b6a-45dd-8ae2-bf6df6cda28c", priority = 14, groups = "UC-053")
-    public void aPeriodicReportListsThePartnersEquityApartFromTheRevenueAndWhatWaitsOnEachSide() {
+    @Test(description = "A periodic report lists the net cost, the profit, the capital and the distributions under the revenue with no partners' heading, and what waits on each side",
+            testName = "e8903923-3b6a-45dd-8ae2-bf6df6cda28c", priority = 14, groups = "UC-053")
+    public void aPeriodicReportListsTheCapitalAndTheDistributionsUnderTheRevenueAndWhatWaitsOnEachSide() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of(50));
         final @NotNull String partner = Ledger.addCapital(kept, "Partner A").getFirst();
         final @NotNull String token = People.token(kept.manager());
@@ -273,9 +274,12 @@ public class ReportsTest {
         element("reports.issue").click();
         element("reports.issueConfirm").click();
         element("reports.periodic.1").click();
-        assertThat(element("periodicReport.section.partners.title")).hasText(Words.of("ar", "categories.sidePartnersEquity"));
+        assertThat(element("periodicReport.section.partners.title")).hasCount(0);
+        assertThat(element("periodicReport.line.revenue.netCost")).hasText("100.00");
+        assertThat(element("periodicReport.line.revenue.sales")).hasText("0.00");
+        assertThat(element("periodicReport.line.revenue.netProfit")).hasText("(100.00)");
+        assertThat(element("periodicReport.line.revenue.profitPercent")).hasText("-100%");
         assertThat(element("periodicReport.line.partners.capital")).hasText("900.00");
-        assertThat(element("periodicReport.line.partners.netProfit")).hasText("(100.00)");
         assertThat(element("periodicReport.line.partners.distributions")).hasText("0.00");
         assertThat(element("periodicReport.line.revenue.total")).hasText("0.00");
         assertThat(element("periodicReport.surplus")).hasText("800.00");
@@ -435,5 +439,30 @@ public class ReportsTest {
         openCapital();
         element("itemReport.addEntry").click();
         assertThat(element("addEntry.table")).hasValue(Ledger.builtIn(kept, "capitalItemId") + ":" + tables.getLast());
+    }
+
+    @Test(description = "«المبيعات» in the side menu stands gray without seeRevenue, and with it opens its report, whose Add entry lists its tables", testName = "6fdccbab-0016-4a6e-bc87-46716cf7e658",
+            priority = 24, groups = "UC-050")
+    public void salesInTheSideMenuStandsGrayWithoutSeeRevenueAndWithItOpensItsReport() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String villa = Ledger.addSalesTable(kept, "Villa 1");
+        Web.atHome(kept, People.in(kept, "seeItemReports"));
+        assertThat(element("web.item.sales")).hasAttribute("aria-disabled", "true");
+        assertThat(element("web.item.sales")).hasAttribute("title", Words.needs("seeRevenue"));
+        final @NotNull Page page = Web.atHome(kept);
+        Web.openItem("sales");
+        assertThat(element("itemReport.title")).hasText(Words.of("ar", "items.sales"));
+        element("itemReport.addEntry").click();
+        assertThat(page.locator("[id='addEntry.table'] option[value$=':" + villa + "']")).hasCount(1);
+    }
+
+    @Test(description = "The revenue's Add entry leaves out «المبيعات»'s tables, which have their own page: with them the only revenue tables, it stands gray",
+            testName = "a97abacb-20d5-4f58-bfd3-668117e3237d", priority = 25, groups = "UC-050")
+    public void theRevenuesAddEntryLeavesOutTheSalesTables() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addSalesTable(kept, "Villa 1");
+        Web.atHome(kept);
+        Web.openItem("revenue");
+        assertThat(element("itemReports.addEntry")).isDisabled();
     }
 }
