@@ -113,11 +113,15 @@ public final class Web {
         Report.step("Sign in as " + email);
     }
 
-    /** Asks for the code of login through the sign-in form, and answers the one mailed to email, once the code's field waits for it with the focus. */
+    /**
+     * Asks for the code of login through the sign-in form, and answers the one mailed to email, once the code's field waits for it with the focus:
+     * the focus is checked after the API's answer is drawn, which on a busy server comes later than the check would wait (findings row 676).
+     */
     public static @NotNull String codeAskedFor(final @NotNull String login, final @NotNull String email) {
         final @NotNull String last = Emails.last();
         element("signIn.login").fill(login);
-        element("signIn.sendCode").click();
+        current().waitForResponse(answer -> answer.url().endsWith("/sign-in"), () -> element("signIn.sendCode").click());
+        idle();
         assertThat(element("signIn.code")).isFocused();
         return Emails.codeIn(Emails.next(email, last));
     }
