@@ -184,4 +184,49 @@ public class NotificationsTest {
         assertThat(element("notifications.row." + told + ".title")).hasText(Words.of("ar", "notifications.entryRejectedNumbered").replace("{0}", String.valueOf(number)));
         assertThat(element("notifications.row." + told + ".title")).not().containsText("250");
     }
+
+    @Test(description = "UC-036: an approved entry removed opens the project's Home for whoever recorded it, the entry read no more (the owner, 28 Dec 2026)",
+            testName = "bcb38155-0877-42ad-be6f-0bbfc064216e", priority = 12, groups = "UC-036")
+    public void anApprovedEntryRemovedOpensTheProjectsHome() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(250), List.of());
+        final @NotNull String entry = kept.entryIds().get(0);
+        final int number = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/" + entry).then().statusCode(200).extract().path("entry.number");
+        given(Api.as(People.token(People.in(kept, "seeReports", "removeApprovedEntries")))).delete("/projects/" + kept.projectId() + "/entries/" + entry).then().statusCode(200);
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.entryRemovedNumbered").replace("{0}", String.valueOf(number))))
+                .click();
+        assertThat(element("web.tab.home")).hasAttribute("aria-selected", "true");
+        assertThat(element("home.title")).isVisible();
+    }
+
+    @Test(description = "UC-036: permissions changed by a manager open My permissions, as the app's notification does (the owner, 28 Dec 2026)",
+            testName = "e00067c7-8b50-439b-9991-f13ddc4214a2", priority = 13, groups = "UC-036")
+    public void permissionsChangedOpenMyPermissions() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person person = People.in(kept);
+        People.give(kept, person, "approveEntries");
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("web.notifications").click();
+        page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.permissionsChanged"))).click();
+        assertThat(element("web.tab.myPermissions")).hasAttribute("aria-selected", "true");
+    }
+
+    @Test(description = "UC-036: a removal from a project, which the person may open no more, stays on Notifications once opened (the owner, 28 Dec 2026)",
+            testName = "63a59270-e883-47c7-be79-17ee3a846a06", priority = 14, groups = "UC-036")
+    public void aRemovalFromAProjectStaysOnNotificationsOnceOpened() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person person = People.in(kept);
+        People.take(kept, person, "readProject");
+        final @NotNull Page page = Web.page();
+        Web.signIn(person);
+        element("web.notifications").click();
+        final @NotNull Locator removed = page.locator("tr[id^='notifications.row.']").filter(new Locator.FilterOptions().setHasText(Words.of("ar", "notifications.removedFromProject")));
+        assertThat(removed).hasClass("unread");
+        removed.click();
+        assertThat(element("notifications.title")).isVisible();
+        assertThat(removed).not().hasClass("unread");
+    }
 }

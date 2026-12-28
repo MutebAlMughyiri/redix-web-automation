@@ -78,6 +78,11 @@ public final class People {
         given(Api.as(token(kept.manager()))).body(Map.of("seen", false, "tableIds", List.of(tableId))).post(pathOf(kept, person) + "/tables").then().statusCode(200);
     }
 
+    /** Gives permission to person in kept's project, as its manager, as ticking it on their Permissions does (redix-api #208 R9). */
+    public static void give(final @NotNull Ledger.Kept kept, final @NotNull Person person, final @NotNull String permission) {
+        given(Api.as(token(kept.manager()))).post(pathOf(kept, person) + "/permissions/" + permission).then().statusCode(200);
+    }
+
     /** Takes permission from person in kept's project, as its manager, as unticking it on their Permissions does (redix-api #208 R9). */
     public static void take(final @NotNull Ledger.Kept kept, final @NotNull Person person, final @NotNull String permission) {
         given(Api.as(token(kept.manager()))).delete(pathOf(kept, person) + "/permissions/" + permission).then().statusCode(200);
