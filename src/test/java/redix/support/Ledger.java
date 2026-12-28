@@ -243,6 +243,22 @@ public final class Ledger {
         return given(Api.as(token)).get(path + "/columns").then().statusCode(200).extract().path("find { it.id == '" + columnId + "' }.key");
     }
 
+    /** Changes the waiting entry entryId of kept's project to amount through the API, as its manager, from the entry as it stands now: a change made
+     *  while a form opened before it still holds the entry (the owner, 28 Dec 2026). */
+    public static void changeAmount(final @NotNull Kept kept, final @NotNull String entryId, final int amount) {
+        final @NotNull JsonPath read = entryOf(kept, entryId);
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("id", entryId, "itemId", read.getString("itemId"), "tableId", read.getString("tableId"),
+                "date", read.getString("entry.entryDate"), "amount", amount, "movement", read.getString("entry.movement"), "accountId", read.getString("entry.accountId"),
+                "paymentMethodId", read.getString("entry.paymentMethodId"), "description", read.getString("entry.description"), "submit", true));
+        body.put("lastChange", read.getLong("lastChange"));
+        given(Api.as(People.token(kept.manager()))).body(body).put("/projects/" + kept.projectId() + "/entries/" + entryId).then().statusCode(200);
+    }
+
+    /** The entry entryId of kept's project as its manager reads it through the API: its amount, and its last change (the owner, 28 Dec 2026). */
+    public static @NotNull JsonPath entryOf(final @NotNull Kept kept, final @NotNull String entryId) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
+    }
+
     /** Records in Excavation's table of kept's project, as its manager, a draft of 100 giving values, by their columns' keys, and answers its id: no movement
      *  type, so it adds its amount whether the table asks one or not (redix-api #211 D2). */
     public static @NotNull String draftWith(final @NotNull Kept kept, final @NotNull Map<String, Object> values) {
