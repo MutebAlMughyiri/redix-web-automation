@@ -74,14 +74,22 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.pending")).hasCount(0);
     }
 
-    @Test(description = "Revenue and Expenses show their categories side by side, and neither side folds", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8", priority = 3, groups = "UC-049")
-    public void revenueAndExpensesShowTheirCategoriesSideBySideAndNeitherSideFolds() {
+    @Test(description = "Revenue and Expenses stand side by side, each opening its categories by its arrow, one side at a time", testName = "34a45ba1-49fe-48b1-a437-e77cf592c9a8",
+            priority = 3, groups = "UC-049")
+    public void revenueAndExpensesStandSideBySideEachOpeningItsCategoriesByItsArrowOneSideAtATime() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.atHome(kept);
-        assertThat(element("summary.revenue.shares")).isVisible();
+        final @NotNull BoundingBox revenue = element("summary.revenue.card").boundingBox(), expenses = element("summary.expenses.card").boundingBox();
+        Assert.assertTrue(Math.abs(revenue.y - expenses.y) < 2 && revenue.x > expenses.x, "side by side, revenue first in Arabic");
+        assertThat(element("summary.expenses.arrow")).isVisible();
+        assertThat(element("summary.expenses.shares")).isHidden();
+        opened("expenses");
         assertThat(element("summary.expenses.shares")).containsText("Works");
-        element("summary.revenue.body").click();
-        assertThat(element("summary.expenses.shares")).isVisible();
+        opened("revenue");
+        assertThat(element("summary.revenue.shares")).isVisible();
+        assertThat(element("summary.expenses.shares")).isHidden();
+        opened("revenue");
+        assertThat(element("summary.revenue.shares")).isHidden();
         final @NotNull BoundingBox page = element("home.page").boundingBox(), content = element("web.content").boundingBox();
         Assert.assertTrue(Math.abs((page.x + page.width / 2) - (content.x + content.width / 2)) < 20, "the home stands in the middle of the page");
     }
@@ -306,38 +314,21 @@ public class ProjectsAndTheHomeTest {
                 .getDouble("entry.amount"), 300.0, 0);
     }
 
-    @Test(description = "The home shows the net cost in a box of its own, and «البيع والربح» only while the project sells", testName = "21948b8c-aa5f-4bf3-915b-f5076091062b",
+    @Test(description = "The home shows the net cost only in «البيع والربح», which shows only while the project sells", testName = "21948b8c-aa5f-4bf3-915b-f5076091062b",
             priority = 19, groups = "UC-049")
-    public void theHomeShowsTheNetCostInABoxOfItsOwnAndSalesAndProfitOnlyWhileTheProjectSells() {
+    public void theHomeShowsTheNetCostOnlyInSalesAndProfitWhichShowsOnlyWhileTheProjectSells() {
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
         Web.atHome(kept);
-        assertThat(element("summary.netCost")).containsText("100.00");
-        assertThat(element("summary.netCost.hint")).hasText(Words.of("ar", "summary.netCostHint"));
+        assertThat(element("summary.netCost")).hasCount(0);
         assertThat(element("summary.sales.card")).hasCount(0);
         Ledger.sells(kept, true);
         Web.atHome(kept);
         assertThat(element("summary.sales.label")).hasText(Words.of("ar", "summary.salesAndProfit"));
         assertThat(element("summary.sales.sales.figure")).hasText("0.00");
+        assertThat(element("summary.sales.netCost.name")).hasText(Words.of("ar", "summary.netCost"));
         assertThat(element("summary.sales.netCost.figure")).hasText("100.00");
         assertThat(element("summary.sales.netProfit.figure")).hasText("(100.00)");
         assertThat(element("summary.sales.profitPercent.figure")).hasText("-100%");
-    }
-
-    @Test(description = "Each side's arrow opens its categories, one side at a time, and closes them again, as the app's tiles do", testName = "2ed1d91c-c43d-4f70-b1e8-04b27065b158",
-            priority = 20, groups = "UC-049")
-    public void eachSidesArrowOpensItsCategoriesOneSideAtATime() {
-        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
-        final @NotNull Page page = Web.atHome(kept);
-        assertThat(element("summary.expenses.arrow")).isVisible();
-        assertThat(element("summary.revenue.arrow")).isVisible();
-        assertThat(lineOf(page, "Works")).isHidden();
-        opened("expenses");
-        assertThat(lineOf(page, "Works")).isVisible();
-        opened("revenue");
-        assertThat(element("summary.revenue.card")).hasAttribute("open", "");
-        assertThat(lineOf(page, "Works")).isHidden();
-        opened("revenue");
-        assertThat(element("summary.revenue.card")).not().hasAttribute("open", "");
     }
 
     @Test(description = "«رأس المال» on the home opens its report, and stands gray without seePartnersEquity, saying why", testName = "2fbbcde7-10e2-4780-a55f-c75e1f8a9028",
@@ -365,5 +356,19 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.sales.sales.figure")).hasText("0.00");
         assertThat(element("summary.sales.sales.open")).hasAttribute("aria-disabled", "true");
         assertThat(element("summary.sales.sales.open")).hasAttribute("title", Words.needs("seeRevenue"));
+    }
+
+    @Test(description = "«التوزيعات» in «البيع والربح» opens its report, and stands gray without seePartnersEquity, saying why", testName = "ab8809f1-23e5-4504-a14a-1a007038045a",
+            priority = 23, groups = "UC-049")
+    public void theDistributionsInSalesAndProfitOpenTheirReportAndStandGrayWithoutSeePartnersEquity() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.sells(kept, true);
+        Web.atHome(kept);
+        element("summary.sales.distributions.open").click();
+        assertThat(element("itemReport.title")).hasText(Words.of("ar", "items.distributions"));
+        Web.atHome(kept, People.in(kept, "seeSummary"));
+        assertThat(element("summary.sales.distributions.figure")).hasText("0.00");
+        assertThat(element("summary.sales.distributions.open")).hasAttribute("aria-disabled", "true");
+        assertThat(element("summary.sales.distributions.open")).hasAttribute("title", Words.needs("seePartnersEquity"));
     }
 }
