@@ -899,8 +899,9 @@ public class EntriesTest {
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.accountNotOffered"));
     }
 
-    @Test(description = "A number column's value is sent with the entry and Change brings it back", testName = "0dbc9c66-df6d-4be2-80ac-e8a64c50156c", priority = 123, groups = "UC-022")
-    public void aNumberColumnsValueIsSentWithTheEntryAndChangeBringsItBack() {
+    @Test(description = "A number column's value is sent with the entry and Change brings it back at two decimals (the owner, 28 Dec 2026)", testName = "0dbc9c66-df6d-4be2-80ac-e8a64c50156c",
+            priority = 123, groups = "UC-022")
+    public void aNumberColumnsValueIsSentWithTheEntryAndChangeBringsItBackAtTwoDecimals() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull String load = Ledger.withColumn(kept, "Truck load", "number", false);
         addingToExcavation(kept);
@@ -910,7 +911,7 @@ public class EntriesTest {
         element("addEntry.send").click();
         assertThat(element("addEntry.message")).hasText(Words.of("ar", "expenses.sent"));
         panelAction("entry", "entry.change").click();
-        assertThat(element("addEntry.column." + load)).hasValue("12.5");
+        assertThat(element("addEntry.column." + load)).hasValue("12.50");
     }
 
     @Test(description = "A payment on a contract of no value says its value is not set and draws no bar, and an amount that is no number is refused by its address", testName = "7c8574b1-a4a7-496b-8fa6-fe3f7cfdbb01",

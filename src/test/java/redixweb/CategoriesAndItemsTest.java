@@ -752,7 +752,7 @@ public class CategoriesAndItemsTest {
         element("items.search").fill("No such item");
         assertThat(element("items.empty.expenses")).hasText(Words.of("ar", "categories.empty"));
         element("items.search").fill("");
-        assertThat(page.locator("tr[id^='items.item.']")).hasCount(4);
+        assertThat(page.locator("tr[id^='items.item.']")).hasCount(5);
     }
 
     @Test(description = "A table dragged keeps its new place", testName = "cf6e04f3-6d46-4ba6-aa69-fdc3f4c2985e", priority = 35, groups = "UC-012")

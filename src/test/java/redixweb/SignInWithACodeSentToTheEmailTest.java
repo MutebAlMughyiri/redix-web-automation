@@ -112,8 +112,9 @@ public class SignInWithACodeSentToTheEmailTest {
         assertThat(element("myAccount.english")).hasAttribute("aria-current", "true");
     }
 
-    @Test(description = "The session's cookies cannot be read by the page's script", testName = "3f0be4f0-72d7-47ce-909b-97dd9809e4f6", priority = 7, groups = "UC-002")
-    public void theSessionsCookiesCannotBeReadByThePagesScript() {
+    @Test(description = "The session's cookies cannot be read by the page's script, and go with a link opened from mail (findings row 695)", testName = "3f0be4f0-72d7-47ce-909b-97dd9809e4f6",
+            priority = 7, groups = "UC-002")
+    public void theSessionsCookiesCannotBeReadByThePagesScriptAndGoWithALinkOpenedFromMail() {
         final @NotNull Person person = People.inAProject();
         final @NotNull Page page = Web.page();
         Web.signIn(person);
@@ -123,7 +124,7 @@ public class SignInWithACodeSentToTheEmailTest {
                 || cookie.name.startsWith("redix_refresh")).toList();
         assertEquals(session.size(), 2);
         for (final @NotNull Cookie cookie : session) {
-            assertTrue(cookie.httpOnly && cookie.secure && cookie.sameSite == SameSiteAttribute.STRICT, cookie.name);
+            assertTrue(cookie.httpOnly && cookie.secure && cookie.sameSite == SameSiteAttribute.LAX, cookie.name);
         }
     }
 

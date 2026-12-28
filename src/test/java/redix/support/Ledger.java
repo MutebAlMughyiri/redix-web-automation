@@ -69,7 +69,11 @@ public final class Ledger {
 
     /** A new manager's approved project, holding nothing yet (redix-api #193 R34, R43). */
     public static @NotNull Kept empty() {
-        final @NotNull People.Person manager = People.newcomer();
+        return emptyOf(People.newcomer());
+    }
+
+    /** Another approved project of manager's, holding nothing yet: a person working in two projects (findings row 681). */
+    public static @NotNull Kept emptyOf(final @NotNull People.Person manager) {
         final @NotNull String projectId = given(Api.as(People.token(manager))).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().minusDays(30).toString(),
                         "units", List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + projectId + "/approve").then().statusCode(200);

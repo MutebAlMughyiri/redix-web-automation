@@ -302,11 +302,11 @@ public class ContractsTest {
         element("contracts.unitPrice").fill("25");
         element("contracts.quantity").fill("4");
         element("contract.save").click();
-        assertThat(element("contract.terms")).hasText("25 × 4");
+        assertThat(element("contract.terms")).hasText("25.00 × 4.00");
         panelAction("contract", "contracts.edit").click();
         element("contracts.quantity").fill("");
         element("contract.save").click();
-        assertThat(element("contract.terms")).hasText("25");
+        assertThat(element("contract.terms")).hasText("25.00");
     }
 
     @Test(description = "A contract the project does not hold, an action there is none of, New contract without adding contracts and an action without its permission are refused by their addresses",

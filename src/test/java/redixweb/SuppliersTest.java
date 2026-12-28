@@ -137,4 +137,17 @@ public class SuppliersTest {
         assertEquals(member.request().post(Web.URL + "/supplier/" + supplier + "/disable").status(), 403);
         assertThat(row(Web.on(kept, "suppliers"), "Cement Co")).not().containsText(Words.of("ar", "suppliers.disabled"));
     }
+
+    @Test(description = "Findings row 694: a supplier added by someone who may add but not see suppliers carries no list beside the answer", testName = "1421f192-77a6-431d-a686-2561f525567f", priority = 9,
+            groups = "UC-017")
+    public void aSupplierAddedBySomeoneWhoMayAddButNotSeeSuppliersCarriesNoListBesideTheAnswer() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page adder = Web.atHome(kept, People.bare(kept, "addSupplier"));
+        final @NotNull String added = adder.request().post(Web.URL + "/supplier", RequestOptions.create().setForm(FormData.create().set("name", "Steel Co"))).text();
+        assertTrue(added.contains("Steel Co") && !added.contains("id=\"web.content\""), added);
+
+        final @NotNull Page seer = Web.atHome(kept, People.in(kept, "addSupplier"));
+        final @NotNull String shown = seer.request().post(Web.URL + "/supplier", RequestOptions.create().setForm(FormData.create().set("name", "Cement Co"))).text();
+        assertTrue(shown.contains("id=\"web.content\""), shown);
+    }
 }

@@ -8,6 +8,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
+import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -452,5 +453,45 @@ public class WorkInTheShellTest {
         assertThat(element("web.topBar").locator("[id='appVersion.line']")).hasCount(0);
         Web.openSettings();
         assertThat(element("sharedSettings.version")).hasCount(0);
+    }
+
+    /** The names of the suppliers of kept's project, as its manager reads them. */
+    private static @NotNull List<String> suppliersOf(final @NotNull Ledger.Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/suppliers").then().statusCode(200).extract().jsonPath().getList("name");
+    }
+
+    @Test(description = "Findings row 681: a tab's request works in the tab's own project, whichever project another tab chose since", testName = "7c02ccd3-7c54-4084-8d15-adc55631b158", priority = 28, groups = "#161")
+    public void aTabsRequestWorksInTheTabsOwnProjectWhicheverProjectAnotherTabChoseSince() {
+        final @NotNull Ledger.Kept first = Ledger.empty();
+        final @NotNull Ledger.Kept second = Ledger.emptyOf(first.manager());
+        final @NotNull Page page = Web.atHome(first);
+        assertEquals(page.request().post(Web.URL + "/project/" + second.projectId()).status(), 200);
+
+        Web.openItem("suppliers");
+        element("suppliers.add").click();
+        element("suppliers.supplierName").fill("Steel Co");
+        element("supplier.save").click();
+        assertThat(element("supplier.title")).hasText("Steel Co");
+        assertEquals(page.request().post(Web.URL + "/supplier", RequestOptions.create().setForm(FormData.create().set("name", "Cement Co"))).status(), 200);
+
+        final @NotNull List<String> firsts = suppliersOf(first);
+        final @NotNull List<String> seconds = suppliersOf(second);
+        assertEquals(List.of(firsts.contains("Steel Co"), firsts.contains("Cement Co"), seconds.contains("Steel Co"), seconds.contains("Cement Co")), List.of(true, false, false, true));
+    }
+
+    @Test(description = "Findings row 690: a request refused after the page was drawn says why in the status bar, until the next one succeeds", testName = "2bde759e-6ff8-4a55-9fb1-798104aef29b", priority = 29,
+            groups = "#161")
+    public void aRequestRefusedAfterThePageWasDrawnSaysWhyInTheStatusBarUntilTheNextOneSucceeds() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Person issuer = People.in(kept, "seeReports", "generateReports");
+        Web.on(kept, issuer, "reports");
+        element("reports.issue").click();
+        assertThat(element("reports.askQuestion")).isVisible();
+        People.take(kept, issuer, "generateReports");
+
+        element("reports.issueConfirm").click();
+        assertThat(element("web.failure")).hasText(Words.of("ar", "web.forbidden"));
+        element("reports.issueCancel").click();
+        assertThat(element("web.failure")).isHidden();
     }
 }

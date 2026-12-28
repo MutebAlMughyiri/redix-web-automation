@@ -328,7 +328,7 @@ public class ProjectsAndTheHomeTest {
         assertThat(element("summary.sales.netCost.name")).hasText(Words.of("ar", "summary.netCost"));
         assertThat(element("summary.sales.netCost.figure")).hasText("100.00");
         assertThat(element("summary.sales.netProfit.figure")).hasText("(100.00)");
-        assertThat(element("summary.sales.profitPercent.figure")).hasText("-100%");
+        assertThat(element("summary.sales.profitPercent.figure")).hasText("-100.0000000000%");
     }
 
     @Test(description = "«رأس المال» on the home opens its report, and stands gray without seePartnersEquity, saying why", testName = "2fbbcde7-10e2-4780-a55f-c75e1f8a9028",

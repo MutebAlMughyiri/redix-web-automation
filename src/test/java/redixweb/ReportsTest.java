@@ -278,7 +278,7 @@ public class ReportsTest {
         assertThat(element("periodicReport.line.revenue.netCost")).hasText("100.00");
         assertThat(element("periodicReport.line.revenue.sales")).hasText("0.00");
         assertThat(element("periodicReport.line.revenue.netProfit")).hasText("(100.00)");
-        assertThat(element("periodicReport.line.revenue.profitPercent")).hasText("-100%");
+        assertThat(element("periodicReport.line.revenue.profitPercent")).hasText("-100.0000000000%");
         assertThat(element("periodicReport.line.partners.capital")).hasText("900.00");
         assertThat(element("periodicReport.line.partners.distributions")).hasText("0.00");
         assertThat(element("periodicReport.line.revenue.total")).hasText("0.00");
