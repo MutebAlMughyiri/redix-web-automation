@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
 
@@ -142,5 +143,28 @@ public class NotificationsTest {
         element("web.notifications").click();
         assertThat(element("notifications.row." + told + ".title")).hasText(Words.of("ar", "notifications.addedToProject"));
         assertThat(element("notifications.row." + told + ".title")).not().hasText(Words.of("ar", "notifications.addedToProjectEmail"));
+    }
+
+    @Test(description = "The unread count in the top bar is asked again every minute, counting what was told since without a click (the owner, 28 Dec 2026)",
+            testName = "10931471-39d8-4596-a5c1-c5a570c07d27", priority = 9, groups = "UC-036")
+    public void theUnreadCountIsAskedAgainEveryMinute() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page page = Web.page();
+        page.clock().install();
+        Web.signIn(kept.manager());
+        assertThat(element("web.notifications.count")).hasText("1");
+        given(Api.as(People.token(People.newcomer()))).body(Map.of("projectId", kept.projectId())).post("/join-requests").then().statusCode(201);
+        assertThat(element("web.notifications.count")).hasText("1");
+        page.clock().fastForward("01:00");
+        assertThat(element("web.notifications.count")).hasText("2");
+    }
+
+    @Test(description = "The count asked every minute never renews a session, so the web's 10 minutes unused still end it: with its access token run out it answers nothing and sets no cookie (decisions, 25 Nov 2026)",
+            testName = "08bbef3b-2401-4edb-a71a-de1c5b34e944", priority = 10, groups = "UC-036")
+    public void theCountAskedEveryMinuteNeverRenewsASession() {
+        Web.page();
+        Web.signIn(People.inAProject());
+        given().baseUri(Web.URL).cookie("redix_refresh", Web.cookie("redix_refresh")).header("HX-Request", "true").get("/notifications/count")
+                .then().statusCode(204).header("Set-Cookie", nullValue());
     }
 }
