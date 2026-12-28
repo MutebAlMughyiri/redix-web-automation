@@ -7,12 +7,14 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Admin;
 import redix.support.Api;
 import redix.support.Ledger;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -113,5 +115,20 @@ public class NotificationsTest {
         assertThat(element("notifications.title")).isVisible();
         assertThat(rejected).not().hasClass("unread");
         assertEquals(page.request().get(Web.URL + "/notification/" + UUID.randomUUID() + "/open").status(), 404);
+    }
+
+    @Test(description = "UC-066: a project registered shows in the admin's Notifications, and opening it brings Registered projects in front with the project in its list, as the app's notification does",
+            testName = "12b4d663-4a8b-4505-bc78-ff2b20ac851a", priority = 7, groups = "UC-066")
+    public void aProjectRegisteredShowsInTheAdminsNotificationsAndOpeningItBringsRegisteredProjectsInFront() {
+        final @NotNull String pending = given(Api.as(People.token(People.newcomer()))).body(Map.of("name", "Project " + People.tag(), "startDate", LocalDate.now().toString(),
+                "units", List.of("A1"), "description", "")).post("/projects").then().statusCode(201).extract().path("id");
+        final @NotNull String told = given(Api.asAdmin()).get("/notifications").then().statusCode(200).extract().path("find { it.projectId == '" + pending + "' }.id");
+        Web.page();
+        Web.signIn(Admin.email());
+        element("web.notifications").click();
+        assertThat(element("notifications.row." + told + ".title")).hasText(Words.of("ar", "notifications.projectRegistered"));
+        element("notifications.row." + told).click();
+        assertThat(element("web.tab.registered")).hasAttribute("aria-selected", "true");
+        assertThat(element("registered.card." + pending)).isVisible();
     }
 }
