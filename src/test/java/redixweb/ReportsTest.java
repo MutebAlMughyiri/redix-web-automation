@@ -122,7 +122,7 @@ public class ReportsTest {
         assertThat(element("itemReport.title")).hasText("Excavation");
         element("web.tab.expenses.title").click();
         assertThat(element("itemReports.total")).hasText("100.00 \u20C1");
-        page.waitForTimeout(1000);
+        Web.idle();
         assertThat(element("web.tab.expenses")).hasAttribute("aria-selected", "true");
         assertThat(element("itemReport.title")).not().isAttached();
     }
