@@ -27,6 +27,13 @@
             <version>1.64.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- axe-core checks a page's accessibility through the same Playwright page, for the redesign (redix-api #231, the tools comment). -->
+        <dependency>
+            <groupId>com.deque.html.axe-core</groupId>
+            <artifactId>playwright</artifactId>
+            <version>4.14.1</version>
+            <scope>test</scope>
+        </dependency>
         <!-- What a case finds already in place is made through the API, as redix-api-automation makes it, so only the case goes through the
              screens. -->
         <dependency>

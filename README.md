@@ -2,7 +2,7 @@
 
 The REDIX web's functional tests (redix-api #161): Java 21, TestNG and Playwright, with an Extent or Allure report, the twin of
 [redix-api-automation](https://github.com/MutebAlMughyiri/redix-api-automation). They drive the web in Chrome as a person does, and check
-what it shows.
+what it shows. axe-core, through the same Playwright page, checks a page's accessibility for the redesign (redix-api #231): `AccessibilityCheckTest`.
 
 ## How the tests are written
 
