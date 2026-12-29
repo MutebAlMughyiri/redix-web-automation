@@ -37,6 +37,11 @@ public final class Ledger {
     public record Days(@NotNull LocalDate start, @NotNull LocalDate today) {
     }
 
+    /** How many entries of kept's project its manager sees, as the API counts them. */
+    public static int entriesOf(final @NotNull Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/entries/count").then().statusCode(200).extract().path("seen");
+    }
+
     /** kept's project's days, as its manager's GET /projects answers its start and its time zone. */
     public static @NotNull Days daysOf(final @NotNull Kept kept) {
         final @NotNull String project = "find { it.id == '" + kept.projectId() + "' }.";
