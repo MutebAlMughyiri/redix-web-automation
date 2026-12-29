@@ -115,7 +115,7 @@ public class NotificationsTest {
         rejected.click();
         assertThat(element("notifications.title")).isVisible();
         assertThat(rejected).not().hasClass("unread");
-        assertEquals(page.request().get(Web.URL + "/notification/" + UUID.randomUUID() + "/open").status(), 404);
+        assertEquals(page.request().post(Web.URL + "/notification/" + UUID.randomUUID() + "/open").status(), 404);
     }
 
     @Test(description = "UC-066: a project registered shows in the admin's Notifications, and opening it brings Registered projects in front with the project in its list, as the app's notification does",
@@ -228,5 +228,26 @@ public class NotificationsTest {
         removed.click();
         assertThat(element("notifications.title")).isVisible();
         assertThat(removed).not().hasClass("unread");
+    }
+
+    @Test(description = "redix-api #232 R1: a notification's link marks nothing when only read, and the page it draws opens the notification by the POST that marks it",
+            testName = "0ce1d714-a3a3-4511-a139-f99328c53f89", priority = 15, groups = "#232")
+    public void aNotificationsLinkMarksNothingWhenOnlyReadAndThePageItDrawsOpensItByThePostThatMarksIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), List.of(250));
+        given(Api.as(People.token(People.in(kept, "rejectEntries")))).body(Map.of("reason", "Wrong amount")).post("/projects/" + kept.projectId() + "/entries/" + kept.entryIds().get(0) + "/reject")
+                .then().statusCode(200);
+        final @NotNull String notice = given(Api.as(People.token(kept.manager()))).get("/notifications").then().statusCode(200).extract().path("find { it.kind == 'entryRejected' }.id");
+        final @NotNull Page page = Web.page();
+        Web.signIn(kept.manager());
+        assertEquals(page.request().get(Web.URL + "/notification/" + notice + "/open").status(), 200);
+        assertEquals(isRead(kept, notice), false);
+        page.navigate("/notification/" + notice + "/open");
+        assertThat(element("entry.reason")).hasText("Wrong amount");
+        assertEquals(isRead(kept, notice), true);
+    }
+
+    /** Whether the manager of kept has opened the notification notice, as the API's Notifications says. */
+    private static boolean isRead(final @NotNull Ledger.Kept kept, final @NotNull String notice) {
+        return given(Api.as(People.token(kept.manager()))).get("/notifications").then().statusCode(200).extract().path("find { it.id == '" + notice + "' }.isRead");
     }
 }
