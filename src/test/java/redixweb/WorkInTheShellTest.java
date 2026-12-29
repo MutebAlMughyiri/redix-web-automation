@@ -493,4 +493,17 @@ public class WorkInTheShellTest {
         element("reports.issueCancel").click();
         assertThat(element("web.failure")).isHidden();
     }
+
+    @Test(description = "redix-api #232: a page the web draws is gzipped and whole for a browser that takes it, and plain for one that does not", testName = "3b923a3f-0776-4b1b-9de5-45a881708480",
+            priority = 30, groups = "#232")
+    public void aPageTheWebDrawsIsGzippedAndWholeForABrowserThatTakesItAndPlainForOneThatDoesNot() {
+        final @NotNull Page page = Web.atHome(Ledger.empty());
+        final @NotNull APIResponse zipped = page.request().get(Web.URL + "/tab/home", RequestOptions.create().setHeader("Accept-Encoding", "gzip"));
+        final @NotNull APIResponse plain = page.request().get(Web.URL + "/tab/home", RequestOptions.create().setHeader("Accept-Encoding", "identity"));
+        assertEquals(zipped.headers().get("content-encoding"), "gzip");
+        assertNull(plain.headers().get("content-encoding"));
+        assertEquals(List.of(zipped.headers().get("vary"), plain.headers().get("vary")), List.of("Accept-Encoding", "Accept-Encoding"));
+        assertTrue(plain.text().contains("id=\"web.details\""), "the last part drawn arrived");
+        assertEquals(zipped.text(), plain.text());
+    }
 }
