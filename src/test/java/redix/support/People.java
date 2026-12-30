@@ -23,6 +23,9 @@ public final class People {
     /** The install the API's sign-ins here come from, a browser's own being its cookie (redix-api #190 D14). */
     private static final @NotNull String INSTALL = "web-automation";
 
+    /** How many rows each list of a new person shows at a time, until they keep another number in Settings (the owner, 30 Dec 2026, redix-api #235 R11). */
+    public static final int NUMBER_OF_ROWS = 10;
+
     private People() {
     }
 

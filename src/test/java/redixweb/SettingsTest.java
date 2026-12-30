@@ -3,12 +3,17 @@
 
 package redixweb;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FormData;
+import com.microsoft.playwright.options.RequestOptions;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import java.util.List;
 import java.util.regex.Pattern;
 import redix.support.Emails;
 import redix.support.Ledger;
@@ -43,9 +48,8 @@ public class SettingsTest {
         return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
     }
 
-    @Test(description = "Settings keeps the appearance chosen, and has no count of the home's entries", testName = "2d9f6b1e-8a3c-4f5d-b7e2-6c4a0e8d1f95",
-            priority = 1, groups = "Settings")
-    public void settingsKeepsTheAppearanceChosenAndHasNoCountOfTheHomesEntries() {
+    @Test(description = "Settings keeps the appearance chosen", testName = "2d9f6b1e-8a3c-4f5d-b7e2-6c4a0e8d1f95", priority = 1, groups = "Settings")
+    public void settingsKeepsTheAppearanceChosen() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.page();
         Web.signIn(kept.manager());
@@ -55,7 +59,6 @@ public class SettingsTest {
         assertThat(page.locator("html")).hasAttribute("data-theme", "dark");
         Web.openSettings();
         assertThat(element("sharedSettings.theme.dark")).hasAttribute("aria-current", "true");
-        assertThat(element("sharedSettings.entriesShown")).hasCount(0);
         element("sharedSettings.theme.system").click();
         assertThat(page.locator("html")).not().hasAttribute("data-theme", "dark");
     }
@@ -135,6 +138,47 @@ public class SettingsTest {
         element("myDetails.save").click();
         assertThat(element("sharedSettings.myDetails.subtitle")).containsText(People.kept("05" + tag));
         assertThat(element("web.accountMenu.name")).hasText("Renamed " + tag);
+    }
+
+    @Test(description = "Number of rows shows ten for a new person, keeps the number typed, and fifty for a larger one", testName = "18198537-ed9b-4424-85ad-af902cbe6371",
+            priority = 12, groups = "UC-010")
+    public void numberOfRowsShowsTenForANewPersonKeepsTheNumberTypedAndFiftyForALargerOne() {
+        Web.page();
+        Web.signIn(People.inAProject());
+        Web.openSettings();
+        assertThat(element("sharedSettings.numberOfRows.subtitle")).hasText(String.valueOf(People.NUMBER_OF_ROWS));
+        element("sharedSettings.numberOfRows").click();
+        assertThat(element("numberOfRows.field")).hasValue(String.valueOf(People.NUMBER_OF_ROWS));
+        element("numberOfRows.field").fill("25");
+        element("numberOfRows.save").click();
+        assertThat(element("sharedSettings.numberOfRows.subtitle")).hasText("25");
+        Web.openSettings();
+        element("sharedSettings.numberOfRows").click();
+        element("numberOfRows.field").fill("80");
+        element("numberOfRows.save").click();
+        assertThat(element("sharedSettings.numberOfRows.subtitle")).hasText("50");
+    }
+
+    @Test(description = "Number of rows refuses what is no whole number above zero, in the browser and again on the server", testName = "a073bafe-d808-42a5-ab8f-451d6056b706",
+            priority = 13, groups = "UC-010")
+    public void numberOfRowsRefusesWhatIsNoWholeNumberAboveZeroInTheBrowserAndAgainOnTheServer() {
+        final @NotNull Page page = Web.page();
+        Web.signIn(People.inAProject());
+        Web.openSettings();
+        element("sharedSettings.numberOfRows").click();
+        for (final @NotNull String typed : List.of("0", "-3", "2.5", "")) {
+            element("numberOfRows.field").fill(typed);
+            assertTrue(Web.refuses("numberOfRows.field"), typed);
+        }
+        element("numberOfRows.field").fill("12");
+        assertFalse(Web.refuses("numberOfRows.field"));
+        for (final @NotNull String sent : List.of("0", "-3", "many")) {
+            final @NotNull APIResponse answer = page.request().post(Web.URL + "/number-of-rows", RequestOptions.create().setForm(FormData.create().set("numberOfRows", sent)));
+            assertEquals(answer.status(), 200, sent);
+            assertTrue(answer.text().contains(Words.of("ar", "users.invalidNumberOfRows")), sent);
+        }
+        Web.openSettings();
+        assertThat(element("sharedSettings.numberOfRows.subtitle")).hasText(String.valueOf(People.NUMBER_OF_ROWS));
     }
 
     @Test(description = "My name holds the API's longest name and my mobile takes digits alone", testName = "6441b0ee-8d01-4211-a5dc-a8c9b9d0558b", priority = 6, groups = "Settings")

@@ -3,7 +3,6 @@
 
 package redixweb;
 
-import redix.support.Limits;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -151,7 +150,7 @@ public class EntriesTest {
 
     @Test(description = "Scrolling to the end adds the page after the last row, and the mark goes once no older entry is left", testName = "0cd1a799-b173-4cf7-ac98-0653117eb155", priority = 16, groups = "UC-028")
     public void scrollingToTheEndAddsThePageAfterTheLastRowAndTheMarkGoesOnceNoOlderEntryIsLeft() {
-        final int size = Integer.parseInt(Limits.of("pageSize"));
+        final int size = People.NUMBER_OF_ROWS;
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), java.util.stream.IntStream.rangeClosed(1, size + 1).boxed().toList());
         final @NotNull Page page = Web.on(kept, "entries");
         assertThat(rows(page)).hasCount(size);

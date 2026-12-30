@@ -9,7 +9,6 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Ledger;
-import redix.support.Limits;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
@@ -75,7 +74,7 @@ public class HistoryTest {
 
     @Test(description = "Scrolling to the end adds the next page of a full history, keeping its kind, and a history the person may not read is not found", testName = "ea3b1810-4f61-4370-af68-929f0a8dc1b3", priority = 5, groups = "UC-069")
     public void scrollingToTheEndAddsTheNextPageOfAFullHistoryKeepingItsKindAndAHistoryThePersonMayNotReadIsNotFound() {
-        final int pageSize = Integer.parseInt(Limits.of("pageSize"));
+        final int pageSize = People.NUMBER_OF_ROWS;
         final @NotNull Ledger.Kept kept = Ledger.withEntries(Collections.nCopies(pageSize + 1, 100), List.of());
         final @NotNull Page page = Web.atHome(kept);
         element("web.item.projectHistory").click();
