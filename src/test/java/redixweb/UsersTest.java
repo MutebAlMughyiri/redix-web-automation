@@ -276,9 +276,9 @@ public class UsersTest {
         assertThat(row(Web.on(kept, "users"), someone.email())).hasCount(0);
     }
 
-    @Test(description = "A person's panel and actions are refused by their addresses for someone not in the project, an unknown action, Edit or Disable without their permission, and a role renamed without Name roles",
+    @Test(description = "A person's panel and actions are refused by their addresses for someone not in the project, an unknown action, and Edit or Disable without their permission",
             testName = "7ba78175-c5fa-4691-9530-f043d3e18a27", priority = 18, groups = "UC-007")
-    public void aPersonsPanelAndActionsAreRefusedForSomeoneNotInTheProjectAnUnknownActionEditOrDisableWithoutTheirPermissionAndARoleRenamedWithoutNameRoles() {
+    public void aPersonsPanelAndActionsAreRefusedForSomeoneNotInTheProjectAnUnknownActionEditOrDisableWithoutTheirPermission() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull People.Person someone = People.in(kept);
         final @NotNull String person = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/users").then().statusCode(200).extract()
@@ -291,10 +291,26 @@ public class UsersTest {
         final @NotNull Page reader = Web.on(kept, People.in(kept, "seeUsers"), "users");
         assertEquals(reader.request().get(Web.URL + "/details/user/" + person + "?asking=edit").status(), 404);
         assertEquals(reader.request().post(Web.URL + "/user/" + person + "/disable").status(), 403);
-        final @NotNull Page editor = Web.on(kept, People.in(kept, "seeUsers", "editUsers"), "users");
-        assertEquals(editor.request().post(Web.URL + "/user/" + person + "/edit", RequestOptions.create().setForm(FormData.create().set("name", someone.displayName())
+    }
+
+    @Test(description = "Edit renames a persons role for whoever may edit users without Name roles, and Name roles alone cannot",
+            testName = "9585a0dd-b3d0-40d7-9497-a5a3476205a3", priority = 21, groups = "UC-007")
+    public void editRenamesAPersonsRoleForWhoeverMayEditUsersWithoutNameRolesAndNameRolesAloneCannot() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull People.Person someone = People.in(kept);
+        final @NotNull String person = given(Api.as(People.token(kept.manager()))).get("/projects/" + kept.projectId() + "/users").then().statusCode(200).extract()
+                .path("find { it.displayName == '" + someone.displayName() + "' }.id");
+        final @NotNull Page namer = Web.on(kept, People.in(kept, "seeUsers", "nameRoles"), "users");
+        assertEquals(namer.request().post(Web.URL + "/user/" + person + "/edit", RequestOptions.create().setForm(FormData.create().set("name", someone.displayName())
                 .set("mobile", someone.mobile()).set("email", someone.email()).set("roleName", "Site lead"))).status(), 403);
         assertThat(row(Web.on(kept, "users"), someone.email())).not().containsText("Site lead");
+        final @NotNull Page editor = Web.on(kept, People.in(kept, "seeUsers", "editUsers"), "users");
+        row(editor, someone.email()).click();
+        panelAction("user", "users.edit").click();
+        assertThat(element("users.editRoleName")).isEditable();
+        element("users.editRoleName").fill("Site lead");
+        element("user.save").click();
+        assertThat(element("user.roleName")).hasText("Site lead");
     }
 
     @Test(description = "New user with the email of someone already in the project is refused with its words", testName = "f684877d-1c6c-4297-9df0-cb51f8831e0b", priority = 19, groups = "UC-007")
