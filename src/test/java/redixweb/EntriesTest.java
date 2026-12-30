@@ -4,6 +4,7 @@
 package redixweb;
 
 import redix.support.Limits;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
@@ -148,28 +149,30 @@ public class EntriesTest {
         assertThat(element("entry.title")).isVisible();
     }
 
-    @Test(description = "Show more adds the page after the last row under the rows, and goes once no older entry is left", testName = "0cd1a799-b173-4cf7-ac98-0653117eb155", priority = 16, groups = "UC-028")
-    public void showMoreAddsThePageAfterTheLastRowAndGoesOnceNoOlderEntryIsLeft() {
+    @Test(description = "Scrolling to the end adds the page after the last row, and the mark goes once no older entry is left", testName = "0cd1a799-b173-4cf7-ac98-0653117eb155", priority = 16, groups = "UC-028")
+    public void scrollingToTheEndAddsThePageAfterTheLastRowAndTheMarkGoesOnceNoOlderEntryIsLeft() {
         final int size = Integer.parseInt(Limits.of("pageSize"));
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), java.util.stream.IntStream.rangeClosed(1, size + 1).boxed().toList());
         final @NotNull Page page = Web.on(kept, "entries");
         assertThat(rows(page)).hasCount(size);
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(size));
-        element("entries.more").click();
+        element("entries.next").scrollIntoViewIfNeeded();
         assertThat(rows(page)).hasCount(size + 1);
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(size));
         assertThat(rows(page).last()).hasId("entries.row." + kept.entryIds().get(0));
-        assertThat(element("entries.more")).hasCount(0);
+        assertThat(element("entries.next")).hasCount(0);
     }
 
-    @Test(description = "Show more after an entry the project does not hold, and Show more and the count outside a project, are refused by their addresses",
+    @Test(description = "The next page after an entry the project no longer holds draws the entries again from the first page, and the next page and the count outside a project are refused by their addresses",
             testName = "8606ce71-45a8-43f6-bc38-9729d38838bc", priority = 126, groups = "UC-028")
-    public void showMoreAfterAnEntryTheProjectDoesNotHoldAndShowMoreAndTheCountOutsideAProjectAreRefusedByTheirAddresses() {
+    public void theNextPageAfterAnEntryTheProjectNoLongerHoldsDrawsTheEntriesAgainAndTheNextPageAndTheCountOutsideAProjectAreRefused() {
         final @NotNull Page managers = Web.on(Ledger.withEntries(List.of(), List.of(100)), "entries");
-        Assert.assertEquals(managers.request().get(Web.URL + "/entries-more?before=" + UUID.randomUUID()).status(), 404);
+        final @NotNull APIResponse changed = managers.request().get(Web.URL + "/next/entries?before=" + UUID.randomUUID());
+        Assert.assertEquals(changed.status(), 200);
+        Assert.assertEquals(changed.headers().get("hx-retarget"), "[id='web.content']");
         final @NotNull Page outside = Web.page();
         Web.signIn(People.newcomer());
-        Assert.assertEquals(outside.request().get(Web.URL + "/entries-more").status(), 404);
+        Assert.assertEquals(outside.request().get(Web.URL + "/next/entries").status(), 404);
         Assert.assertEquals(outside.request().get(Web.URL + "/entries-count").status(), 404);
     }
 

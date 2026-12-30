@@ -73,8 +73,8 @@ public class HistoryTest {
         assertThat(page.locator("[id^='projectHistory.what.']").first()).containsText(created);
     }
 
-    @Test(description = "Show more adds the next page of a full history, keeping its kind, and a history the person may not read is not found", testName = "ea3b1810-4f61-4370-af68-929f0a8dc1b3", priority = 5, groups = "UC-069")
-    public void showMoreAddsTheNextPageOfAFullHistoryKeepingItsKindAndAHistoryThePersonMayNotReadIsNotFound() {
+    @Test(description = "Scrolling to the end adds the next page of a full history, keeping its kind, and a history the person may not read is not found", testName = "ea3b1810-4f61-4370-af68-929f0a8dc1b3", priority = 5, groups = "UC-069")
+    public void scrollingToTheEndAddsTheNextPageOfAFullHistoryKeepingItsKindAndAHistoryThePersonMayNotReadIsNotFound() {
         final int pageSize = Integer.parseInt(Limits.of("pageSize"));
         final @NotNull Ledger.Kept kept = Ledger.withEntries(Collections.nCopies(pageSize + 1, 100), List.of());
         final @NotNull Page page = Web.atHome(kept);
@@ -87,7 +87,7 @@ public class HistoryTest {
         final @NotNull Locator lines = page.locator("[id^='projectHistory.line.']");
         assertThat(lines).hasCount(pageSize);
         Web.idle();
-        page.waitForResponse(answer -> answer.url().contains("before="), () -> element("projectHistory.more").click());
+        page.waitForResponse(answer -> answer.url().contains("before="), () -> element("projectHistory.next").scrollIntoViewIfNeeded());
         assertThat(lines.nth(pageSize)).isVisible();
         assertThat(lines.filter(new Locator.FilterOptions().setHasText("Bank"))).hasCount(0);
         final @NotNull Page member = Web.atHome(kept, People.in(kept));
