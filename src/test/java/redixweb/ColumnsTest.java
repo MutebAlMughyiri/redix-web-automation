@@ -735,7 +735,7 @@ public class ColumnsTest {
             assertEquals(page.request().get(Web.URL + path).status(), 404, path);
         }
         final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("typed", "on").set("holds", "text").set("name", "Remarks"));
-        for (final @NotNull String path : List.of("/column/" + unknown + "/edit", "/column/new/edit", "/column/" + notes + "/add")) {
+        for (final @NotNull String path : List.of("/column/" + unknown + "/edit", "/column/new/edit", "/column/" + notes + "/add", "/column/abc/choices/reorder")) {
             assertEquals(page.request().post(Web.URL + path, typed).status(), 404, path);
         }
         assertFalse(Ledger.columns(kept).getList("name").contains("Remarks"));

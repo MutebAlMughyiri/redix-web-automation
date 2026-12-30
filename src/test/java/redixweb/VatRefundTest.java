@@ -112,4 +112,17 @@ public class VatRefundTest {
         assertTrue(past.contains("<p id=\"vat.refusal\" class=\"refusal\">" + Words.of("ar", "reports.invalidPeriod") + "</p>"), past);
         assertTrue(past.contains("title=\"" + Words.of("ar", "reports.invalidPeriod") + "\""), "both downloads say why they are gray");
     }
+
+    @Test(description = "Without its permission VAT refund says what it needs and its downloads are refused, and a download of another kind is not found",
+            testName = "0b476d77-d435-4710-8129-bf5f55c8c802", priority = 7, groups = "redix-app #113")
+    public void withoutItsPermissionVatRefundSaysWhatItNeedsAndItsDownloadsAreRefusedAndADownloadOfAnotherKindIsNotFound() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Page managers = Web.atHome(kept);
+        assertEquals(managers.request().get(Web.URL + "/vat-file/pdf").status(), 404);
+        final @NotNull Page member = Web.atHome(kept, People.bare(kept, "seeSummary"));
+        assertTrue(member.request().get(Web.URL + "/tab/vat").text().contains(Words.needs("seeVat")), "the tab says what it needs");
+        for (final @NotNull String format : List.of("xlsx", "zip")) {
+            assertEquals(member.request().get(Web.URL + "/vat-file/" + format).status(), 403, format);
+        }
+    }
 }
