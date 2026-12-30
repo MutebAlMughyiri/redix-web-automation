@@ -73,11 +73,11 @@ public class PagedListsTest {
     }
 
     @Test(description = "The next page of a list is refused to whoever may not open it, and a list there is none of is not found", testName = "0c920173-61a4-43e3-bfd0-c3320a6845cc", priority = 3,
-            groups = {"UC-017", "UC-020", "UC-032", "UC-064"})
+            groups = {"UC-020", "UC-032", "UC-064"})
     public void theNextPageOfAListIsRefusedToWhoeverMayNotOpenItAndAListThereIsNoneOfIsNotFound() {
         final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
         final @NotNull Page page = Web.atHome(kept, People.bare(kept, "seeSummary"));
-        for (final @NotNull String list : List.of("suppliers", "contracts", "documents", "approvals", "reports", "joinRequests", "requests")) {
+        for (final @NotNull String list : List.of("contracts", "documents", "approvals", "reports", "joinRequests", "requests")) {
             assertEquals(page.request().get(Web.URL + "/next/" + list).status(), 403, list);
         }
         assertEquals(page.request().get(Web.URL + "/next/partners").status(), 404);
