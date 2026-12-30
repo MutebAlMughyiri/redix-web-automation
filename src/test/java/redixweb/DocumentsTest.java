@@ -9,6 +9,7 @@ import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Request;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.FormData;
@@ -250,5 +251,18 @@ public class DocumentsTest {
         Assert.assertEquals(page.locator("[id^='documents.name.']").allInnerTexts(), names.reversed());
         assertThat(page.locator("th[id^='documents.groupHeading.']")).hasText("Plans");
         assertThat(element("documents.next")).hasCount(0);
+    }
+
+    @Test(description = "redix-api #232, the one rule for gzip both ways: a PDF over 1 KB, compressed already, is sent as it is and kept", testName = "d81f7c72-2514-43ca-8f37-20917a2cb9f1",
+            priority = 13, groups = "UC-064")
+    public void aPdfOver1KbIsSentAsItIsAndKept() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "documents");
+        final byte @NotNull [] pdf = (new String(PDF, StandardCharsets.US_ASCII) + "\n%" + "0".repeat(2048) + "\n").getBytes(StandardCharsets.US_ASCII);
+        element("documents.add").click();
+        element("documentForm.name").fill("Contractor's contract");
+        element("documentForm.file").setInputFiles(new FilePayload("contract.pdf", "application/pdf", pdf));
+        final @NotNull Request sent = page.waitForRequest(Web.URL + "/document/new/add", () -> element("documentForm.save").click());
+        assertThat(element("document.notice")).hasText(Words.of("ar", "documents.saved"));
+        Assert.assertNull(sent.headerValue("content-encoding"), "sent as it is");
     }
 }

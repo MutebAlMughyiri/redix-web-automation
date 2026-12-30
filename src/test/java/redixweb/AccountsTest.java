@@ -8,6 +8,7 @@ import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Request;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SelectOption;
@@ -440,5 +441,21 @@ public class AccountsTest {
         assertThat(element("accounts.transfer")).not().hasAttribute("title", Pattern.compile(".*"));
         element("accounts.transfer").click();
         assertThat(element("transfer.title")).hasText(Words.of("ar", "transfers.title"));
+    }
+
+    @Test(description = "redix-api #232, the one rule for gzip both ways: a form with no file over 1 KB, a transfer with long notes, is sent gzipped and read as before",
+            testName = "8f1c7e10-047c-4ab4-876f-9e8240c52164", priority = 29, groups = "UC-015")
+    public void aFormWithNoFileOver1KbIsSentGzippedAndReadAsBefore() {
+        final @NotNull Page page = Web.on(Ledger.withNoEntries(), "accounts");
+        element("accounts.add").click();
+        element("accounts.accountName").fill("Reserve");
+        element("account.save").click();
+        assertThat(element("account.title")).hasText("Reserve");
+        element("accounts.transfer").click();
+        element("transfer.amount").fill("100");
+        element("transfer.notes").fill("ملاحظة ".repeat(140));
+        final @NotNull Request sent = page.waitForRequest(Web.URL + "/transfer", () -> element("transfer.save").click());
+        assertThat(element("transfer.refusal")).hasText(Words.of("ar", "transfers.insufficientBalance"));
+        assertEquals(sent.headerValue("content-encoding"), "gzip", "sent gzipped, and read: the amount is refused for the balance, not as missing");
     }
 }
