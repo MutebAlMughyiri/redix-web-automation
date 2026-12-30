@@ -15,11 +15,13 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
+import static org.testng.Assert.assertEquals;
 
 /** The web's Approvals and Reject in the details panel (redix-api #167, UC-032), on a new manager's project of entries made through the API. */
 public class ApprovalsTest {
@@ -134,5 +136,17 @@ public class ApprovalsTest {
             assertThat(element("approvals.select." + entry)).not().isChecked();
         }
         assertThat(element("approvals.approveSelected")).isHidden();
+    }
+
+    @Test(description = "Scrolling to the end of Approvals adds the entries after the last one shown, and the mark goes once none is left",
+            testName = "a5c6af4b-d8b3-49b8-8011-033c3f801b96", priority = 9, groups = "UC-032")
+    public void scrollingToTheEndOfApprovalsAddsTheEntriesAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), Collections.nCopies(People.NUMBER_OF_ROWS + 1, 100));
+        final @NotNull Page page = Web.on(kept, "approvals");
+        Web.inAShortWindow();
+        assertThat(rows(page)).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("approvals");
+        assertEquals(rows(page).evaluateAll("rows => rows.map(row => row.id)"), kept.entryIds().stream().map(entry -> "approvals.card." + entry).toList());
+        assertThat(element("approvals.next")).hasCount(0);
     }
 }

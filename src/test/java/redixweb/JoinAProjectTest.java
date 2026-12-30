@@ -21,6 +21,7 @@ import redix.support.Words;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -221,5 +222,19 @@ public class JoinAProjectTest {
         final @NotNull RequestOptions typed = RequestOptions.create().setForm(FormData.create().set("roleName", "r".repeat(51)).set("permission", "readProject"));
         assertTrue(page.request().post(Web.URL + "/join-request/" + request + "/approve", typed).text().contains(Words.of("ar", "users.invalidRoleName")));
         assertEquals(mine(person), List.of(request));
+    }
+
+    @Test(description = "Scrolling to the end of Join requests adds the requests after the last one shown, and the mark goes once none is left",
+            testName = "5e9d04ca-1ce5-435a-bd5e-357e3ccd1ab0", priority = 11, groups = "UC-075")
+    public void scrollingToTheEndOfJoinRequestsAddsTheRequestsAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.empty();
+        final @NotNull List<String> requests = IntStream.rangeClosed(0, People.NUMBER_OF_ROWS).mapToObj(number -> "joinRequests.row." + asked(People.newcomer(), kept)).toList();
+        final @NotNull Page page = Web.on(kept, "joinRequests");
+        Web.inAShortWindow();
+        final @NotNull Locator rows = page.locator("li[id^='joinRequests.row.']");
+        assertThat(rows).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("joinRequests");
+        assertEquals(rows.evaluateAll("rows => rows.map(row => row.id)"), requests);
+        assertThat(element("joinRequests.next")).hasCount(0);
     }
 }

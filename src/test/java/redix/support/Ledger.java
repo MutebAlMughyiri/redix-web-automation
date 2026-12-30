@@ -148,12 +148,20 @@ public final class Ledger {
         return new Kept(project.manager(), project.projectId(), ids);
     }
 
-    /** A new manager's approved project with a contract named Earthworks of value on its Excavation, and no entries: a table of the item ticking the
-     *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3, #197). */
+    /** A new manager's approved project with a contract named Earthworks of value on its Excavation, and no entries. */
     public static @NotNull Kept withContract(final int value) {
+        return withContracts(value, List.of("Earthworks"));
+    }
+
+    /** A new manager's approved project with a contract of value for each of names on its Excavation, and no entries: each a table of the item ticking the
+     *  agreement, the payment method and the attachment besides the fixed columns (redix-api #196 R3, #197). */
+    public static @NotNull Kept withContracts(final int value, final @NotNull List<String> names) {
         final @NotNull Started project = started();
-        given(Api.as(project.token())).body(Map.of("name", "Earthworks", "isContract", true, "value", value, "columns", ticked(project, "movement", "agreement", "paymentMethod", "file")))
-                .post(project.path() + "/items/" + project.item() + "/tables").then().statusCode(201);
+        final @NotNull List<Map<String, Object>> columns = ticked(project, "movement", "agreement", "paymentMethod", "file");
+        for (final @NotNull String name : names) {
+            given(Api.as(project.token())).body(Map.of("name", name, "isContract", true, "value", value, "columns", columns))
+                    .post(project.path() + "/items/" + project.item() + "/tables").then().statusCode(201);
+        }
         return new Kept(project.manager(), project.projectId(), List.of());
     }
 

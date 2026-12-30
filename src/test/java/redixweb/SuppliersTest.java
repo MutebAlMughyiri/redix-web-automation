@@ -17,6 +17,8 @@ import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
 import java.util.UUID;
+import java.util.Set;
+import java.util.HashSet;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
@@ -149,5 +151,23 @@ public class SuppliersTest {
         final @NotNull Page seer = Web.atHome(kept, People.in(kept, "addSupplier"));
         final @NotNull String shown = seer.request().post(Web.URL + "/supplier", RequestOptions.create().setForm(FormData.create().set("name", "Cement Co"))).text();
         assertTrue(shown.contains("id=\"web.content\""), shown);
+    }
+
+    @Test(description = "Scrolling to the end of Suppliers adds the suppliers after the last one shown, and the mark goes once none is left",
+            testName = "ab495dcd-1567-40a8-879e-0e17221f49cf", priority = 10, groups = "UC-017")
+    public void scrollingToTheEndOfSuppliersAddsTheSuppliersAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull Set<String> names = new HashSet<>(Set.of("مورد نقدي عام"));
+        for (int number = 1; number <= People.NUMBER_OF_ROWS; number++) {
+            Ledger.addSupplier(kept, "Supplier " + number);
+            names.add("Supplier " + number);
+        }
+        final @NotNull Page page = Web.on(kept, "suppliers");
+        Web.inAShortWindow();
+        assertThat(page.locator("tr[id^='suppliers.row.']")).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("suppliers");
+        assertThat(page.locator("tr[id^='suppliers.row.']")).hasCount(names.size());
+        assertEquals(Set.copyOf(page.locator("[id^='suppliers.name.']").allInnerTexts()), names);
+        assertThat(element("suppliers.next")).hasCount(0);
     }
 }
