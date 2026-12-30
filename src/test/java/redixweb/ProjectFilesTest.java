@@ -5,6 +5,7 @@ package redixweb;
 
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Request;
 import com.microsoft.playwright.options.FilePayload;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -27,6 +28,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
@@ -292,5 +295,32 @@ public class ProjectFilesTest {
             assertThat(element(button)).hasAttribute("title", Words.of("ar", "permissions.needsEveryTable"));
         }
         Assert.assertEquals(page.request().get(Web.URL + "/project-file/archive").status(), 404);
+    }
+
+    @Test(description = "redix-api #232, the one rule for gzip both ways: a project file whose upload is over 1 KB is sent gzipped, previewed and imported as before",
+            testName = "70b0bcef-4089-4e50-b13f-d2af680e3c82", priority = 15, groups = "UC-071")
+    public void aProjectFileOver1KbIsSentGzippedAndImportsAsBefore() {
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
+        final @NotNull String categories = IntStream.rangeClosed(1, 40).mapToObj(number -> "{\"name\":\"Category " + number + "\",\"isRevenue\":false,\"items\":[]}")
+                .collect(Collectors.joining(","));
+        final @NotNull FilePayload file = projectFile("\"categories\":[" + categories + "]");
+        final @NotNull String added = Words.of("ar", "projects.importPart.categories").replace("{0}", "40");
+        fromMoreInfo("importFile");
+        final @NotNull Request preview = page.waitForRequest(Web.URL + "/load-file/preview", () -> element("loadFile.file").setInputFiles(file));
+        assertThat(element("loadFile.question")).containsText(added);
+        final @NotNull Request imported = page.waitForRequest(Web.URL + "/load-file/import", () -> element("loadFile.confirm").click());
+        assertThat(element("loadFile.done")).containsText(added);
+        Assert.assertEquals(preview.headerValue("content-encoding"), "gzip", "the preview");
+        Assert.assertEquals(imported.headerValue("content-encoding"), "gzip", "the import");
+    }
+
+    @Test(description = "redix-api #232, the one rule for gzip both ways: an upload of 1 KB or less, a small project file, is sent as it is and previewed as before",
+            testName = "bbc0759d-dc60-4cc2-b007-d6488cadf4d3", priority = 16, groups = "UC-071")
+    public void anUploadOf1KbOrLessIsSentAsItIs() {
+        final @NotNull Page page = Web.atHome(Ledger.withNoEntries());
+        fromMoreInfo("importFile");
+        final @NotNull Request preview = page.waitForRequest(Web.URL + "/load-file/preview", () -> element("loadFile.file").setInputFiles(projectFile("")));
+        assertThat(element("loadFile.question")).hasText(Words.of("ar", "projects.importNothing"));
+        Assert.assertNull(preview.headerValue("content-encoding"), "sent as it is");
     }
 }
