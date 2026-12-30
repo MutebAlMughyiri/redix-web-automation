@@ -6,6 +6,7 @@ package redixweb;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.jetbrains.annotations.NotNull;
+import com.microsoft.playwright.APIResponse;
 import org.testng.annotations.Test;
 import redix.support.Admin;
 import redix.support.Api;
@@ -23,6 +24,7 @@ import static io.restassured.RestAssured.given;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 import static redix.support.Web.element;
 
 /** The web's Notifications (redix-api #175, UC-036), for a new manager whose project the admin approved through the API. */
@@ -249,5 +251,15 @@ public class NotificationsTest {
     /** Whether the manager of kept has opened the notification notice, as the API's Notifications says. */
     private static boolean isRead(final @NotNull Ledger.Kept kept, final @NotNull String notice) {
         return given(Api.as(People.token(kept.manager()))).get("/notifications").then().statusCode(200).extract().path("find { it.id == '" + notice + "' }.isRead");
+    }
+
+    @Test(description = "The next page after a notification the person does not have draws Notifications again from its first page", testName = "2fadf871-6edf-4fb0-b13e-f2c0fc577eec",
+            priority = 16, groups = "UC-036")
+    public void theNextPageAfterANotificationThePersonDoesNotHaveDrawsNotificationsAgainFromItsFirstPage() {
+        final @NotNull Ledger.Kept kept = Ledger.empty();
+        final @NotNull APIResponse changed = Web.atHome(kept).request().get(Web.URL + "/next/notifications?before=" + UUID.randomUUID());
+        assertEquals(changed.status(), 200);
+        assertEquals(changed.headers().get("hx-retarget"), "[id='web.content']");
+        assertTrue(changed.text().contains("id=\"notifications.title\"") && changed.text().contains(Words.of("ar", "notifications.projectApproved")), changed.text());
     }
 }

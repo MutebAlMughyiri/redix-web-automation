@@ -6,6 +6,7 @@ package redixweb;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.assertFalse;
 import redix.support.Limits;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FormData;
@@ -19,6 +20,7 @@ import redix.support.Words;
 import java.util.UUID;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
@@ -169,5 +171,59 @@ public class SuppliersTest {
         assertThat(page.locator("tr[id^='suppliers.row.']")).hasCount(names.size());
         assertEquals(Set.copyOf(page.locator("[id^='suppliers.name.']").allInnerTexts()), names);
         assertThat(element("suppliers.next")).hasCount(0);
+    }
+
+    @Test(description = "The next page of suppliers keeps the search typed", testName = "9e709b32-00c7-44ec-8429-2e9231e0472e", priority = 11, groups = "UC-017")
+    public void theNextPageOfSuppliersKeepsTheSearchTyped() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addSupplier(kept, "Steel Co");
+        for (int number = 0; number <= People.NUMBER_OF_ROWS; number++) {
+            Ledger.addSupplier(kept, "Cement " + number);
+        }
+        final @NotNull Page page = Web.on(kept, "suppliers");
+        Web.inAShortWindow();
+        Web.openSearch("suppliers");
+        page.waitForResponse(answer -> answer.url().contains("text=Cement"), () -> element("suppliers.search").fill("Cement"));
+        Web.idle();
+        assertThat(row(page, "Cement")).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("suppliers");
+        assertThat(row(page, "Cement")).hasCount(People.NUMBER_OF_ROWS + 1);
+        assertThat(page.locator("tr[id^='suppliers.row.']")).hasCount(People.NUMBER_OF_ROWS + 1);
+    }
+
+    @Test(description = "The next page of suppliers is refused by its address without SeeSuppliers", testName = "2cbb50fb-f102-4787-b12c-5f52f56a0170", priority = 12, groups = "UC-017")
+    public void theNextPageOfSuppliersIsRefusedByItsAddressWithoutSeeSuppliers() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        assertEquals(Web.atHome(kept, People.bare(kept, "seeContracts")).request().get(Web.URL + "/next/suppliers").status(), 403);
+        assertEquals(Web.atHome(kept, People.bare(kept, "seeSuppliers")).request().get(Web.URL + "/next/suppliers").status(), 200);
+    }
+
+    @Test(description = "The next page after a supplier the project does not hold draws Suppliers again from its first page", testName = "f278aa20-9dc3-4100-8f2c-10439a0c9eb4",
+            priority = 13, groups = "UC-017")
+    public void theNextPageAfterASupplierTheProjectDoesNotHoldDrawsSuppliersAgainFromItsFirstPage() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        Ledger.addSupplier(kept, "Cement Co");
+        final @NotNull APIResponse changed = Web.on(kept, "suppliers").request().get(Web.URL + "/next/suppliers?before=" + UUID.randomUUID());
+        assertEquals(changed.status(), 200);
+        assertEquals(changed.headers().get("hx-retarget"), "[id='web.content']");
+        assertTrue(changed.text().contains("id=\"suppliers.title\"") && changed.text().contains("Cement Co"), changed.text());
+    }
+
+    @Test(description = "A supplier opened from a list with more to show leaves the first page and its next one as they were", testName = "f0a6cc83-5deb-4492-84c7-450faa7a0916",
+            priority = 14, groups = "UC-017")
+    public void aSupplierOpenedFromAListWithMoreToShowLeavesTheFirstPageAndItsNextOneAsTheyWere() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        for (int number = 1; number <= People.NUMBER_OF_ROWS; number++) {
+            Ledger.addSupplier(kept, "Supplier " + number);
+        }
+        final @NotNull Page page = Web.on(kept, "suppliers");
+        Web.inAShortWindow();
+        final @NotNull Locator names = page.locator("[id^='suppliers.name.']");
+        assertThat(names).hasCount(People.NUMBER_OF_ROWS);
+        final @NotNull List<String> shown = names.allTextContents();
+        names.first().click();
+        assertThat(element("supplier.title")).hasText(shown.getFirst());
+        assertThat(names).hasText(shown.toArray(new String[0]));
+        assertThat(element("suppliers.next")).hasCount(1);
     }
 }
