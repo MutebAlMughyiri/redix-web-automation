@@ -319,10 +319,11 @@ public class UsersTest {
         assertThat(element("userPermissions.readProject.input")).isDisabled();
         assertThat(element("userPermissions.readProject.input")).hasAttribute("title", Words.needs("removeUsers"));
         assertThat(element("userPermissions.recordEntries.input")).isEnabled();
-        row(Web.on(kept, People.in(kept, "seeUsers", "removeUsers"), "users"), member.email()).click();
+        final @NotNull Page remover = Web.on(kept, People.in(kept, "seeUsers", "removeUsers"), "users");
+        row(remover, member.email()).click();
         panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.recordEntries.input")).isDisabled();
-        element("userPermissions.readProject.input").uncheck();
+        remover.waitForResponse(answer -> answer.url().endsWith("/permission/ReadProject"), () -> element("userPermissions.readProject.input").uncheck());
         assertThat(row(Web.on(kept, "users"), member.email())).hasCount(0);
     }
 }
