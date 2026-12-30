@@ -200,6 +200,21 @@ public final class Web {
         current().waitForFunction("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')");
     }
 
+    /** Draws the page in front again in a window shorter than a page of rows, so the mark under its list is out of view until the case scrolls to it. */
+    public static void inAShortWindow() {
+        page.setViewportSize(WIDTH, 400);
+        page.reload();
+        idle();
+    }
+
+    /** Scrolls to the mark under list, which asks its next page as it comes into view, and waits until that page is under the rows (redix-api #235 R5). */
+    public static void scrollToTheNextPageOf(final @NotNull String list) {
+        idle();
+        page.waitForResponse(answer -> answer.url().contains("/next/" + list + "?"), () -> element(list + ".next").scrollIntoViewIfNeeded());
+        idle();
+        Report.step("Scroll to the end of " + list);
+    }
+
     /** Opens the search of the page whose ids start with page, folded until asked for, and waits for its field (redix-api #180). */
     public static void openSearch(final @NotNull String page) {
         element(page + ".searchToggle").click();

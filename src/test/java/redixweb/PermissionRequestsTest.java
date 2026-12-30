@@ -19,10 +19,15 @@ import redix.support.Words;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
+import java.util.ArrayList;
+import com.microsoft.playwright.Locator;
+import redix.support.Api;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
 import static redix.support.Web.element;
+import static io.restassured.RestAssured.given;
 
 /** The web's My permissions, Ask for permissions and Permission requests (redix-api #112, #173), on a new manager's project made through the API. */
 public class PermissionRequestsTest {
@@ -187,5 +192,27 @@ public class PermissionRequestsTest {
         Web.signIn(People.newcomer());
         assertEquals(outside.request().post(Web.URL + "/permission-request/withdraw").status(), 404);
         assertEquals(waitingRequest(Web.atHome(kept)), waiting);
+    }
+
+    @Test(description = "Scrolling to the end of Permission requests adds the requests after the last one shown, and the mark goes once none is left",
+            testName = "8b8daa36-1391-467c-b1ba-f67c5daa0902", priority = 13, groups = "UC-008")
+    public void scrollingToTheEndOfPermissionRequestsAddsTheRequestsAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull List<String> asking = new ArrayList<>();
+        for (int number = 0; number <= People.NUMBER_OF_ROWS; number++) {
+            final @NotNull People.Person member = People.in(kept);
+            given(Api.as(People.token(member))).body(Map.of("gives", List.of("generateReports"), "reason", "I prepare the monthly report"))
+                    .post("/projects/" + kept.projectId() + "/permission-requests").then().statusCode(201);
+            asking.add(member.displayName());
+        }
+        final @NotNull Page page = Web.atHome(kept);
+        Web.openItem("requests");
+        assertThat(element("permissionRequests.title")).isVisible();
+        Web.inAShortWindow();
+        final @NotNull Locator names = page.locator("li[id^='permissionRequests.row.'] > strong");
+        assertThat(names).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("requests");
+        assertEquals(names.allInnerTexts(), asking);
+        assertThat(element("requests.next")).hasCount(0);
     }
 }

@@ -24,11 +24,15 @@ import redix.support.Words;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.stream.IntStream;
+import java.util.List;
+import redix.support.Api;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.testng.Assert.assertFalse;
 import static redix.support.Web.element;
 import static redix.support.Web.panelAction;
+import static io.restassured.RestAssured.given;
 
 /** The web's Documents (redix-api #175 D3, UC-064), on a new manager's project made through the API. */
 public class DocumentsTest {
@@ -227,5 +231,24 @@ public class DocumentsTest {
         Assert.assertTrue(page.request().post(Web.URL + "/document/" + id + "/remove").text().contains(Words.of("ar", "projects.projectFinished")));
         Web.openItem("documents");
         assertThat(row(page, "Ground floor plan")).hasCount(1);
+    }
+
+    @Test(description = "Scrolling to the end of Documents adds the documents after the last one shown under the same group's heading, and the mark goes once none is left",
+            testName = "e92743ad-3017-42fd-9f9f-4e2b403a485a", priority = 12, groups = "UC-064")
+    public void scrollingToTheEndOfDocumentsAddsTheDocumentsAfterTheLastOneShownUnderTheSameGroupsHeadingAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull List<String> names = IntStream.rangeClosed(1, People.NUMBER_OF_ROWS + 1).mapToObj(number -> "Plan " + number).toList();
+        for (final @NotNull String name : names) {
+            given(Api.as(token)).contentType("multipart/form-data").multiPart("name", name).multiPart("group", "Plans").multiPart("file", "plan.png", PICTURE, "image/png")
+                    .post("/projects/" + kept.projectId() + "/documents").then().statusCode(200);
+        }
+        final @NotNull Page page = Web.on(kept, "documents");
+        Web.inAShortWindow();
+        assertThat(page.locator("tr[id^='documents.document.']")).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("documents");
+        Assert.assertEquals(page.locator("[id^='documents.name.']").allInnerTexts(), names.reversed());
+        assertThat(page.locator("th[id^='documents.groupHeading.']")).hasText("Plans");
+        assertThat(element("documents.next")).hasCount(0);
     }
 }

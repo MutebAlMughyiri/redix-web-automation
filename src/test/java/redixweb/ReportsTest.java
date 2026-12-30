@@ -29,10 +29,12 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.stream.IntStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.restassured.RestAssured.given;
 import static redix.support.Web.element;
+import static org.testng.Assert.assertEquals;
 
 /** The web's Reports, a side's item reports and an item's report (redix-api #171, UC-053, UC-050), on a new manager's project made through the API. */
 public class ReportsTest {
@@ -464,5 +466,23 @@ public class ReportsTest {
         Web.atHome(kept);
         Web.openItem("revenue");
         assertThat(element("itemReports.addEntry")).isDisabled();
+    }
+
+    @Test(description = "Scrolling to the end of the periodic reports adds the reports after the last one shown, and the mark goes once none is left",
+            testName = "02862c54-4823-4ef7-bd31-d60c074c88d1", priority = 26, groups = "UC-053")
+    public void scrollingToTheEndOfThePeriodicReportsAddsTheReportsAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull List<String> numbers = IntStream.rangeClosed(1, People.NUMBER_OF_ROWS + 1).mapToObj(number -> "reports.periodic." + number).toList();
+        for (int number = 1; number <= numbers.size(); number++) {
+            given(Api.as(token)).queryParam("number", number).post("/projects/" + kept.projectId() + "/periodic-reports").then().statusCode(200);
+        }
+        final @NotNull Page page = Web.on(kept, "reports");
+        Web.inAShortWindow();
+        final @NotNull Locator rows = page.locator("tr[id^='reports.periodic.']");
+        assertThat(rows).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("reports");
+        assertEquals(rows.evaluateAll("rows => rows.map(row => row.id)"), numbers.reversed());
+        assertThat(element("reports.next")).hasCount(0);
     }
 }

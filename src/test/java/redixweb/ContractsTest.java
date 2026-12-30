@@ -30,6 +30,8 @@ import redix.support.Ledger;
 import redix.support.People;
 import redix.support.Web;
 import redix.support.Words;
+import java.util.stream.IntStream;
+import java.util.Set;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
@@ -419,5 +421,18 @@ public class ContractsTest {
         assertTrue(report.contains("id=\"itemReport.table." + table + ".count\" class=\"num\">2<"), report);
         assertTrue(report.contains("id=\"itemReport.table." + table + ".total\" class=\"num\">100.00<"), report);
         assertTrue(report.contains("id=\"itemReport.table." + table + ".remaining\" class=\"num\">—<"), report);
+    }
+
+    @Test(description = "Scrolling to the end of Contracts adds the contracts after the last one shown, and the mark goes once none is left",
+            testName = "cc82be83-b823-4a98-8776-5b7139916625", priority = 26, groups = "UC-020")
+    public void scrollingToTheEndOfContractsAddsTheContractsAfterTheLastOneShownAndTheMarkGoesOnceNoneIsLeft() {
+        final @NotNull List<String> names = IntStream.rangeClosed(1, People.NUMBER_OF_ROWS + 1).mapToObj(number -> "Contract " + number).toList();
+        final @NotNull Page page = Web.on(Ledger.withContracts(100, names), "contracts");
+        Web.inAShortWindow();
+        assertThat(page.locator("tr[id^='contracts.row.']")).hasCount(People.NUMBER_OF_ROWS);
+        Web.scrollToTheNextPageOf("contracts");
+        assertThat(page.locator("tr[id^='contracts.row.']")).hasCount(names.size());
+        assertEquals(Set.copyOf(page.locator("[id^='contracts.name.']").allInnerTexts()), Set.copyOf(names));
+        assertThat(element("contracts.next")).hasCount(0);
     }
 }

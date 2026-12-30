@@ -26,6 +26,7 @@ import redix.support.Web;
 import redix.support.Words;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static redix.support.Web.element;
@@ -225,5 +226,24 @@ public class RegisterAProjectTest {
         assertEquals(admin.request().post(Web.URL + "/registered/not-an-id/approve").status(), 404);
         assertEquals(admin.request().get(Web.URL + "/details/registered/" + UUID.randomUUID() + "/reject").status(), 404);
         assertThat(element("registered.card." + pending)).isVisible();
+    }
+
+    @Test(description = "Scrolling to the end of Registered projects adds the projects after the last one shown",
+            testName = "4c5a3103-9d38-4a6e-8279-72a565c59862", priority = 14, groups = "UC-006")
+    public void scrollingToTheEndOfRegisteredProjectsAddsTheProjectsAfterTheLastOneShown() {
+        final @NotNull List<String> pending = IntStream.rangeClosed(0, People.NUMBER_OF_ROWS).mapToObj(number -> pending()).toList();
+        try {
+            final @NotNull List<String> waiting = given(Api.asAdmin()).queryParam("take", 2 * People.NUMBER_OF_ROWS).get("/projects/registered").then().statusCode(200).extract().path("id");
+            final @NotNull Page page = registered();
+            assertThat(element("registered.title")).isVisible();
+            Web.inAShortWindow();
+            final @NotNull Locator rows = page.locator("li[id^='registered.card.']");
+            assertThat(rows).hasCount(People.NUMBER_OF_ROWS);
+            Web.scrollToTheNextPageOf("registered");
+            assertEquals(rows.evaluateAll("rows => rows.map(row => row.id)"), waiting.stream().map(project -> "registered.card." + project).toList());
+        } finally {
+            // The admin's list is every case's: what this one registered leaves it, so another's project stays on its first page.
+            pending.forEach(project -> given(Api.asAdmin()).body(Map.of("reason", "Not needed")).post("/projects/" + project + "/reject").then().statusCode(200));
+        }
     }
 }
