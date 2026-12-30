@@ -115,6 +115,36 @@ public class ReportsTest {
         Assert.assertEquals(excel.suggestedFilename(), "report-1.xlsx");
     }
 
+    @Test(description = "A report's PDF link stays busy, its ring turning, until the file the API makes has arrived", testName = "3c0718b7-6de0-4303-9433-a27f88a37116", priority = 27, groups = "UC-054")
+    public void aReportsPdfLinkStaysBusyUntilItsFileHasArrived() {
+        final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        element("reports.periodic.1").click();
+        final @NotNull Locator link = element("periodicReport.file.pdf");
+        link.evaluate("link => new MutationObserver(() => { if (link.getAttribute('aria-busy') === 'true') link.dataset.wasBusy = 'yes' })"
+                + ".observe(link, {attributes: true, attributeFilter: ['aria-busy']})");
+        Assert.assertEquals(page.waitForDownload(link::click).suggestedFilename(), "report-1.pdf");
+        assertThat(link).hasAttribute("data-was-busy", "yes");
+        assertThat(link).not().hasAttribute("aria-busy", "true");
+    }
+
+    @Test(description = "A report's PDF refused after the page was drawn says why in the status bar, and its link is no longer busy", testName = "fd85e566-9166-4d71-a9ab-25004dbb6b97", priority = 28,
+            groups = "UC-054")
+    public void aReportsPdfRefusedAfterThePageWasDrawnSaysWhyAndItsLinkIsNoLongerBusy() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull People.Person person = People.in(kept, "seeReports", "generateReports", "downloadReports");
+        Web.on(kept, person, "reports");
+        element("reports.issue").click();
+        element("reports.issueConfirm").click();
+        element("reports.periodic.1").click();
+        assertThat(element("periodicReport.title")).isVisible();
+        People.take(kept, person, "downloadReports");
+        element("periodicReport.file.pdf").click();
+        assertThat(element("web.failure")).hasText(Words.of("ar", "web.forbidden"));
+        assertThat(element("periodicReport.file.pdf")).not().hasAttribute("aria-busy", "true");
+    }
+
     @Test(description = "Back on Expenses from an item's report, Expenses stays in front", testName = "117c7313-7171-4156-8402-64aee15b3f9e", priority = 5, groups = "UC-050")
     public void backOnExpensesFromAnItemsReportExpensesStaysInFront() {
         final @NotNull Page page = Web.on(Ledger.withEntries(List.of(100), List.of()), "reports");
