@@ -77,12 +77,14 @@ public class HistoryTest {
         final int pageSize = People.NUMBER_OF_ROWS;
         final @NotNull Ledger.Kept kept = Ledger.withEntries(Collections.nCopies(pageSize + 1, 100), List.of());
         final @NotNull Page page = Web.atHome(kept);
+        // A window shorter than a page of lines, so the mark is out of view until the test scrolls to it.
+        page.setViewportSize(Web.WIDTH, 400);
         element("web.item.projectHistory").click();
         Web.openSearch("projectHistory");
         element("projectHistory.filter").click();
         element("projectHistory.kindChoice.label").click();
         element("projectHistory.kind.entries").click();
-        page.keyboard().press("Escape");
+        page.waitForResponse(answer -> answer.url().contains("area=entries"), () -> page.keyboard().press("Escape"));
         final @NotNull Locator lines = page.locator("[id^='projectHistory.line.']");
         assertThat(lines).hasCount(pageSize);
         Web.idle();
