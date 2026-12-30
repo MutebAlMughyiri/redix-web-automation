@@ -153,6 +153,9 @@ public class EntriesTest {
         final int size = People.NUMBER_OF_ROWS;
         final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(), java.util.stream.IntStream.rangeClosed(1, size + 1).boxed().toList());
         final @NotNull Page page = Web.on(kept, "entries");
+        // A window shorter than a page of rows, so the mark is out of view until the test scrolls to it.
+        page.setViewportSize(Web.WIDTH, 400);
+        page.reload();
         assertThat(rows(page)).hasCount(size);
         assertThat(rows(page).first()).hasId("entries.row." + kept.entryIds().get(size));
         element("entries.next").scrollIntoViewIfNeeded();
