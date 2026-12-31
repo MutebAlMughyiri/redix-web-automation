@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: maven
           cache-dependency-path: redix-web-automation/pom.xml
       # The Telegram cases on their own server, then every other case; redix-api's CI runs the same script (redix-api #141).
