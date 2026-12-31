@@ -418,6 +418,28 @@ public class AddEntryTest {
         Assert.assertEquals(page.request().get(Web.URL + "/attachment/" + invoice).status(), 404);
     }
 
+    @Test(description = "Add entry asked to carry an invoice of a table the person no longer sees names no file", testName = "40131e74-a25f-49e6-8cb8-3f628d0a254c", priority = 101,
+            groups = "UC-022")
+    public void addEntryAskedToCarryAnInvoiceOfATableThePersonNoLongerSeesNamesNoFile() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String tables = path + "/items/" + Ledger.excavation(kept) + "/tables";
+        final @NotNull List<Map<String, Object>> columns = given(Api.as(token)).get(tables).then().statusCode(200).extract().jsonPath().<Map<String, Object>>getList("[0].columns")
+                .stream().map(column -> Map.of("columnId", column.get("columnId"), "isRequired", column.get("isRequired"))).toList();
+        given(Api.as(token)).body(Map.of("name", "Second", "columns", columns)).post(tables).then().statusCode(201);
+        final @NotNull String invoice = given(Api.as(token)).contentType("multipart/form-data").multiPart("file", "seen-invoice.pdf", "%PDF-1.4 invoice".getBytes(StandardCharsets.UTF_8), "application/pdf")
+                .post(path + "/attachments").then().statusCode(201).extract().path("id");
+        given(Api.as(token)).body(Map.of("attachmentId", invoice)).post(path + "/entries/" + kept.entryIds().get(0) + "/invoice").then().statusCode(200);
+        final @NotNull People.Person person = People.in(kept, "recordEntries");
+        final @NotNull Page page = Web.atHome(kept, person);
+        Assert.assertTrue(page.request().get(Web.URL + "/tab/addEntry?attachment=" + invoice).text().contains("seen-invoice.pdf"), "Add entry carries the invoice of a table the person sees");
+        People.untick(kept, person, Ledger.excavationTable(kept));
+        final @NotNull String form = page.request().get(Web.URL + "/tab/addEntry?attachment=" + invoice).text();
+        Assert.assertTrue(form.contains("id=\"addEntry.file\""), "Add entry draws its file field on the table the person still sees");
+        Assert.assertFalse(form.contains("seen-invoice.pdf"), "Add entry names no file of a table the person no longer sees");
+    }
+
     @Test(description = "A form whose body cannot be read is not found on Add entry, Change and Quick add, and nothing changes", testName = "a3b92cf4-ac3f-41a3-afcc-b201c5f1321c",
             priority = 110, groups = "UC-022")
     public void aFormWhoseBodyCannotBeReadIsNotFoundOnAddEntryChangeAndQuickAddAndNothingChanges() {
