@@ -227,6 +227,25 @@ public class ReportsTest {
         assertThat(page.locator("td[id^='itemReport.row." + entry + ".']").filter(new Locator.FilterOptions().setHasText("1,234.50"))).hasCount(1);
     }
 
+    @Test(description = "An item report's row says its value in a date column as the app writes a day", testName = "86e73e3b-0fc0-41f2-a56b-29458667585b", priority = 9,
+            groups = "UC-053")
+    public void anItemReportsRowSaysItsValueInADateColumnAsTheAppWritesADay() {
+        final @NotNull Ledger.Kept kept = Ledger.withNoEntries();
+        final @NotNull String token = People.token(kept.manager());
+        final @NotNull String path = "/projects/" + kept.projectId();
+        final @NotNull String key = Ledger.withColumn(kept, "Handover day", "date", false);
+        final @NotNull String column = Ledger.columns(kept).getString("find { it.key == '" + key + "' }.id");
+        given(Api.as(token)).body(Map.of("name", "Handover day", "showInReports", true)).put(path + "/columns/" + column).then().statusCode(200);
+        final @NotNull String entry = Ledger.sendableDraftWith(kept, Map.of(key, "2026-01-31"));
+        given(Api.as(token)).post(path + "/entries/" + entry + "/submit").then().statusCode(200);
+        given(Api.as(token)).body(Map.of("entryIds", List.of(entry))).post(path + "/entries/approve").then().statusCode(200);
+        final @NotNull Page page = Web.on(kept, "reports");
+        openExcavation(page);
+        final @NotNull Locator row = page.locator("td[id^='itemReport.row." + entry + ".']");
+        assertThat(row.filter(new Locator.FilterOptions().setHasText("31.01.2026"))).hasCount(1);
+        assertThat(row.filter(new Locator.FilterOptions().setHasText("2026-01-31"))).hasCount(0);
+    }
+
     @Test(description = "A receipt's link in an item report's workbook opens its file without signing in, and a changed or unknown link is not found",
             testName = "326c89bf-3f82-4ea6-86ee-ea54d5c9dec0", priority = 10, groups = "UC-050")
     public void aReceiptsLinkInAnItemReportsWorkbookOpensItsFileWithoutSigningInAndAChangedOrUnknownLinkIsNotFound() throws Exception {
