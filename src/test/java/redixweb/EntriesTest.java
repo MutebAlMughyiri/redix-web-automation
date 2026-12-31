@@ -201,4 +201,17 @@ public class EntriesTest {
             assertThat(element("entries.period.chosen")).hasText(Words.of("ar", typed.get(1)).replace("{0}", said));
         }
     }
+
+    @Test(description = "A filter written wrong is refused by its address, in the list, its next page and its count, while an empty one narrows nothing (findings row 748)",
+            testName = "7c0fd3c9-d695-4b3c-82a3-98e50aa31c96", priority = 129, groups = "UC-028")
+    public void aFilterWrittenWrongIsRefusedByItsAddressInTheListItsNextPageAndItsCountWhileAnEmptyOneNarrowsNothing() {
+        final @NotNull Page managers = Web.on(Ledger.withEntries(List.of(), List.of(100)), "entries");
+        for (final @NotNull String query : List.of("from=31-12-2026", "to=2026-13-40", "number=abc")) {
+            for (final @NotNull String address : List.of("/tab/entries?", "/next/entries?", "/entries-count?")) {
+                Assert.assertEquals(managers.request().get(Web.URL + address + query).status(), 400, address + query);
+            }
+        }
+        Assert.assertEquals(managers.request().get(Web.URL + "/tab/entries?from=&to=&number=").status(), 200);
+        Assert.assertEquals(managers.request().get(Web.URL + "/entries-count?from=&to=&number=").status(), 200);
+    }
 }
