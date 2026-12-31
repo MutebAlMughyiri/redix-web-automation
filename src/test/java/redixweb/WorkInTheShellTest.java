@@ -411,14 +411,19 @@ public class WorkInTheShellTest {
         assertEquals(page.request().get(Web.URL + "/details/permission-request").status(), 404);
     }
 
-    @Test(description = "A language, a look or a list's columns there is none of is not found, and a tab, a project or a change asked with no session answers the sign-in form", testName = "5f7c1803-ca66-45b0-9516-629fa5489f27", priority = 24, groups = "#161")
-    public void aLanguageALookOrAListsColumnsThereIsNoneOfIsNotFoundAndATabAProjectOrAChangeAskedWithNoSessionAnswersTheSignInForm() {
+    @Test(description = "A language or a look there is none of is not found, a tab, a project, a change or a list's columns asked with no session answers the sign-in form whatever it names, and a tab or a list's columns there is none of is not found once signed in (findings row 750)",
+            testName = "5f7c1803-ca66-45b0-9516-629fa5489f27", priority = 24, groups = "#161")
+    public void aLanguageOrALookThereIsNoneOfIsNotFoundAndAnythingAskedWithNoSessionAnswersTheSignInFormWhileATabOrAListsColumnsThereIsNoneOfIsNotFoundSignedIn() {
         final @NotNull Page page = Web.page();
         assertEquals(page.request().get(Web.URL + "/language/fr").status(), 404);
         assertEquals(page.request().get(Web.URL + "/theme/sepia").status(), 404);
         assertTrue(page.request().get(Web.URL + "/tab/entries").text().contains("signIn.login"), "a tab");
+        assertTrue(page.request().get(Web.URL + "/tab/nothing").text().contains("signIn.login"), "a tab there is none of");
         assertTrue(page.request().post(Web.URL + "/project/" + UUID.randomUUID()).text().contains("signIn.login"), "a project");
         assertTrue(page.request().post(Web.URL + "/column/new/add").text().contains("signIn.login"), "a change");
+        assertTrue(page.request().post(Web.URL + "/columns/suppliers").text().contains("signIn.login"), "a list's columns there is none of");
+        Web.signIn(People.newcomer());
+        assertEquals(page.request().get(Web.URL + "/tab/nothing").status(), 404);
         assertEquals(page.request().post(Web.URL + "/columns/suppliers").status(), 404);
     }
 
