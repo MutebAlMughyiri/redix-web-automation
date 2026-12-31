@@ -15,4 +15,6 @@ failed() {
 }
 cd "$automation"
 bash "$start" telegram mvn -B test -Dgroups=telegram || failed
-bash "$start" none mvn -B test -DexcludedGroups=telegram || failed
+# Every other case runs its classes four at a time, each on a thread with its own Chrome and its own data, as no class reads what another
+# writes (the owner, 31 Dec 2026: four or five browsers); the Telegram group above stays one at a time, since its fake is shared.
+bash "$start" none mvn -B test -DexcludedGroups=telegram -Dparallel=classes -DthreadCount=4 || failed

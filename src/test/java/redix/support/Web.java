@@ -14,13 +14,16 @@ import com.microsoft.playwright.Playwright;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * The REDIX web every case opens (redix-api #161): its address, one Chrome for the run, and a fresh page per case holding no cookie of another's.
+ * The REDIX web every case opens (redix-api #161): its address, one Chrome for each thread the run's classes share out (the owner, 31 Dec 2026),
+ * and a fresh page per case holding no cookie of another's.
  * Elements are found by their id, which getByTestId reads here: the app's key names where the app has the same element (signIn.login), the
  * web's own otherwise (web.fold).
  */
@@ -39,10 +42,23 @@ public final class Web {
     private static final @NotNull String PHONE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
-    private static @NotNull Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(driverEnvironment()));
-    private static @NotNull Browser browser = launched();
-    private static @NotNull BrowserContext context = browser.newContext();
-    private static @NotNull Page page = context.newPage();
+    /** Every thread's Chrome, which the run's end closes. */
+    private static final @NotNull List<Chrome> EVERY = new CopyOnWriteArrayList<>();
+
+    /** The running thread's own Chrome: Playwright for Java drives a browser only from the thread that started it, so classes run side by side each drive their own. */
+    private static final @NotNull ThreadLocal<Chrome> OWN = ThreadLocal.withInitial(() -> {
+        final @NotNull Chrome chrome = new Chrome();
+        EVERY.add(chrome);
+        return chrome;
+    });
+
+    /** A thread's Chrome and the page its running case opened. */
+    private static final class Chrome {
+        private final @NotNull Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(driverEnvironment()));
+        private final @NotNull Browser browser = launched(playwright);
+        private @NotNull BrowserContext context = browser.newContext();
+        private @NotNull Page page = context.newPage();
+    }
 
     private Web() {
     }
@@ -63,27 +79,28 @@ public final class Web {
                 .setHasTouch(true).setUserAgent(PHONE_USER_AGENT));
     }
 
-    private static synchronized @NotNull Page opened(final @NotNull Browser.NewContextOptions options) {
-        close();
-        context = browser.newContext(options.setColorScheme(THEME));
-        page = context.newPage();
-        page.navigate("/");
-        return page;
+    private static @NotNull Page opened(final @NotNull Browser.NewContextOptions options) {
+        final @NotNull Chrome own = OWN.get();
+        own.context.close();
+        own.context = own.browser.newContext(options.setColorScheme(THEME));
+        own.page = own.context.newPage();
+        own.page.navigate("/");
+        return own.page;
     }
 
     /** The page the running case opened. */
     public static @NotNull Page current() {
-        return page;
+        return OWN.get().page;
     }
 
     /** The value of the cookie called name the running case's browser keeps, one its page's script cannot read too; "" when it keeps none. */
     public static @NotNull String cookie(final @NotNull String name) {
-        return context.cookies().stream().filter(kept -> kept.name.equals(name)).map(kept -> kept.value).findFirst().orElse("");
+        return OWN.get().context.cookies().stream().filter(kept -> kept.name.equals(name)).map(kept -> kept.value).findFirst().orElse("");
     }
 
     /** The element of the running case's page whose id is id. */
     public static @NotNull Locator element(final @NotNull String id) {
-        return page.getByTestId(id);
+        return current().getByTestId(id);
     }
 
     /** The words of name as a pattern matching them alone: the browser runs a locator's pattern and knows no \Q...\E, so each sign is escaped. */
@@ -202,15 +219,15 @@ public final class Web {
 
     /** Draws the page in front again in a window shorter than a page of rows, so the mark under its list is out of view until the case scrolls to it. */
     public static void inAShortWindow() {
-        page.setViewportSize(WIDTH, 400);
-        page.reload();
+        current().setViewportSize(WIDTH, 400);
+        current().reload();
         idle();
     }
 
     /** Scrolls to the mark under list, which asks its next page as it comes into view, and waits until that page is under the rows (redix-api #235 R5). */
     public static void scrollToTheNextPageOf(final @NotNull String list) {
         idle();
-        page.waitForResponse(answer -> answer.url().contains("/next/" + list + "?"), () -> element(list + ".next").scrollIntoViewIfNeeded());
+        current().waitForResponse(answer -> answer.url().contains("/next/" + list + "?"), () -> element(list + ".next").scrollIntoViewIfNeeded());
         idle();
         Report.step("Scroll to the end of " + list);
     }
@@ -242,22 +259,24 @@ public final class Web {
      * signing in, folding and unfolding, so a case measuring it waits for the move to end.
      */
     public static void sideMenuSettled(final boolean folded) {
-        page.waitForFunction("folded => { const width = document.getElementById('web.sideMenu').getBoundingClientRect().width;"
+        current().waitForFunction("folded => { const width = document.getElementById('web.sideMenu').getBoundingClientRect().width;"
                 + " return folded ? width <= 1 : Math.round(width) === parseInt(document.getElementById('web.shell').style.getPropertyValue('--side-w')) }", folded);
     }
 
     /** Closes the running case's page and its cookies. */
-    static synchronized void close() {
-        context.close();
+    static void close() {
+        OWN.get().context.close();
     }
 
-    /** Closes the browser at the run's end. */
-    static synchronized void quit() {
-        browser.close();
-        playwright.close();
+    /** Closes every thread's browser at the run's end, once no case is running. */
+    static void quit() {
+        for (final @NotNull Chrome chrome : EVERY) {
+            chrome.browser.close();
+            chrome.playwright.close();
+        }
     }
 
-    private static @NotNull Browser launched() {
+    private static @NotNull Browser launched(final @NotNull Playwright playwright) {
         playwright.selectors().setTestIdAttribute("id");
         return playwright.chromium().launch(new BrowserType.LaunchOptions().setChannel("chrome")
                 .setHeadless(!"false".equals(System.getenv().getOrDefault("REDIX_HEADLESS", "true"))));
