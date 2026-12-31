@@ -262,4 +262,24 @@ public class NotificationsTest {
         assertEquals(changed.headers().get("hx-retarget"), "[id='web.content']");
         assertTrue(changed.text().contains("id=\"notifications.title\"") && changed.text().contains(Words.of("ar", "notifications.projectApproved")), changed.text());
     }
+
+    @Test(description = "UC-036, the owner 31 Dec 2026: with one project open, the top bar counts what another project of the person's told them, and Notifications names that project, not the open one",
+            testName = "1258c2f7-1c8e-4014-9dc2-0b037da67bff", priority = 17, groups = "UC-036")
+    public void withOneProjectOpenTheTopBarCountsWhatAnotherProjectToldAndNotificationsNamesThatProjectNotTheOpenOne() {
+        final @NotNull Ledger.Kept open = Ledger.withNoEntries();
+        final @NotNull Ledger.Kept other = Ledger.emptyOf(open.manager());
+        Web.atHome(open);
+        assertThat(element("web.notifications.count")).hasText("2");
+        element("web.notifications").click();
+        final @NotNull Map<String, Object> told = approvalOf(other);
+        final @NotNull Locator where = element("notifications.row." + told.get("id") + ".subtitle");
+        assertThat(where).containsText((String) told.get("projectName"));
+        assertThat(where).not().containsText((String) approvalOf(open).get("projectName"));
+    }
+
+    /** The approval of kept's project its manager was told, as the API's Notifications answers it. */
+    private static @NotNull Map<String, Object> approvalOf(final @NotNull Ledger.Kept kept) {
+        return given(Api.as(People.token(kept.manager()))).get("/notifications").then().statusCode(200).extract()
+                .path("find { it.projectId == '" + kept.projectId() + "' && it.kind == 'projectApproved' }");
+    }
 }
