@@ -339,7 +339,7 @@ public class UsersTest {
         row(remover, member.email()).click();
         panelAction("user", "users.permissions").click();
         assertThat(element("userPermissions.recordEntries.input")).isDisabled();
-        remover.waitForResponse(answer -> answer.url().endsWith("/permission/ReadProject"), () -> element("userPermissions.readProject.input").uncheck());
+        remover.waitForResponse(answer -> answer.url().endsWith("/permission/ReadProject"), () -> element("userPermissions.readProject.input").click());
         assertThat(row(Web.on(kept, "users"), member.email())).hasCount(0);
     }
 }

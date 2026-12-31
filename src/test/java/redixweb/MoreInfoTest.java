@@ -169,7 +169,7 @@ public class MoreInfoTest {
         final @NotNull Page page = Web.on(kept, "projectInfo");
         assertThat(element("projectInfo.sells.label")).hasText(Words.of("ar", "projects.sells"));
         assertThat(element("projectInfo.sells.input")).not().isChecked();
-        page.waitForResponse(saved -> saved.url().endsWith("/project-info/sells"), () -> element("projectInfo.sells.input").check());
+        page.waitForResponse(saved -> saved.url().endsWith("/project-info/sells"), () -> element("projectInfo.sells.input").click());
         assertThat(element("projectInfo.sells.input")).isChecked();
         Web.atHome(kept);
         assertThat(element("summary.sales.card")).isVisible();
