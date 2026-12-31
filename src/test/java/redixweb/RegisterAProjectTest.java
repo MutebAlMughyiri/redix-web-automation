@@ -234,13 +234,16 @@ public class RegisterAProjectTest {
         final @NotNull List<String> pending = IntStream.rangeClosed(0, People.NUMBER_OF_ROWS).mapToObj(number -> pending()).toList();
         try {
             final @NotNull List<String> waiting = given(Api.asAdmin()).queryParam("take", 2 * People.NUMBER_OF_ROWS).get("/projects/registered").then().statusCode(200).extract().path("id");
+            final @NotNull List<String> own = waiting.stream().filter(pending::contains).map(project -> "registered.card." + project).toList();
             final @NotNull Page page = registered();
             assertThat(element("registered.title")).isVisible();
             Web.inAShortWindow();
             final @NotNull Locator rows = page.locator("li[id^='registered.card.']");
             assertThat(rows).hasCount(People.NUMBER_OF_ROWS);
             Web.scrollToTheNextPageOf("registered");
-            assertEquals(rows.evaluateAll("rows => rows.map(row => row.id)"), waiting.stream().map(project -> "registered.card." + project).toList());
+            // The admin's list is every case's, and cases running beside this one register and reject theirs: its own projects are the ones it compares.
+            final @NotNull List<?> shown = (List<?>) rows.evaluateAll("rows => rows.map(row => row.id)");
+            assertEquals(shown.stream().map(String::valueOf).filter(own::contains).toList(), own);
         } finally {
             // The admin's list is every case's: what this one registered leaves it, so another's project stays on its first page.
             pending.forEach(project -> given(Api.asAdmin()).body(Map.of("reason", "Not needed")).post("/projects/" + project + "/reject").then().statusCode(200));
