@@ -113,6 +113,27 @@ public class VatRefundTest {
         assertTrue(past.contains("title=\"" + Words.of("ar", "reports.invalidPeriod") + "\""), "both downloads say why they are gray");
     }
 
+    @Test(description = "The owner, 31 Dec 2026, redix-api #225 row 689: a period longer than two years is stopped by the browser, and past the browser the page refuses it with its reason and grays both downloads",
+            testName = "9e7188db-28aa-482a-bc9d-fb56fd4cddda", priority = 8, groups = "redix-app#113")
+    public void aPeriodLongerThanTwoYearsIsStoppedByTheBrowserAndRefusedPastIt() {
+        final @NotNull Ledger.Kept kept = Ledger.withEntries(List.of(100), List.of());
+        final @NotNull Page page = Web.on(kept, "vat");
+        final @NotNull LocalDate today = Ledger.daysOf(kept).today();
+        final @NotNull LocalDate first = today.minusYears(2).plusDays(1);
+        element("vat.to").fill(today.toString());
+        Web.idle();
+        element("vat.from").fill(first.toString());
+        Web.idle();
+        assertTrue((Boolean) element("vat.to").evaluate("field => field.validity.valid"), "two years less a day is kept");
+        element("vat.to").fill(today.plusDays(1).toString());
+        Web.idle();
+        assertFalse((Boolean) element("vat.to").evaluate("field => field.validity.valid"), "the browser holds the last day to two years less a day from the first");
+        assertThat(element("vat.refusal")).hasCount(0);
+        final @NotNull String past = page.request().get(Web.URL + "/tab/vat?from=" + first + "&to=" + today.plusDays(1)).text();
+        assertTrue(past.contains("<p id=\"vat.refusal\" class=\"refusal\">" + Words.of("ar", "reports.invalidPeriod") + "</p>"), past);
+        assertTrue(past.contains("title=\"" + Words.of("ar", "reports.invalidPeriod") + "\""), "both downloads say why they are gray");
+    }
+
     @Test(description = "Without its permission VAT refund says what it needs and its downloads are refused, and a download of another kind is not found",
             testName = "0b476d77-d435-4710-8129-bf5f55c8c802", priority = 7, groups = "redix-app#113")
     public void withoutItsPermissionVatRefundSaysWhatItNeedsAndItsDownloadsAreRefusedAndADownloadOfAnotherKindIsNotFound() {
